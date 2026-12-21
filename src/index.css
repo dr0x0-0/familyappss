@@ -1,0 +1,227 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --fa-bg: #F7F3E9;
+  --fa-bg-alt: #E9DFC8;
+  --fa-surface: #FFFFFF;
+  --fa-surface-2: #FBF8F1;
+  --fa-surface-glass: rgba(247, 243, 233, 0.92);
+  --fa-primary: #174D38;
+  --fa-primary-deep: #10382A;
+  --fa-on-primary: #F7F3E9;
+  --fa-accent: #C6A96A;
+  --fa-on-accent: #0B1612;
+  --fa-text: #18221D;
+  --fa-muted: #5A625E;
+  --fa-border: rgba(24, 34, 29, 0.14);
+  --fa-border-strong: rgba(198, 169, 106, 0.42);
+  --fa-footer-bg: #10382A;
+  --fa-footer-text: #E9DFC8;
+  --fa-radius: 16px;
+  --fa-blur: 8px;
+  --fa-motion-speed: 1;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    color-scheme: light;
+    background-color: var(--fa-bg);
+    color: var(--fa-text);
+    font-family: 'Plus Jakarta Sans', 'IBM Plex Sans Arabic', system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    transition: background-color 280ms ease, color 280ms ease;
+  }
+
+  html.dark {
+    color-scheme: dark;
+  }
+
+  body {
+    background-color: var(--fa-bg);
+    color: var(--fa-text);
+    transition: background-color 280ms ease, color 280ms ease;
+  }
+
+  select,
+  input,
+  textarea,
+  option {
+    color-scheme: inherit;
+  }
+
+  select option {
+    background-color: var(--fa-surface);
+    color: var(--fa-text);
+  }
+
+  html[lang="ar"] {
+    font-family: 'IBM Plex Sans Arabic', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  }
+
+  .font-display {
+    font-family: 'Fraunces', 'IBM Plex Sans Arabic', Georgia, serif;
+  }
+
+  html[lang="ar"] .font-display {
+    font-family: 'IBM Plex Sans Arabic', 'Fraunces', system-ui, sans-serif;
+  }
+
+  ::selection {
+    background-color: var(--fa-primary);
+    color: var(--fa-on-primary);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--fa-accent);
+    outline-offset: 3px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes fa-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.fa-accent-shimmer {
+  background-image: linear-gradient(
+    90deg,
+    var(--fa-accent),
+    var(--fa-primary),
+    var(--fa-accent)
+  );
+  background-size: 200% 100%;
+  animation: fa-shimmer calc(5s / var(--fa-motion-speed, 1)) linear infinite;
+}
+
+@keyframes shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes fa-marquee-scroll {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.fa-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: fa-marquee-scroll calc(34s / var(--fa-motion-speed, 1)) linear infinite;
+}
+
+.fa-marquee-track:hover {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ========================================================================= */
+/* FAMILY APPS DEVELOPER COMMAND CENTER — SCOPED MOTION & COMPONENT SYSTEM   */
+/* ========================================================================= */
+@keyframes cmdFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes cmdSmoothSlide {
+  from { opacity: 0; transform: translate3d(0, 14px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes cmdScaleReveal {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes cmdPerspectiveReveal {
+  from { opacity: 0; transform: perspective(900px) rotateX(6deg) translateY(12px); }
+  to { opacity: 1; transform: perspective(900px) rotateX(0deg) translateY(0); }
+}
+@keyframes cmdBlurTrans {
+  from { opacity: 0; filter: blur(8px); transform: scale(0.99); }
+  to { opacity: 1; filter: blur(0px); transform: scale(1); }
+}
+@keyframes cmdElasticMotion {
+  0% { opacity: 0; transform: scale(0.94) translateY(10px); }
+  70% { opacity: 1; transform: scale(1.015) translateY(-2px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+@keyframes cmdSoftExpand {
+  from { opacity: 0; transform: scale(0.985, 0.95); }
+  to { opacity: 1; transform: scale(1, 1); }
+}
+@keyframes cmdDepthShift {
+  from { opacity: 0; transform: translate3d(0, 18px, 0) scale(0.975); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes cmdDirWipe {
+  from { opacity: 0; clip-path: inset(0 0 12% 0); }
+  to { opacity: 1; clip-path: inset(0 0 0 0); }
+}
+@keyframes cmdSubtleRotate {
+  from { opacity: 0; transform: rotate(-0.8deg) translateY(8px); }
+  to { opacity: 1; transform: rotate(0deg) translateY(0); }
+}
+
+.fa-command-center .cmd-trans-cinematic-fade { animation: cmdFadeIn var(--cmd-trans-ms, 280ms) ease-out both; }
+.fa-command-center .cmd-trans-smooth-slide { animation: cmdSmoothSlide var(--cmd-trans-ms, 260ms) cubic-bezier(0.16, 1, 0.3, 1) both; }
+.fa-command-center .cmd-trans-scale-reveal { animation: cmdScaleReveal var(--cmd-trans-ms, 240ms) cubic-bezier(0.16, 1, 0.3, 1) both; }
+.fa-command-center .cmd-trans-perspective-reveal { animation: cmdPerspectiveReveal var(--cmd-trans-ms, 320ms) cubic-bezier(0.16, 1, 0.3, 1) both; }
+.fa-command-center .cmd-trans-blur-transition { animation: cmdBlurTrans var(--cmd-trans-ms, 300ms) ease-out both; }
+.fa-command-center .cmd-trans-layered-entrance { animation: cmdSmoothSlide var(--cmd-trans-ms, 340ms) cubic-bezier(0.22, 1, 0.36, 1) both; }
+.fa-command-center .cmd-trans-staggered-reveal { animation: cmdSmoothSlide var(--cmd-trans-ms, 320ms) ease-out both; }
+.fa-command-center .cmd-trans-elastic-motion { animation: cmdElasticMotion var(--cmd-trans-ms, 360ms) ease-out both; }
+.fa-command-center .cmd-trans-soft-expansion { animation: cmdSoftExpand var(--cmd-trans-ms, 280ms) ease-out both; }
+.fa-command-center .cmd-trans-focus-transition { animation: cmdFadeIn var(--cmd-trans-ms, 200ms) ease-out both; }
+.fa-command-center .cmd-trans-depth-shift { animation: cmdDepthShift var(--cmd-trans-ms, 320ms) cubic-bezier(0.16, 1, 0.3, 1) both; }
+.fa-command-center .cmd-trans-morph-transition { animation: cmdSoftExpand var(--cmd-trans-ms, 340ms) cubic-bezier(0.16, 1, 0.3, 1) both; }
+.fa-command-center .cmd-trans-directional-wipe { animation: cmdDirWipe var(--cmd-trans-ms, 280ms) ease-out both; }
+.fa-command-center .cmd-trans-light-sweep { animation: cmdFadeIn var(--cmd-trans-ms, 300ms) ease-out both; }
+.fa-command-center .cmd-trans-subtle-rotation { animation: cmdSubtleRotate var(--cmd-trans-ms, 280ms) ease-out both; }
+.fa-command-center .cmd-trans-mask-reveal { animation: cmdDirWipe var(--cmd-trans-ms, 320ms) cubic-bezier(0.16, 1, 0.3, 1) both; }
+
+/* Interactive surface behaviors scoped cleanly inside Command Center */
+.fa-command-center[data-fx-lift="true"] .cmd-card {
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 180ms ease, border-color 180ms ease;
+}
+.fa-command-center[data-fx-lift="true"] .cmd-card:hover {
+  transform: translateY(-2px);
+}
+.fa-command-center[data-fx-glow="true"] .cmd-card:hover {
+  box-shadow: 0 0 0 1px var(--cmd-glow, var(--cmd-accent)), 0 12px 28px -12px rgba(0, 0, 0, 0.28);
+}
+.fa-command-center[data-fx-tilt="true"] .cmd-card:hover {
+  transform: perspective(800px) rotateX(1.2deg) rotateY(-1.2deg);
+}
+.fa-command-center[data-fx-reflection="true"] .cmd-card {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), var(--cmd-shadow);
+}
+.fa-command-center[data-zen="true"] {
+  filter: saturate(0.84);
+}
+

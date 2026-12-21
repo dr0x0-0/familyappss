@@ -1,0 +1,8 @@
+{
+  "name": "Family Apps",
+  "description": "A calm, interactive digital application ecosystem uniting productivity, utility, creative, educational, lifestyle, and entertainment experiences.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

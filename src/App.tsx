@@ -1,0 +1,1525 @@
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { onAuthStateChanged, type User } from 'firebase/auth';
+import {
+  AnimatePresence,
+  motion,
+  MotionConfig as FramerMotionConfig,
+  useScroll,
+  useSpring,
+} from 'motion/react';
+import {
+  DEFAULT_DOWNLOAD_BUTTON_SETTINGS,
+  normalizeDownloadButtonSettings,
+  type AppCategory,
+  type ApplicationItem,
+  type AppStatus,
+  type DownloadButtonSettings,
+  type Language,
+} from './types/ecosystem';
+import type {
+  MotionConfig,
+  SavedStudioProfile,
+  StudioThemePreset,
+  SurfaceStyleConfig,
+  ThemePaletteTokens,
+} from './types/studio';
+import {
+  DEFAULT_DAY_PALETTE,
+  DEFAULT_NIGHT_PALETTE,
+  DEFAULT_SURFACE_CONFIG,
+  MOTION_PRESETS,
+  deriveThemeVariables,
+} from './utils/studioTheme';
+import {
+  isOwnerPortalUrl,
+  isVerifiedOwnerAccount,
+  type PublishedSiteConfig,
+} from './utils/ownerPortal';
+import { auth } from './firebase';
+import {
+  deleteOwnerProfileCloud,
+  fetchCatalogApplications,
+  fetchPublishedSiteConfig,
+  publishSiteConfig,
+  saveOwnerProfileCloud,
+  trackDailyEngagement,
+} from './services/firestoreService';
+import { APPLICATIONS_CATALOG, LEGACY_EXPERIMENTAL_IDS } from './data/applications';
+import { fetchPromotionsBoard } from './services/promotionsService';
+import type { PromotionBoardItem } from './types/promotions';
+import {
+  fetchLiveSiteOverrides,
+  subscribeLiveSiteOverrides,
+  subscribePublishedSiteConfig,
+} from './services/siteOverridesService';
+import type { HomepageSectionId, SiteOverridesDoc } from './types/siteOverrides';
+import type { CommandTabId } from './types/commandCenter';
+import {
+  normalizeSectionOrder,
+  pickBilingualOverride,
+} from './utils/siteOverrides';
+import { SiteLiveContentProvider } from './context/SiteLiveContentContext';
+import { CustomBlocksSection } from './components/CustomBlocksSection';
+import {
+  OwnerLiveQuickBar,
+  SectionLiveEditWrapper,
+} from './components/OwnerLiveQuickBar';
+import { TopNav } from './components/TopNav';
+import { HeroCanvas } from './components/HeroCanvas';
+import { PromotionsShowcaseBoard } from './components/PromotionsShowcaseBoard';
+import { FamilyUniverse } from './components/FamilyUniverse';
+import { ProductLaunchTheater } from './components/ProductLaunchTheater';
+import { ProductComparison } from './components/ProductComparison';
+import { ApplicationShowcase } from './components/ApplicationShowcase';
+import { PlayArcade, type ArcadeTab } from './components/PlayArcade';
+import { ApplicationPage } from './components/ApplicationPage';
+import { EcosystemSection } from './components/EcosystemSection';
+import { EcosystemFeaturesGrid } from './components/EcosystemFeaturesGrid';
+import { EcosystemRoadmap } from './components/EcosystemRoadmap';
+import { EcosystemMatchmaker } from './components/EcosystemMatchmaker';
+import { CommandSpotlight } from './components/CommandSpotlight';
+import { OfflineIndicator } from './components/PWAInstallButton';
+import { Footer } from './components/Footer';
+import { LegalModal, type LegalTopic } from './components/LegalModal';
+import { ThemeMotionStudio } from './components/ThemeMotionStudio';
+import { OwnerLoginGate } from './components/OwnerLoginGate';
+import { OwnerDashboard } from './components/OwnerDashboard';
+import { AboutEcosystemPage } from './components/AboutEcosystemPage';
+import { PrivacySecurityPage } from './components/PrivacySecurityPage';
+import { TermsOfServicePage } from './components/TermsOfServicePage';
+import { DownloadPortal } from './components/DownloadPortal';
+
+const THEME_STORAGE_KEY = 'fa_sanctuary_mode';
+const STUDIO_PALETTE_KEY = 'fa_studio_palettes_v1';
+const STUDIO_SURFACE_KEY = 'fa_studio_surface_v1';
+const STUDIO_MOTION_KEY = 'fa_studio_motion_v1';
+const STUDIO_SAVED_KEY = 'fa_studio_saved_profiles_v1';
+
+function readInitialTheme(): boolean {
+  try {
+    return window.localStorage.getItem(THEME_STORAGE_KEY) === 'dark';
+  } catch {
+    return false;
+  }
+}
+
+function readJsonStorage<T>(key: string, fallback: T): T {
+  try {
+    const raw = window.localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+export type SiteRoute =
+  | 'home'
+  | 'app'
+  | 'universe'
+  | 'theater'
+  | 'exhibition'
+  | 'compare'
+  | 'download'
+  | 'about'
+  | 'privacy'
+  | 'terms';
+
+function getInitialRoute(search: string, hash: string): { route: SiteRoute; appSlug: string | null } {
+  try {
+    const params = new URLSearchParams(search);
+    const pageParam = params.get('page')?.trim().toLowerCase();
+    if (pageParam === 'universe') return { route: 'universe', appSlug: null };
+    if (pageParam === 'exhibition') return { route: 'exhibition', appSlug: params.get('app')?.trim() || null };
+    if (pageParam === 'theater') return { route: 'theater', appSlug: params.get('app')?.trim() || null };
+    if (pageParam === 'compare') return { route: 'compare', appSlug: null };
+    if (pageParam === 'about') return { route: 'about', appSlug: null };
+    if (pageParam === 'privacy') return { route: 'privacy', appSlug: null };
+    if (pageParam === 'terms') return { route: 'terms', appSlug: null };
+    if (pageParam === 'download') return { route: 'download', appSlug: params.get('app')?.trim() || null };
+    if (params.get('app')?.trim()) return { route: 'app', appSlug: params.get('app')?.trim() || null };
+  } catch {
+    // Ignore malformed query string
+  }
+
+  const normalizedHash = hash.trim().toLowerCase();
+  if (normalizedHash === '#/universe' || normalizedHash === '#universe') {
+    return { route: 'universe', appSlug: null };
+  }
+  if (normalizedHash === '#/compare' || normalizedHash === '#compare-page') {
+    return { route: 'compare', appSlug: null };
+  }
+  if (normalizedHash.startsWith('#/exhibition') || normalizedHash.startsWith('#exhibition')) {
+    const raw = hash.trim();
+    const slug = raw.replace(/^#\/?exhibition\/?/, '').split('?')[0]?.trim();
+    return { route: 'exhibition', appSlug: slug ? decodeURIComponent(slug) : null };
+  }
+  if (normalizedHash.startsWith('#/theater') || normalizedHash.startsWith('#theater')) {
+    const raw = hash.trim();
+    const slug = raw.replace(/^#\/?theater\/?/, '').split('?')[0]?.trim();
+    return { route: 'theater', appSlug: slug ? decodeURIComponent(slug) : null };
+  }
+  if (normalizedHash === '#/about' || normalizedHash === '#about') return { route: 'about', appSlug: null };
+  if (normalizedHash === '#/privacy' || normalizedHash === '#privacy') return { route: 'privacy', appSlug: null };
+  if (normalizedHash === '#/terms' || normalizedHash === '#terms') return { route: 'terms', appSlug: null };
+  if (normalizedHash.startsWith('#/download') || normalizedHash.startsWith('#download')) {
+    const raw = hash.trim();
+    const slug = raw.replace(/^#\/?download\/?/, '').split('?')[0]?.trim();
+    return { route: 'download', appSlug: slug ? decodeURIComponent(slug) : null };
+  }
+  if (normalizedHash.startsWith('#/app/')) {
+    const raw = hash.trim();
+    const slug = raw.slice('#/app/'.length).split('?')[0]?.trim();
+    if (slug) return { route: 'app', appSlug: decodeURIComponent(slug) };
+  }
+  return { route: 'home', appSlug: null };
+}
+
+export default function App() {
+  const [lang, setLang] = useState<Language>('en');
+  const [sanctuaryMode, setSanctuaryMode] = useState<boolean>(readInitialTheme);
+  const [reducedMotion, setReducedMotion] = useState(false);
+
+  // Firebase Owner Authentication & Private Portal State
+  const [authReady, setAuthReady] = useState(false);
+  const [user, setUser] = useState<User | null>(null);
+  const [portalOpen, setPortalOpen] = useState<boolean>(() =>
+    isOwnerPortalUrl(window.location.search, window.location.hash)
+  );
+  const isOwner = useMemo(() => isVerifiedOwnerAccount(user), [user]);
+
+  // Published Global Site Config, Promotions, Live Overrides & Cloud Catalog
+  const [publishedConfig, setPublishedConfig] = useState<PublishedSiteConfig | null>(null);
+  const [siteOverrides, setSiteOverrides] = useState<SiteOverridesDoc | null>(null);
+  const [cloudApplications, setCloudApplications] = useState<ApplicationItem[]>([]);
+  const [promotions, setPromotions] = useState<PromotionBoardItem[]>([]);
+  const [publishingStudio, setPublishingStudio] = useState(false);
+  const [initialOwnerTab, setInitialOwnerTab] = useState<CommandTabId>('home');
+  const [liveEditMode, setLiveEditMode] = useState(false);
+  const [editingLiveSection, setEditingLiveSection] = useState<HomepageSectionId | null>(null);
+
+  const [palettesByMode, setPalettesByMode] = useState<{
+    day: ThemePaletteTokens;
+    night: ThemePaletteTokens;
+  }>(() =>
+    readJsonStorage(STUDIO_PALETTE_KEY, {
+      day: DEFAULT_DAY_PALETTE,
+      night: DEFAULT_NIGHT_PALETTE,
+    })
+  );
+
+  const [surface, setSurface] = useState<SurfaceStyleConfig>(() =>
+    readJsonStorage(STUDIO_SURFACE_KEY, DEFAULT_SURFACE_CONFIG)
+  );
+
+  const [motionConfig, setMotionConfig] = useState<MotionConfig>(() =>
+    readJsonStorage(STUDIO_MOTION_KEY, MOTION_PRESETS.high)
+  );
+
+  const [savedProfiles, setSavedProfiles] = useState<SavedStudioProfile[]>(() =>
+    readJsonStorage(STUDIO_SAVED_KEY, [])
+  );
+
+  const [studioOpen, setStudioOpen] = useState(false);
+  const [spotlightOpen, setSpotlightOpen] = useState(false);
+  const [arcadeTabRequest, setArcadeTabRequest] = useState<{ tab: ArcadeTab; nonce: number } | null>(null);
+  const [replaySeed, setReplaySeed] = useState(0);
+
+  const [selectedCategory, setSelectedCategory] = useState<AppCategory | 'all'>('all');
+  const [selectedStatus, setSelectedStatus] = useState<AppStatus | 'all'>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const [initialRouteData] = useState(() =>
+    getInitialRoute(window.location.search, window.location.hash)
+  );
+  const [currentRoute, setCurrentRoute] = useState<SiteRoute>(initialRouteData.route);
+  const [activeAppSlug, setActiveAppSlug] = useState<string | null>(initialRouteData.appSlug);
+
+  const [downloadButtonSettings, setDownloadButtonSettings] = useState<DownloadButtonSettings>(() =>
+    normalizeDownloadButtonSettings(
+      readJsonStorage('fa_download_button_settings', DEFAULT_DOWNLOAD_BUTTON_SETTINGS)
+    )
+  );
+
+  const [activeLegal, setActiveLegal] = useState<LegalTopic | null>(null);
+  const [blueprintGridActive, setBlueprintGridActive] = useState(false);
+
+  const appliedInitialCloudThemeRef = useRef(false);
+
+  const activePalette = sanctuaryMode ? palettesByMode.night : palettesByMode.day;
+  const derivedVars = useMemo(
+    () => deriveThemeVariables(activePalette, surface, motionConfig),
+    [activePalette, surface, motionConfig]
+  );
+
+  const { scrollYProgress } = useScroll();
+  const smoothProgress = useSpring(scrollYProgress, {
+    stiffness: motionConfig.stiffness,
+    damping: motionConfig.damping,
+    restDelta: 0.001,
+  });
+
+  // Subscribe to Firebase Auth changes
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (nextUser) => {
+      setUser(nextUser);
+      setAuthReady(true);
+    });
+    return () => unsubscribe();
+  }, []);
+
+  // Global Ctrl+K / Cmd+K Quick Command Spotlight shortcut
+  useEffect(() => {
+    const onGlobalKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setSpotlightOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onGlobalKeyDown);
+    return () => window.removeEventListener('keydown', onGlobalKeyDown);
+  }, []);
+
+  // Refresh public published site config, overrides, promotions board & live catalog
+  const refreshPublicData = useCallback(async (forceApplyTheme = false) => {
+    try {
+      const [config, overrides, apps, promos] = await Promise.all([
+        fetchPublishedSiteConfig().catch(() => null),
+        fetchLiveSiteOverrides().catch(() => null),
+        fetchCatalogApplications().catch(() => []),
+        fetchPromotionsBoard().catch(() => []),
+      ]);
+
+      if (overrides !== undefined) {
+        setSiteOverrides(overrides);
+      }
+
+      if (config) {
+        setPublishedConfig(config);
+        if (!appliedInitialCloudThemeRef.current || forceApplyTheme) {
+          appliedInitialCloudThemeRef.current = true;
+          if (config.dayPalette && config.nightPalette) {
+            setPalettesByMode({
+              day: config.dayPalette,
+              night: config.nightPalette,
+            });
+          }
+          if (config.surface) setSurface(config.surface);
+          if (config.motion) setMotionConfig(config.motion);
+          if (config.downloadButton) {
+            setDownloadButtonSettings(normalizeDownloadButtonSettings(config.downloadButton));
+          }
+          try {
+            if (!window.localStorage.getItem(THEME_STORAGE_KEY)) {
+              setSanctuaryMode(Boolean(config.defaultDarkMode));
+            }
+          } catch {
+            setSanctuaryMode(Boolean(config.defaultDarkMode));
+          }
+        }
+      }
+
+      if (apps.length > 0) {
+        setCloudApplications(apps);
+      } else {
+        setCloudApplications([]);
+      }
+
+      setPromotions(promos);
+    } catch {
+      // Fallback smoothly to bundled initial data if offline
+    }
+  }, []);
+
+  useEffect(() => {
+    void refreshPublicData(false);
+  }, [refreshPublicData]);
+
+  // Real-time cloud listeners so published edits appear live without redeploying or refreshing
+  useEffect(() => {
+    const unsubOverrides = subscribeLiveSiteOverrides((nextOverrides) => {
+      setSiteOverrides(nextOverrides);
+    });
+    const unsubConfig = subscribePublishedSiteConfig((nextConfig) => {
+      if (!nextConfig) return;
+      setPublishedConfig(nextConfig);
+      if (nextConfig.dayPalette && nextConfig.nightPalette) {
+        setPalettesByMode({
+          day: nextConfig.dayPalette,
+          night: nextConfig.nightPalette,
+        });
+      }
+      if (nextConfig.surface) setSurface(nextConfig.surface);
+      if (nextConfig.motion) setMotionConfig(nextConfig.motion);
+      if (nextConfig.downloadButton) {
+        setDownloadButtonSettings(normalizeDownloadButtonSettings(nextConfig.downloadButton));
+      }
+    });
+    return () => {
+      unsubOverrides();
+      unsubConfig();
+    };
+  }, []);
+
+  // Passive real session page-view telemetry (skipped when directly entering private owner portal)
+  useEffect(() => {
+    if (!portalOpen) {
+      void trackDailyEngagement('pageView', { lang, isDark: sanctuaryMode });
+    }
+    // Intentionally recorded once per initial public load
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Listen for private Owner Portal & Application Page URL changes or hidden Ctrl+Shift+O shortcut
+  useEffect(() => {
+    const syncUrl = () => {
+      setPortalOpen(isOwnerPortalUrl(window.location.search, window.location.hash));
+      const parsed = getInitialRoute(window.location.search, window.location.hash);
+      setCurrentRoute(parsed.route);
+      setActiveAppSlug(parsed.appSlug);
+    };
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'o') {
+        e.preventDefault();
+        setPortalOpen(true);
+        try {
+          window.history.replaceState({}, '', '?portal=owner');
+        } catch {
+          // Ignore restricted history API
+        }
+      }
+    };
+
+    window.addEventListener('popstate', syncUrl);
+    window.addEventListener('hashchange', syncUrl);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('popstate', syncUrl);
+      window.removeEventListener('hashchange', syncUrl);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, []);
+
+  const openOwnerPortal = useCallback((tab: CommandTabId = 'home') => {
+    setInitialOwnerTab(tab);
+    setStudioOpen(false);
+    setLiveEditMode(false);
+    setEditingLiveSection(null);
+    setPortalOpen(true);
+    try {
+      window.history.replaceState({}, '', '?portal=owner');
+    } catch {
+      // Ignore history restriction
+    }
+  }, []);
+
+  const exitOwnerPortal = useCallback(() => {
+    setPortalOpen(false);
+    try {
+      window.history.replaceState({}, '', import.meta.env.BASE_URL || '/');
+    } catch {
+      // Ignore history restriction
+    }
+  }, []);
+
+  // Sync CSS custom properties synchronously to root <html>
+  useLayoutEffect(() => {
+    const html = document.documentElement;
+    html.classList.toggle('dark', sanctuaryMode);
+    html.setAttribute('data-entrance', motionConfig.entranceStyle);
+    html.setAttribute('data-motion-intensity', motionConfig.intensity);
+    for (const [prop, val] of Object.entries(derivedVars)) {
+      html.style.setProperty(prop, val);
+    }
+  }, [derivedVars, sanctuaryMode, motionConfig.entranceStyle, motionConfig.intensity]);
+
+  // Persist Studio Settings & Theme Mode locally for instant preview responsiveness
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, sanctuaryMode ? 'dark' : 'light');
+      window.localStorage.setItem(STUDIO_PALETTE_KEY, JSON.stringify(palettesByMode));
+      window.localStorage.setItem(STUDIO_SURFACE_KEY, JSON.stringify(surface));
+      window.localStorage.setItem(STUDIO_MOTION_KEY, JSON.stringify(motionConfig));
+      window.localStorage.setItem(STUDIO_SAVED_KEY, JSON.stringify(savedProfiles));
+    } catch {
+      // Ignore storage restrictions
+    }
+  }, [sanctuaryMode, palettesByMode, surface, motionConfig, savedProfiles]);
+
+  // Sync <html> lang and dir attributes dynamically for proper RTL/LTR rendering
+  useEffect(() => {
+    const html = document.documentElement;
+    html.lang = lang;
+    html.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  }, [lang]);
+
+  // Dynamically sync browser tab <title> & SEO meta description from live cloud overrides
+  useEffect(() => {
+    const defaultTitle =
+      lang === 'ar'
+        ? 'Family Apps — منظومة التطبيقات الرقمية'
+        : 'Family Apps — Independent Application Ecosystem';
+    const defaultDesc =
+      lang === 'ar'
+        ? 'Family Apps منظومة رقمية مستقلة تضم تطبيقات عملية وعصرية مترابطة.'
+        : 'Family Apps — Independent digital ecosystem of practical, focused applications.';
+    const nextTitle = pickBilingualOverride(
+      lang,
+      siteOverrides?.brand.seoTitleEn,
+      siteOverrides?.brand.seoTitleAr,
+      defaultTitle
+    );
+    const nextDesc = pickBilingualOverride(
+      lang,
+      siteOverrides?.brand.seoDescriptionEn,
+      siteOverrides?.brand.seoDescriptionAr,
+      defaultDesc
+    );
+    document.title = nextTitle;
+    const descMeta = document.querySelector('meta[name="description"]');
+    if (descMeta) descMeta.setAttribute('content', nextDesc);
+    const ogTitle = document.querySelector('meta[property="og:title"]');
+    if (ogTitle) ogTitle.setAttribute('content', nextTitle);
+    const ogDesc = document.querySelector('meta[property="og:description"]');
+    if (ogDesc) ogDesc.setAttribute('content', nextDesc);
+  }, [lang, siteOverrides]);
+
+  // Respect operating system reduced-motion preference
+  useEffect(() => {
+    const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    setReducedMotion(mediaQuery.matches);
+    const handler = (event: MediaQueryListEvent) => {
+      setReducedMotion(event.matches);
+    };
+    mediaQuery.addEventListener('change', handler);
+    return () => mediaQuery.removeEventListener('change', handler);
+  }, []);
+
+  const toggleLanguage = () => {
+    setLang((prev) => (prev === 'en' ? 'ar' : 'en'));
+  };
+
+  const toggleSanctuary = () => {
+    setSanctuaryMode((prev) => !prev);
+  };
+
+  const handleChangePalette = (nextPalette: ThemePaletteTokens) => {
+    setPalettesByMode((prev) =>
+      sanctuaryMode ? { ...prev, night: nextPalette } : { ...prev, day: nextPalette }
+    );
+  };
+
+  const handleApplyPreset = (preset: StudioThemePreset) => {
+    setSanctuaryMode(preset.isDark);
+    setPalettesByMode((prev) =>
+      preset.isDark ? { ...prev, night: preset.palette } : { ...prev, day: preset.palette }
+    );
+    setSurface(preset.surface);
+  };
+
+  const handleSaveProfile = (name: string) => {
+    const entry: SavedStudioProfile = {
+      id: `prof-${Date.now().toString(36)}`,
+      name,
+      createdAt: Date.now(),
+      isDark: sanctuaryMode,
+      palette: activePalette,
+      surface,
+      motion: motionConfig,
+    };
+    setSavedProfiles((prev) => [entry, ...prev].slice(0, 12));
+    if (isOwner && user) {
+      void saveOwnerProfileCloud(entry, user.uid);
+    }
+  };
+
+  const handleApplyProfile = (profile: SavedStudioProfile) => {
+    setSanctuaryMode(profile.isDark);
+    setPalettesByMode((prev) =>
+      profile.isDark
+        ? { ...prev, night: profile.palette }
+        : { ...prev, day: profile.palette }
+    );
+    setSurface(profile.surface);
+    setMotionConfig(profile.motion);
+    setReplaySeed((s) => s + 1);
+  };
+
+  const handleDeleteProfile = (id: string) => {
+    setSavedProfiles((prev) => prev.filter((p) => p.id !== id));
+    if (isOwner && user) {
+      void deleteOwnerProfileCloud(id);
+    }
+  };
+
+  const handleResetAll = () => {
+    setSanctuaryMode(false);
+    setPalettesByMode({
+      day: DEFAULT_DAY_PALETTE,
+      night: DEFAULT_NIGHT_PALETTE,
+    });
+    setSurface(DEFAULT_SURFACE_CONFIG);
+    setMotionConfig(MOTION_PRESETS.high);
+    setReplaySeed((s) => s + 1);
+  };
+
+  const handlePublishDesignFromStudio = useCallback(async () => {
+    if (!isOwner || !user) return;
+    setPublishingStudio(true);
+    try {
+      await publishSiteConfig(
+        {
+          defaultDarkMode: sanctuaryMode,
+          dayPalette: palettesByMode.day,
+          nightPalette: palettesByMode.night,
+          surface,
+          motion: motionConfig,
+          announcementEnabled: publishedConfig?.announcementEnabled ?? false,
+          announcementEn: publishedConfig?.announcementEn ?? '',
+          announcementAr: publishedConfig?.announcementAr ?? '',
+          sponsorshipEnabled: publishedConfig?.sponsorshipEnabled ?? false,
+          sponsorshipLabelEn: publishedConfig?.sponsorshipLabelEn ?? '',
+          sponsorshipLabelAr: publishedConfig?.sponsorshipLabelAr ?? '',
+          sponsorshipPartnerName: publishedConfig?.sponsorshipPartnerName ?? '',
+          sponsorshipPartnerUrl: publishedConfig?.sponsorshipPartnerUrl ?? '',
+          downloadButton: downloadButtonSettings,
+          heroImageUrl: publishedConfig?.heroImageUrl,
+          heroVideoUrl: publishedConfig?.heroVideoUrl,
+          heroSloganEn: publishedConfig?.heroSloganEn,
+          heroSloganAr: publishedConfig?.heroSloganAr,
+        },
+        user.uid
+      );
+      await refreshPublicData(true);
+    } finally {
+      setPublishingStudio(false);
+    }
+  }, [
+    isOwner,
+    user,
+    sanctuaryMode,
+    palettesByMode,
+    surface,
+    motionConfig,
+    publishedConfig,
+    downloadButtonSettings,
+    refreshPublicData,
+  ]);
+
+  const activeApplications = useMemo(() => {
+    const validCloudApps = cloudApplications.filter(
+      (item) =>
+        !LEGACY_EXPERIMENTAL_IDS.has(item.id) &&
+        !LEGACY_EXPERIMENTAL_IDS.has(item.slug)
+    );
+
+    if (validCloudApps.length === 0) {
+      return APPLICATIONS_CATALOG;
+    }
+
+    const cloudByKey = new Map<string, ApplicationItem>();
+    for (const item of validCloudApps) {
+      cloudByKey.set(item.slug, item);
+      cloudByKey.set(item.id, item);
+    }
+
+    const mergedBase = APPLICATIONS_CATALOG.map((baseItem) => {
+      const cloudMatch = cloudByKey.get(baseItem.slug) ?? cloudByKey.get(baseItem.id);
+      if (!cloudMatch) return baseItem;
+      return {
+        ...baseItem,
+        ...cloudMatch,
+        downloadUrl: cloudMatch.downloadUrl || baseItem.downloadUrl,
+        imageUrl: cloudMatch.imageUrl || baseItem.imageUrl,
+        imageAlt: cloudMatch.imageAlt || baseItem.imageAlt,
+        installLabel: cloudMatch.downloadUrl
+          ? cloudMatch.installLabel || baseItem.installLabel
+          : baseItem.installLabel || cloudMatch.installLabel,
+        implementedCapabilities:
+          cloudMatch.implementedCapabilities || baseItem.implementedCapabilities,
+        plannedCapabilities:
+          cloudMatch.plannedCapabilities || baseItem.plannedCapabilities,
+        visualPresentationType:
+          cloudMatch.visualPresentationType || baseItem.visualPresentationType,
+        brandSignature: cloudMatch.brandSignature || baseItem.brandSignature,
+      };
+    });
+
+    const knownKeys = new Set(APPLICATIONS_CATALOG.flatMap((a) => [a.id, a.slug]));
+    const customCloudApps = validCloudApps.filter(
+      (c) => !knownKeys.has(c.id) && !knownKeys.has(c.slug)
+    );
+
+    return [...mergedBase, ...customCloudApps];
+  }, [cloudApplications]);
+
+  const activePageApp = useMemo(() => {
+    if (!activeAppSlug) return null;
+    return (
+      activeApplications.find(
+        (item) => item.slug === activeAppSlug || item.id === activeAppSlug
+      ) ?? null
+    );
+  }, [activeApplications, activeAppSlug]);
+
+  const handleSelectCategoryFromAtlas = (category: AppCategory) => {
+    setSelectedCategory(category);
+    setSelectedStatus('all');
+    const target = document.getElementById('applications');
+    if (target) {
+      target.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' });
+    }
+  };
+
+  const handleInspectApp = useCallback(
+    (app: ApplicationItem) => {
+      setActiveAppSlug(app.slug);
+      setCurrentRoute('app');
+      try {
+        window.history.pushState({}, '', `?app=${encodeURIComponent(app.slug)}`);
+      } catch {
+        // Ignore restricted history API
+      }
+      window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
+      void trackDailyEngagement('appView', { lang });
+    },
+    [lang, reducedMotion]
+  );
+
+  const handleCloseAppPage = useCallback(() => {
+    setActiveAppSlug(null);
+    setCurrentRoute('home');
+    try {
+      window.history.pushState({}, '', import.meta.env.BASE_URL || '/');
+    } catch {
+      // Ignore restricted history API
+    }
+    window.requestAnimationFrame(() => {
+      window.setTimeout(() => {
+        const target = document.getElementById('applications');
+        if (target) {
+          target.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' });
+        } else {
+          window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
+        }
+      }, 60);
+    });
+  }, [reducedMotion]);
+
+  const handleLaunchTheater = useCallback(
+    (app: ApplicationItem, mode: 'theater' | 'exhibition' = 'theater') => {
+      setActiveAppSlug(app.slug);
+      setCurrentRoute(mode);
+      window.location.hash =
+        mode === 'exhibition'
+          ? `#/exhibition/${encodeURIComponent(app.slug)}`
+          : `#/theater/${encodeURIComponent(app.slug)}`;
+      window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
+      void trackDailyEngagement('appView', { lang });
+    },
+    [lang, reducedMotion]
+  );
+
+  const handleOpenUniversePage = useCallback(() => {
+    setActiveAppSlug(null);
+    setCurrentRoute('universe');
+    window.location.hash = '#/universe';
+    window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
+  }, [reducedMotion]);
+
+  const handleOpenComparePage = useCallback(() => {
+    setActiveAppSlug(null);
+    setCurrentRoute('compare');
+    window.location.hash = '#/compare';
+    window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
+  }, [reducedMotion]);
+
+  const handleNavigateSection = useCallback(
+    (href: string) => {
+      if (href === '#/universe' || href === '#universe') {
+        handleOpenUniversePage();
+        return;
+      }
+      if (href === '#/compare') {
+        handleOpenComparePage();
+        return;
+      }
+      if (href === '#/exhibition') {
+        const featured =
+          activeApplications.find((a) => a.featured) ?? activeApplications[0];
+        if (featured) handleLaunchTheater(featured, 'exhibition');
+        return;
+      }
+      if (href === '#/download' || href === '#download') {
+        setCurrentRoute('download');
+        window.location.hash = '#/download';
+        window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
+        return;
+      }
+      if (href === '#/about' || href === '#about') {
+        setCurrentRoute('about');
+        window.location.hash = '#/about';
+        window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
+        return;
+      }
+      if (href === '#/privacy' || href === '#privacy') {
+        setCurrentRoute('privacy');
+        window.location.hash = '#/privacy';
+        window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
+        return;
+      }
+      if (href === '#/terms' || href === '#terms') {
+        setCurrentRoute('terms');
+        window.location.hash = '#/terms';
+        window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
+        return;
+      }
+
+      const targetId = href.replace(/^#/, '');
+      const scrollToTarget = () => {
+        if (!targetId || targetId === 'top') {
+          window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
+          return;
+        }
+        const el = document.getElementById(targetId);
+        if (el) {
+          el.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' });
+        }
+      };
+
+      if (currentRoute !== 'home' || activeAppSlug) {
+        setCurrentRoute('home');
+        setActiveAppSlug(null);
+        try {
+          window.history.pushState({}, '', import.meta.env.BASE_URL || '/');
+        } catch {
+          // Ignore restricted history API
+        }
+        window.requestAnimationFrame(() => {
+          window.setTimeout(scrollToTarget, 60);
+        });
+      } else {
+        scrollToTarget();
+      }
+    },
+    [
+      activeAppSlug,
+      activeApplications,
+      currentRoute,
+      handleLaunchTheater,
+      handleOpenComparePage,
+      handleOpenUniversePage,
+      reducedMotion,
+    ]
+  );
+
+  const handleTrackGameStart = useCallback(() => {
+    void trackDailyEngagement('gamePlay', { lang });
+  }, [lang]);
+
+  const activeAnnouncement = publishedConfig?.announcementEnabled
+    ? {
+        enabled: true,
+        text:
+          lang === 'ar'
+            ? publishedConfig.announcementAr || publishedConfig.announcementEn
+            : publishedConfig.announcementEn || publishedConfig.announcementAr,
+      }
+    : undefined;
+
+  const activeSponsorship = publishedConfig?.sponsorshipEnabled
+    ? {
+        enabled: true,
+        label:
+          lang === 'ar'
+            ? publishedConfig.sponsorshipLabelAr || publishedConfig.sponsorshipLabelEn
+            : publishedConfig.sponsorshipLabelEn || publishedConfig.sponsorshipLabelAr,
+        partnerName: publishedConfig.sponsorshipPartnerName,
+        partnerUrl: publishedConfig.sponsorshipPartnerUrl,
+      }
+    : undefined;
+
+  const orderedHomepageSections = useMemo(
+    () => normalizeSectionOrder(siteOverrides?.sectionOrder),
+    [siteOverrides?.sectionOrder]
+  );
+  const hiddenSectionsSet = useMemo(
+    () => new Set(siteOverrides?.hiddenSections ?? []),
+    [siteOverrides?.hiddenSections]
+  );
+  const customBlocks = siteOverrides?.customBlocks ?? [];
+
+  // Render Private Owner Login Gate when portal link opened without verified owner auth
+  if (portalOpen && !isOwner) {
+    return (
+      <SiteLiveContentProvider overrides={siteOverrides}>
+        <FramerMotionConfig reducedMotion="user">
+          <OwnerLoginGate
+            lang={lang}
+            onToggleLanguage={toggleLanguage}
+            authReady={authReady}
+            user={user}
+            onBackToSite={exitOwnerPortal}
+          />
+        </FramerMotionConfig>
+      </SiteLiveContentProvider>
+    );
+  }
+
+  // Render Complete Owner Administration Dashboard when verified owner is in portal
+  if (portalOpen && isOwner && user) {
+    return (
+      <SiteLiveContentProvider overrides={siteOverrides}>
+        <FramerMotionConfig reducedMotion="user">
+          <OwnerDashboard
+            lang={lang}
+            onToggleLanguage={toggleLanguage}
+            user={user}
+            sanctuaryMode={sanctuaryMode}
+            dayPalette={palettesByMode.day}
+            nightPalette={palettesByMode.night}
+            surface={surface}
+            motionConfig={motionConfig}
+            publishedConfig={publishedConfig}
+            cloudApplications={cloudApplications}
+            siteOverrides={siteOverrides}
+            initialTab={initialOwnerTab}
+            downloadSettings={downloadButtonSettings}
+            onUpdateDownloadSettings={setDownloadButtonSettings}
+            onRefreshPublicData={() => refreshPublicData(true)}
+            onOpenVisualStudioOnSite={() => {
+              exitOwnerPortal();
+              setStudioOpen(true);
+            }}
+            onOpenLiveEditOnSite={() => {
+              exitOwnerPortal();
+              setLiveEditMode(true);
+            }}
+            onViewPublicSite={exitOwnerPortal}
+            onApplyCloudProfile={handleApplyProfile}
+          />
+        </FramerMotionConfig>
+      </SiteLiveContentProvider>
+    );
+  }
+
+  return (
+    <SiteLiveContentProvider overrides={siteOverrides}>
+    <FramerMotionConfig reducedMotion="user">
+      <div className="min-h-screen flex flex-col bg-[var(--fa-bg)] text-[var(--fa-text)] transition-colors duration-300">
+        {/* Top Scroll Progress Ribbon */}
+        {!reducedMotion && motionConfig.progressRibbonEnabled && (
+          <motion.div
+            aria-hidden="true"
+            style={{ scaleX: smoothProgress, transformOrigin: lang === 'ar' ? '100%' : '0%' }}
+            className="fixed top-0 inset-x-0 z-50 h-[3px] bg-[var(--fa-accent)]"
+          />
+        )}
+
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:start-3 focus:z-50 focus:rounded-lg focus:bg-[var(--fa-primary)] focus:px-4 focus:py-2 focus:text-xs focus:font-semibold focus:text-[var(--fa-on-primary)]"
+        >
+          {lang === 'ar' ? 'تخطي إلى المحتوى الرئيسي' : 'Skip to main content'}
+        </a>
+
+        <TopNav
+          lang={lang}
+          onToggleLanguage={toggleLanguage}
+          sanctuaryMode={sanctuaryMode}
+          onToggleSanctuary={toggleSanctuary}
+          animateLogo={motionConfig.emblemMotionEnabled}
+          onNavigateSection={handleNavigateSection}
+        />
+
+        <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
+          <AnimatePresence mode="wait">
+            {currentRoute === 'download' ? (
+              <motion.div
+                key="download-portal"
+                initial={reducedMotion ? false : { opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={reducedMotion ? undefined : { opacity: 0, y: -8 }}
+                transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+              >
+                <DownloadPortal
+                  app={activePageApp}
+                  allApplications={activeApplications}
+                  lang={lang}
+                  sanctuaryMode={sanctuaryMode}
+                  downloadSettings={downloadButtonSettings}
+                  onSelectApp={(sel) => {
+                    setActiveAppSlug(sel.slug);
+                    window.location.hash = `#/download/${sel.slug}`;
+                  }}
+                  onBackToHome={() => {
+                    setCurrentRoute('home');
+                    setActiveAppSlug(null);
+                    window.location.hash = '';
+                  }}
+                  onOpenPrivacy={() => {
+                    setCurrentRoute('privacy');
+                    window.location.hash = '#/privacy';
+                  }}
+                  onOpenTerms={() => {
+                    setCurrentRoute('terms');
+                    window.location.hash = '#/terms';
+                  }}
+                />
+              </motion.div>
+            ) : currentRoute === 'about' ? (
+              <motion.div
+                key="about-ecosystem-page"
+                initial={reducedMotion ? false : { opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={reducedMotion ? undefined : { opacity: 0, y: -8 }}
+                transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+              >
+                <AboutEcosystemPage
+                  lang={lang}
+                  motionConfig={motionConfig}
+                  reducedMotion={reducedMotion}
+                  onBackToHome={() => {
+                    setCurrentRoute('home');
+                    window.location.hash = '';
+                  }}
+                  onOpenPrivacy={() => {
+                    setCurrentRoute('privacy');
+                    window.location.hash = '#/privacy';
+                  }}
+                  onOpenTerms={() => {
+                    setCurrentRoute('terms');
+                    window.location.hash = '#/terms';
+                  }}
+                />
+              </motion.div>
+            ) : currentRoute === 'privacy' ? (
+              <motion.div
+                key="privacy-security-page"
+                initial={reducedMotion ? false : { opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={reducedMotion ? undefined : { opacity: 0, y: -8 }}
+                transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+              >
+                <PrivacySecurityPage
+                  lang={lang}
+                  onBackToHome={() => {
+                    setCurrentRoute('home');
+                    window.location.hash = '';
+                  }}
+                  onOpenTerms={() => {
+                    setCurrentRoute('terms');
+                    window.location.hash = '#/terms';
+                  }}
+                  onOpenAbout={() => {
+                    setCurrentRoute('about');
+                    window.location.hash = '#/about';
+                  }}
+                />
+              </motion.div>
+            ) : currentRoute === 'terms' ? (
+              <motion.div
+                key="terms-of-service-page"
+                initial={reducedMotion ? false : { opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={reducedMotion ? undefined : { opacity: 0, y: -8 }}
+                transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+              >
+                <TermsOfServicePage
+                  lang={lang}
+                  onBackToHome={() => {
+                    setCurrentRoute('home');
+                    window.location.hash = '';
+                  }}
+                  onOpenPrivacy={() => {
+                    setCurrentRoute('privacy');
+                    window.location.hash = '#/privacy';
+                  }}
+                  onOpenAbout={() => {
+                    setCurrentRoute('about');
+                    window.location.hash = '#/about';
+                  }}
+                />
+              </motion.div>
+            ) : currentRoute === 'universe' ? (
+              <motion.div
+                key="universe-fullpage"
+                initial={reducedMotion ? false : { opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={reducedMotion ? undefined : { opacity: 0 }}
+                transition={{ duration: 0.24 }}
+              >
+                <FamilyUniverse
+                  lang={lang}
+                  sanctuaryMode={sanctuaryMode}
+                  motionConfig={motionConfig}
+                  reducedMotion={reducedMotion}
+                  applications={activeApplications}
+                  downloadSettings={downloadButtonSettings}
+                  isFullPage
+                  onExitFullUniverse={() => {
+                    setCurrentRoute('home');
+                    window.location.hash = '';
+                  }}
+                  onInspectApp={handleInspectApp}
+                  onLaunchTheater={(app) => handleLaunchTheater(app, 'theater')}
+                  onOpenExhibition={(app) => {
+                    const target = app ?? activeApplications.find((a) => a.featured) ?? activeApplications[0];
+                    if (target) handleLaunchTheater(target, 'exhibition');
+                  }}
+                  onOpenComparison={handleOpenComparePage}
+                  onNavigateToDownload={(app) => {
+                    setActiveAppSlug(app.slug);
+                    setCurrentRoute('download');
+                    window.location.hash = `#/download/${app.slug}`;
+                  }}
+                />
+              </motion.div>
+            ) : currentRoute === 'theater' || currentRoute === 'exhibition' ? (
+              <motion.div
+                key={`theater-${currentRoute}-${activePageApp?.id ?? 'first'}`}
+                initial={reducedMotion ? false : { opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={reducedMotion ? undefined : { opacity: 0 }}
+                transition={{ duration: 0.24 }}
+              >
+                <ProductLaunchTheater
+                  app={
+                    activePageApp ??
+                    activeApplications.find((a) => a.featured) ??
+                    activeApplications[0]
+                  }
+                  allApplications={activeApplications}
+                  lang={lang}
+                  sanctuaryMode={sanctuaryMode}
+                  motionConfig={motionConfig}
+                  reducedMotion={reducedMotion}
+                  downloadSettings={downloadButtonSettings}
+                  mode={currentRoute === 'exhibition' ? 'exhibition' : 'theater'}
+                  onChangeMode={(nextMode) => {
+                    const target =
+                      activePageApp ??
+                      activeApplications.find((a) => a.featured) ??
+                      activeApplications[0];
+                    if (target) handleLaunchTheater(target, nextMode);
+                  }}
+                  onSelectApp={(sel) =>
+                    handleLaunchTheater(
+                      sel,
+                      currentRoute === 'exhibition' ? 'exhibition' : 'theater'
+                    )
+                  }
+                  onExit={() => {
+                    setCurrentRoute('home');
+                    setActiveAppSlug(null);
+                    window.location.hash = '';
+                  }}
+                  onOpenFullPage={handleInspectApp}
+                  onOpenComparison={handleOpenComparePage}
+                  onNavigateToDownload={(app) => {
+                    setActiveAppSlug(app.slug);
+                    setCurrentRoute('download');
+                    window.location.hash = `#/download/${app.slug}`;
+                  }}
+                />
+              </motion.div>
+            ) : currentRoute === 'compare' ? (
+              <motion.div
+                key="compare-fullpage"
+                initial={reducedMotion ? false : { opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={reducedMotion ? undefined : { opacity: 0, y: -8 }}
+                transition={{ duration: 0.24 }}
+              >
+                <ProductComparison
+                  lang={lang}
+                  applications={activeApplications}
+                  onInspectApp={handleInspectApp}
+                  onLaunchTheater={(app) => handleLaunchTheater(app, 'theater')}
+                  isStandalonePage
+                  onBackHome={() => {
+                    setCurrentRoute('home');
+                    window.location.hash = '';
+                  }}
+                />
+              </motion.div>
+            ) : (currentRoute === 'app' || activePageApp) && activePageApp ? (
+              <motion.div
+                key={`app-page-${activePageApp.id}`}
+                initial={reducedMotion ? false : { opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={reducedMotion ? undefined : { opacity: 0, y: -8 }}
+                transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+              >
+                <ApplicationPage
+                  app={activePageApp}
+                  allApplications={activeApplications}
+                  lang={lang}
+                  sanctuaryMode={sanctuaryMode}
+                  motionConfig={motionConfig}
+                  replaySeed={replaySeed}
+                  reducedMotion={reducedMotion}
+                  downloadSettings={downloadButtonSettings}
+                  onSelectApp={handleInspectApp}
+                  onBackToCatalog={handleCloseAppPage}
+                  onEnterLaunchTheater={(app) => handleLaunchTheater(app, 'theater')}
+                  onNavigateToDownload={(app) => {
+                    setActiveAppSlug(app.slug);
+                    setCurrentRoute('download');
+                    window.location.hash = `#/download/${app.slug}`;
+                  }}
+                />
+              </motion.div>
+            ) : (
+              <motion.div
+                key="homepage-flow"
+                initial={reducedMotion ? false : { opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={reducedMotion ? undefined : { opacity: 0 }}
+                transition={{ duration: 0.24 }}
+              >
+                {orderedHomepageSections.map((sectionId, idx) => {
+                  const isHidden = sectionId !== 'hero' && hiddenSectionsSet.has(sectionId);
+                  if (isHidden && !(isOwner && liveEditMode)) {
+                    return null;
+                  }
+
+                  let sectionNode: React.ReactNode = null;
+                  switch (sectionId) {
+                    case 'hero':
+                      sectionNode = (
+                        <>
+                          <HeroCanvas
+                            lang={lang}
+                            sanctuaryMode={sanctuaryMode}
+                            onToggleSanctuary={toggleSanctuary}
+                            onOpenStudio={() => setStudioOpen(true)}
+                            isOwner={isOwner}
+                            announcement={activeAnnouncement}
+                            heroMedia={{
+                              imageUrl: publishedConfig?.heroImageUrl,
+                              videoUrl: publishedConfig?.heroVideoUrl,
+                              slogan:
+                                lang === 'ar'
+                                  ? publishedConfig?.heroSloganAr || publishedConfig?.heroSloganEn
+                                  : publishedConfig?.heroSloganEn || publishedConfig?.heroSloganAr,
+                            }}
+                            motionConfig={motionConfig}
+                            replaySeed={replaySeed}
+                            reducedMotion={reducedMotion}
+                            applications={activeApplications}
+                            onInspectApp={handleInspectApp}
+                            onOpenSpotlight={() => setSpotlightOpen(true)}
+                          />
+                          <CustomBlocksSection
+                            lang={lang}
+                            blocks={customBlocks}
+                            placementFilter="top"
+                            onNavigateSection={handleNavigateSection}
+                          />
+                        </>
+                      );
+                      break;
+                    case 'promotions':
+                      sectionNode = (
+                        <PromotionsShowcaseBoard
+                          lang={lang}
+                          promotions={promotions}
+                          applications={activeApplications}
+                          reducedMotion={reducedMotion}
+                          onInspectApp={handleInspectApp}
+                          onNavigateSection={handleNavigateSection}
+                        />
+                      );
+                      break;
+                    case 'universe':
+                      sectionNode = (
+                        <FamilyUniverse
+                          lang={lang}
+                          sanctuaryMode={sanctuaryMode}
+                          motionConfig={motionConfig}
+                          reducedMotion={reducedMotion}
+                          applications={activeApplications}
+                          downloadSettings={downloadButtonSettings}
+                          onExpandUniverse={handleOpenUniversePage}
+                          onInspectApp={handleInspectApp}
+                          onLaunchTheater={(app) => handleLaunchTheater(app, 'theater')}
+                          onOpenExhibition={(app) => {
+                            const target =
+                              app ?? activeApplications.find((a) => a.featured) ?? activeApplications[0];
+                            if (target) handleLaunchTheater(target, 'exhibition');
+                          }}
+                          onOpenComparison={() => handleNavigateSection('#compare')}
+                          onNavigateToDownload={(app) => {
+                            setActiveAppSlug(app.slug);
+                            setCurrentRoute('download');
+                            window.location.hash = `#/download/${app.slug}`;
+                          }}
+                          onFilterCatalogCategory={handleSelectCategoryFromAtlas}
+                        />
+                      );
+                      break;
+                    case 'catalog':
+                      sectionNode = (
+                        <ApplicationShowcase
+                          lang={lang}
+                          sanctuaryMode={sanctuaryMode}
+                          motionConfig={motionConfig}
+                          replaySeed={replaySeed}
+                          reducedMotion={reducedMotion}
+                          applications={activeApplications}
+                          selectedCategory={selectedCategory}
+                          selectedStatus={selectedStatus}
+                          searchQuery={searchQuery}
+                          onCategoryChange={setSelectedCategory}
+                          onStatusChange={setSelectedStatus}
+                          onSearchChange={setSearchQuery}
+                          onInspectApp={handleInspectApp}
+                          onLaunchTheater={(app) => handleLaunchTheater(app, 'theater')}
+                          onOpenComparison={() => handleNavigateSection('#compare')}
+                          onNavigateToDownload={(app) => {
+                            setActiveAppSlug(app.slug);
+                            setCurrentRoute('download');
+                            window.location.hash = `#/download/${app.slug}`;
+                          }}
+                          downloadSettings={downloadButtonSettings}
+                          blueprintGridActive={blueprintGridActive}
+                        />
+                      );
+                      break;
+                    case 'compare':
+                      sectionNode = (
+                        <ProductComparison
+                          lang={lang}
+                          applications={activeApplications}
+                          onInspectApp={handleInspectApp}
+                          onLaunchTheater={(app) => handleLaunchTheater(app, 'theater')}
+                        />
+                      );
+                      break;
+                    case 'matchmaker':
+                      sectionNode = (
+                        <EcosystemMatchmaker
+                          lang={lang}
+                          applications={activeApplications}
+                          onInspectApp={handleInspectApp}
+                          onLaunchTheater={(app) => handleLaunchTheater(app, 'theater')}
+                          onNavigateToDownload={(app) => {
+                            setActiveAppSlug(app.slug);
+                            setCurrentRoute('download');
+                            window.location.hash = `#/download/${app.slug}`;
+                            window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
+                          }}
+                        />
+                      );
+                      break;
+                    case 'arcade':
+                      sectionNode = (
+                        <PlayArcade
+                          lang={lang}
+                          sanctuaryMode={sanctuaryMode}
+                          motionConfig={motionConfig}
+                          replaySeed={replaySeed}
+                          reducedMotion={reducedMotion}
+                          blueprintGridActive={blueprintGridActive}
+                          onToggleBlueprintGrid={() => setBlueprintGridActive((prev) => !prev)}
+                          onTrackGameStart={handleTrackGameStart}
+                          activeTabRequest={arcadeTabRequest}
+                        />
+                      );
+                      break;
+                    case 'features':
+                      sectionNode = (
+                        <EcosystemFeaturesGrid
+                          lang={lang}
+                          onOpenDownload={() => {
+                            const target = activeApplications[0];
+                            if (target) {
+                              setActiveAppSlug(target.slug);
+                              setCurrentRoute('download');
+                              window.location.hash = `#/download/${target.slug}`;
+                              window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
+                            }
+                          }}
+                          onOpenUniverse={handleOpenUniversePage}
+                          onOpenTheater={() => {
+                            const target =
+                              activeApplications.find((a) => a.featured) ?? activeApplications[0];
+                            if (target) handleLaunchTheater(target, 'theater');
+                          }}
+                          onOpenGames={(tab = 'snake') => {
+                            setArcadeTabRequest({ tab, nonce: Date.now() });
+                            handleNavigateSection('#games');
+                          }}
+                          onOpenPrivacy={() => handleNavigateSection('#/privacy')}
+                          onOpenAbout={() => handleNavigateSection('#/about')}
+                          onOpenSpotlight={() => setSpotlightOpen(true)}
+                        />
+                      );
+                      break;
+                    case 'roadmap':
+                      sectionNode = <EcosystemRoadmap lang={lang} />;
+                      break;
+                    case 'ecosystem':
+                      sectionNode = (
+                        <EcosystemSection
+                          lang={lang}
+                          motionConfig={motionConfig}
+                          replaySeed={replaySeed}
+                          reducedMotion={reducedMotion}
+                          sponsorship={activeSponsorship}
+                          showPhilosophy
+                          showContact={false}
+                        />
+                      );
+                      break;
+                    case 'contact':
+                      sectionNode = (
+                        <EcosystemSection
+                          lang={lang}
+                          motionConfig={motionConfig}
+                          replaySeed={replaySeed}
+                          reducedMotion={reducedMotion}
+                          sponsorship={activeSponsorship}
+                          showPhilosophy={false}
+                          showContact
+                        />
+                      );
+                      break;
+                    case 'custom_blocks':
+                      sectionNode = (
+                        <CustomBlocksSection
+                          lang={lang}
+                          blocks={customBlocks}
+                          placementFilter="middle"
+                          onNavigateSection={handleNavigateSection}
+                        />
+                      );
+                      break;
+                  }
+
+                  if (isOwner && user && liveEditMode) {
+                    return (
+                      <SectionLiveEditWrapper
+                        key={sectionId}
+                        sectionId={sectionId}
+                        lang={lang}
+                        active
+                        index={idx}
+                        total={orderedHomepageSections.length}
+                        isHidden={isHidden}
+                        overrides={siteOverrides}
+                        ownerUid={user.uid}
+                        onEditTexts={(sec) => setEditingLiveSection(sec)}
+                        onOverridesUpdated={(next) => setSiteOverrides(next)}
+                      >
+                        {sectionNode}
+                      </SectionLiveEditWrapper>
+                    );
+                  }
+
+                  return <Fragment key={sectionId}>{sectionNode}</Fragment>;
+                })}
+
+                <CustomBlocksSection
+                  lang={lang}
+                  blocks={customBlocks}
+                  placementFilter="bottom"
+                  onNavigateSection={handleNavigateSection}
+                />
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </main>
+
+        <Footer
+          lang={lang}
+          sanctuaryMode={sanctuaryMode}
+          onToggleLanguage={toggleLanguage}
+          onToggleSanctuary={toggleSanctuary}
+          onOpenStudio={() => setStudioOpen(true)}
+          isOwner={isOwner}
+          onOpenLegal={setActiveLegal}
+          onNavigateSection={handleNavigateSection}
+        />
+
+        {/* Owner-Only Floating Live Quick Bar & Inline Text Editor (Invisible to visitors) */}
+        {isOwner && user && (
+          <OwnerLiveQuickBar
+            lang={lang}
+            ownerUid={user.uid}
+            overrides={siteOverrides}
+            liveEditMode={liveEditMode}
+            editingSection={editingLiveSection}
+            onToggleLiveEditMode={() => setLiveEditMode((v) => !v)}
+            onCloseEditingSection={() => setEditingLiveSection(null)}
+            onOpenFullSiteEditor={() => openOwnerPortal('site_editor')}
+            onOpenStudio={() => setStudioOpen(true)}
+            onOverridesSaved={(next) => setSiteOverrides(next)}
+          />
+        )}
+
+        {/* Color, Motion & Live Publishing Studio — hidden completely unless verified owner */}
+        <ThemeMotionStudio
+          lang={lang}
+          isOpen={studioOpen}
+          onOpenChange={setStudioOpen}
+          sanctuaryMode={sanctuaryMode}
+          onSetSanctuaryMode={setSanctuaryMode}
+          palette={activePalette}
+          onChangePalette={handleChangePalette}
+          surface={surface}
+          onChangeSurface={setSurface}
+          motionConfig={motionConfig}
+          onChangeMotion={setMotionConfig}
+          derivedVars={derivedVars}
+          savedProfiles={savedProfiles}
+          onSaveProfile={handleSaveProfile}
+          onApplyProfile={handleApplyProfile}
+          onDeleteProfile={handleDeleteProfile}
+          onApplyPreset={handleApplyPreset}
+          onReplayAnimations={() => setReplaySeed((s) => s + 1)}
+          onResetAll={handleResetAll}
+          reducedMotion={reducedMotion}
+          isOwner={isOwner}
+          publishingToSite={publishingStudio}
+          onPublishToVisitors={handlePublishDesignFromStudio}
+          onOpenOwnerConsole={() => openOwnerPortal('home')}
+        />
+
+        <LegalModal
+          topic={activeLegal}
+          lang={lang}
+          sanctuaryMode={sanctuaryMode}
+          onClose={() => setActiveLegal(null)}
+        />
+
+        <CommandSpotlight
+          isOpen={spotlightOpen}
+          onClose={() => setSpotlightOpen(false)}
+          lang={lang}
+          sanctuaryMode={sanctuaryMode}
+          applications={activeApplications}
+          onToggleLanguage={toggleLanguage}
+          onToggleSanctuary={toggleSanctuary}
+          onInspectApp={handleInspectApp}
+          onLaunchTheater={(app) => handleLaunchTheater(app, 'theater')}
+          onNavigateToDownload={(app) => {
+            setActiveAppSlug(app.slug);
+            setCurrentRoute('download');
+            window.location.hash = `#/download/${app.slug}`;
+            window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
+          }}
+          onNavigateRoute={(route) => {
+            if (route === 'universe') handleOpenUniversePage();
+            else if (route === 'compare') handleOpenComparePage();
+            else if (route === 'games') handleNavigateSection('#games');
+            else handleNavigateSection(`#/${route}`);
+          }}
+        />
+        <OfflineIndicator lang={lang} />
+      </div>
+    </FramerMotionConfig>
+    </SiteLiveContentProvider>
+  );
+}

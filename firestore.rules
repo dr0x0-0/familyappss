@@ -1,0 +1,925 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // -----------------------------------------------------------------------
+    // Global Safety Net (Default Deny)
+    // -----------------------------------------------------------------------
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -----------------------------------------------------------------------
+    // Core Helpers & Identity Primitives
+    // -----------------------------------------------------------------------
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 64 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDateKey(key) {
+      return key is string && key.size() == 10 && key.matches('^20[0-9]{2}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner() {
+      return isSignedIn()
+        && request.auth.token.email is string
+        && request.auth.token.email.lower() == 'melsir025@gmail.com';
+    }
+
+    function isValidHex(val) {
+      return val is string && val.size() == 7 && val.matches('^#[0-9a-fA-F]{6}$');
+    }
+
+    function isValidPalette(p) {
+      return p is map
+        && p.keys().hasAll(['bg', 'bgAlt', 'surface', 'surfaceElevated', 'primary', 'accent', 'text', 'footerBg'])
+        && p.keys().hasOnly(['bg', 'bgAlt', 'surface', 'surfaceElevated', 'primary', 'accent', 'text', 'footerBg'])
+        && isValidHex(p.bg)
+        && isValidHex(p.bgAlt)
+        && isValidHex(p.surface)
+        && isValidHex(p.surfaceElevated)
+        && isValidHex(p.primary)
+        && isValidHex(p.accent)
+        && isValidHex(p.text)
+        && isValidHex(p.footerBg);
+    }
+
+    function isValidSurface(s) {
+      return s is map
+        && s.keys().hasAll(['radiusPx', 'borderAlpha', 'blurPx'])
+        && s.keys().hasOnly(['radiusPx', 'borderAlpha', 'blurPx'])
+        && s.radiusPx is number && s.radiusPx >= 6 && s.radiusPx <= 28
+        && s.borderAlpha is number && s.borderAlpha >= 0.08 && s.borderAlpha <= 0.45
+        && s.blurPx is number && s.blurPx >= 0 && s.blurPx <= 20;
+    }
+
+    function isValidMotion(m) {
+      return m is map
+        && m.keys().hasAll([
+          'intensity', 'entranceStyle', 'speed', 'stiffness', 'damping',
+          'particleCount', 'parallaxDepth', 'tiltAngle',
+          'particlesEnabled', 'orbitsEnabled', 'tiltEnabled', 'emblemMotionEnabled', 'progressRibbonEnabled'
+        ])
+        && m.keys().hasOnly([
+          'intensity', 'entranceStyle', 'speed', 'stiffness', 'damping',
+          'particleCount', 'parallaxDepth', 'tiltAngle',
+          'particlesEnabled', 'orbitsEnabled', 'tiltEnabled', 'emblemMotionEnabled', 'progressRibbonEnabled'
+        ])
+        && m.intensity in ['calm', 'balanced', 'high', 'kinetic']
+        && m.entranceStyle in ['rise', 'spring', 'flip3d', 'glide', 'blur']
+        && m.speed is number && m.speed >= 0.4 && m.speed <= 2.0
+        && m.stiffness is number && m.stiffness >= 100 && m.stiffness <= 450
+        && m.damping is number && m.damping >= 10 && m.damping <= 40
+        && m.particleCount is number && m.particleCount >= 0 && m.particleCount <= 45
+        && m.parallaxDepth is number && m.parallaxDepth >= 0 && m.parallaxDepth <= 32
+        && m.tiltAngle is number && m.tiltAngle >= 0 && m.tiltAngle <= 14
+        && m.particlesEnabled is bool
+        && m.orbitsEnabled is bool
+        && m.tiltEnabled is bool
+        && m.emblemMotionEnabled is bool
+        && m.progressRibbonEnabled is bool;
+    }
+
+    function isValidDownloadButton(b) {
+      return b is map
+        && b.keys().hasAll(['color', 'animation', 'showHash', 'customTextEn', 'customTextAr'])
+        && b.keys().hasOnly([
+          'color', 'animation', 'shape', 'size', 'iconStyle', 'showHash',
+          'customTextEn', 'customTextAr', 'subLabelEn', 'subLabelAr',
+          'countdownEnabled', 'countdownSeconds', 'timerStyle', 'layoutStyle',
+          'showSecurityStages', 'showAssuranceCards', 'showSnakeGame', 'autoStartDownload',
+          'screenTitleEn', 'screenTitleAr', 'screenSubtitleEn', 'screenSubtitleAr',
+          'readyMessageEn', 'readyMessageAr'
+        ])
+        && b.color in ['emerald', 'gold', 'neon', 'indigo', 'rose', 'obsidian']
+        && b.animation in ['none', 'pulse', 'shimmer', 'bounce', 'ripple', 'glow_breath']
+        && (!('shape' in b) || b.shape in ['solid_classic', 'pill_sleek', 'outline_glow', 'split_badge', 'glass_crystal', 'sharp_architect', 'elevated_3d'])
+        && (!('size' in b) || b.size in ['compact', 'standard', 'hero'])
+        && (!('iconStyle' in b) || b.iconStyle in ['download', 'shield', 'rocket', 'sparkles', 'package'])
+        && b.showHash is bool
+        && b.customTextEn is string && b.customTextEn.size() <= 80
+        && b.customTextAr is string && b.customTextAr.size() <= 80
+        && (!('subLabelEn' in b) || (b.subLabelEn is string && b.subLabelEn.size() <= 80))
+        && (!('subLabelAr' in b) || (b.subLabelAr is string && b.subLabelAr.size() <= 80))
+        && (!('countdownEnabled' in b) || b.countdownEnabled is bool)
+        && (!('countdownSeconds' in b) || (b.countdownSeconds is number && b.countdownSeconds >= 0 && b.countdownSeconds <= 120))
+        && (!('timerStyle' in b) || b.timerStyle in ['ring', 'digital', 'bar_minimal', 'radial_segments'])
+        && (!('layoutStyle' in b) || b.layoutStyle in ['split', 'centered', 'compact'])
+        && (!('showSecurityStages' in b) || b.showSecurityStages is bool)
+        && (!('showAssuranceCards' in b) || b.showAssuranceCards is bool)
+        && (!('showSnakeGame' in b) || b.showSnakeGame is bool)
+        && (!('autoStartDownload' in b) || b.autoStartDownload is bool)
+        && (!('screenTitleEn' in b) || (b.screenTitleEn is string && b.screenTitleEn.size() <= 140))
+        && (!('screenTitleAr' in b) || (b.screenTitleAr is string && b.screenTitleAr.size() <= 140))
+        && (!('screenSubtitleEn' in b) || (b.screenSubtitleEn is string && b.screenSubtitleEn.size() <= 300))
+        && (!('screenSubtitleAr' in b) || (b.screenSubtitleAr is string && b.screenSubtitleAr.size() <= 300))
+        && (!('readyMessageEn' in b) || (b.readyMessageEn is string && b.readyMessageEn.size() <= 240))
+        && (!('readyMessageAr' in b) || (b.readyMessageAr is string && b.readyMessageAr.size() <= 240));
+    }
+
+    function isValidSiteConfig(data, configId) {
+      return data.keys().hasAll([
+          'id', 'defaultDarkMode', 'dayPalette', 'nightPalette', 'surface', 'motion',
+          'announcementEnabled', 'announcementEn', 'announcementAr',
+          'sponsorshipEnabled', 'sponsorshipLabelEn', 'sponsorshipLabelAr',
+          'sponsorshipPartnerName', 'sponsorshipPartnerUrl', 'updatedBy', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'defaultDarkMode', 'dayPalette', 'nightPalette', 'surface', 'motion',
+          'announcementEnabled', 'announcementEn', 'announcementAr',
+          'sponsorshipEnabled', 'sponsorshipLabelEn', 'sponsorshipLabelAr',
+          'sponsorshipPartnerName', 'sponsorshipPartnerUrl', 'downloadButton',
+          'heroImageUrl', 'heroVideoUrl', 'heroSloganEn', 'heroSloganAr',
+          'updatedBy', 'updatedAt'
+        ])
+        && data.id == configId
+        && isValidId(data.id)
+        && data.defaultDarkMode is bool
+        && isValidPalette(data.dayPalette)
+        && isValidPalette(data.nightPalette)
+        && isValidSurface(data.surface)
+        && isValidMotion(data.motion)
+        && data.announcementEnabled is bool
+        && data.announcementEn is string && data.announcementEn.size() <= 180
+        && data.announcementAr is string && data.announcementAr.size() <= 180
+        && data.sponsorshipEnabled is bool
+        && data.sponsorshipLabelEn is string && data.sponsorshipLabelEn.size() <= 120
+        && data.sponsorshipLabelAr is string && data.sponsorshipLabelAr.size() <= 120
+        && data.sponsorshipPartnerName is string && data.sponsorshipPartnerName.size() <= 80
+        && data.sponsorshipPartnerUrl is string && data.sponsorshipPartnerUrl.size() <= 300
+        && (!('downloadButton' in data) || isValidDownloadButton(data.downloadButton))
+        && (!('heroImageUrl' in data) || (data.heroImageUrl is string && data.heroImageUrl.size() <= 500))
+        && (!('heroVideoUrl' in data) || (data.heroVideoUrl is string && data.heroVideoUrl.size() <= 500))
+        && (!('heroSloganEn' in data) || (data.heroSloganEn is string && data.heroSloganEn.size() <= 160))
+        && (!('heroSloganAr' in data) || (data.heroSloganAr is string && data.heroSloganAr.size() <= 160))
+        && data.updatedBy == request.auth.uid
+        && data.updatedAt == request.time;
+    }
+
+    function isValidMediaList(listVal, maxLen) {
+      return listVal is list
+        && listVal.size() <= maxLen
+        && (listVal.size() == 0 || listVal[0] is map);
+    }
+
+    function isValidApplication(data, appId) {
+      return data.keys().hasAll([
+          'id', 'slug', 'nameEn', 'nameAr', 'taglineEn', 'taglineAr',
+          'descriptionEn', 'descriptionAr', 'category', 'status',
+          'platforms', 'featuresEn', 'featuresAr', 'previewMode',
+          'imageUrl', 'downloadUrl', 'isSampleEntry', 'featured', 'accentTone',
+          'ownerId', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'slug', 'nameEn', 'nameAr', 'taglineEn', 'taglineAr',
+          'descriptionEn', 'descriptionAr', 'category', 'status',
+          'platforms', 'featuresEn', 'featuresAr', 'previewMode',
+          'imageUrl', 'downloadUrl', 'mediaImages', 'mediaVideos',
+          'postContentEn', 'postContentAr',
+          'isSampleEntry', 'featured', 'accentTone',
+          'ownerId', 'updatedAt'
+        ])
+        && data.id == appId
+        && isValidId(data.id)
+        && data.slug is string && data.slug.size() >= 1 && data.slug.size() <= 64 && data.slug.matches('^[a-z0-9\\-]+$')
+        && data.nameEn is string && data.nameEn.size() >= 2 && data.nameEn.size() <= 80
+        && data.nameAr is string && data.nameAr.size() >= 2 && data.nameAr.size() <= 80
+        && data.taglineEn is string && data.taglineEn.size() >= 4 && data.taglineEn.size() <= 180
+        && data.taglineAr is string && data.taglineAr.size() >= 4 && data.taglineAr.size() <= 180
+        && data.descriptionEn is string && data.descriptionEn.size() >= 10 && data.descriptionEn.size() <= 600
+        && data.descriptionAr is string && data.descriptionAr.size() >= 10 && data.descriptionAr.size() <= 600
+        && data.category in ['productivity', 'utility', 'creative', 'education', 'entertainment', 'lifestyle']
+        && data.status in ['published', 'in_development', 'planned']
+        && data.platforms is list && data.platforms.size() >= 1 && data.platforms.size() <= 5
+        && data.platforms[0] is string
+        && data.featuresEn is list && data.featuresEn.size() >= 1 && data.featuresEn.size() <= 6
+        && data.featuresEn[0] is string
+        && data.featuresAr is list && data.featuresAr.size() >= 1 && data.featuresAr.size() <= 6
+        && data.featuresAr[0] is string
+        && data.previewMode in ['notes', 'solar', 'grid', 'orbit', 'tiles', 'acoustic']
+        && data.imageUrl is string && data.imageUrl.size() <= 500
+        && data.downloadUrl is string && data.downloadUrl.size() <= 500
+        && (!('mediaImages' in data) || isValidMediaList(data.mediaImages, 10))
+        && (!('mediaVideos' in data) || isValidMediaList(data.mediaVideos, 6))
+        && (!('postContentEn' in data) || (data.postContentEn is string && data.postContentEn.size() <= 2000))
+        && (!('postContentAr' in data) || (data.postContentAr is string && data.postContentAr.size() <= 2000))
+        && data.isSampleEntry is bool
+        && data.featured is bool
+        && data.accentTone in ['emerald', 'gold', 'beige']
+        && data.ownerId == request.auth.uid
+        && data.updatedAt == request.time;
+    }
+
+    function isValidInquiry(data, inquiryId) {
+      return data.keys().hasAll(['id', 'name', 'email', 'topic', 'message', 'status', 'lang', 'createdAt'])
+        && data.keys().hasOnly(['id', 'name', 'email', 'topic', 'message', 'status', 'lang', 'createdAt'])
+        && data.id == inquiryId
+        && isValidId(data.id)
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 80
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 120
+        && data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$')
+        && data.topic in ['general', 'application', 'partnership']
+        && data.message is string && data.message.size() >= 10 && data.message.size() <= 1000
+        && data.status in ['new', 'reviewed', 'archived']
+        && data.lang in ['en', 'ar']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidDailyAnalyticsCreate(data, dateKey) {
+      return data.keys().hasAll([
+          'dateKey', 'pageViews', 'appViews', 'gamePlays',
+          'inquiriesCount', 'arViews', 'enViews', 'nightViews', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'dateKey', 'pageViews', 'appViews', 'gamePlays',
+          'inquiriesCount', 'arViews', 'enViews', 'nightViews', 'updatedAt'
+        ])
+        && data.dateKey == dateKey
+        && data.pageViews is int && data.pageViews >= 0 && data.pageViews <= 1
+        && data.appViews is int && data.appViews >= 0 && data.appViews <= 1
+        && data.gamePlays is int && data.gamePlays >= 0 && data.gamePlays <= 1
+        && data.inquiriesCount is int && data.inquiriesCount >= 0 && data.inquiriesCount <= 1
+        && data.arViews is int && data.arViews >= 0 && data.arViews <= 1
+        && data.enViews is int && data.enViews >= 0 && data.enViews <= 1
+        && data.nightViews is int && data.nightViews >= 0 && data.nightViews <= 1
+        && data.updatedAt == request.time;
+    }
+
+    function isBoundedIncrement(nextVal, prevVal) {
+      return nextVal is int && prevVal is int && nextVal >= prevVal && nextVal <= prevVal + 1;
+    }
+
+    function isValidDailyAnalyticsUpdate(next, prev) {
+      return next.keys().hasAll([
+          'dateKey', 'pageViews', 'appViews', 'gamePlays',
+          'inquiriesCount', 'arViews', 'enViews', 'nightViews', 'updatedAt'
+        ])
+        && next.keys().hasOnly([
+          'dateKey', 'pageViews', 'appViews', 'gamePlays',
+          'inquiriesCount', 'arViews', 'enViews', 'nightViews', 'updatedAt'
+        ])
+        && next.dateKey == prev.dateKey
+        && isBoundedIncrement(next.pageViews, prev.pageViews)
+        && isBoundedIncrement(next.appViews, prev.appViews)
+        && isBoundedIncrement(next.gamePlays, prev.gamePlays)
+        && isBoundedIncrement(next.inquiriesCount, prev.inquiriesCount)
+        && isBoundedIncrement(next.arViews, prev.arViews)
+        && isBoundedIncrement(next.enViews, prev.enViews)
+        && isBoundedIncrement(next.nightViews, prev.nightViews)
+        && next.updatedAt == request.time;
+    }
+
+    function isValidOwnerProfile(data, profileId) {
+      return data.keys().hasAll(['id', 'ownerId', 'name', 'isDark', 'palette', 'surface', 'motion', 'createdAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'name', 'isDark', 'palette', 'surface', 'motion', 'createdAt'])
+        && data.id == profileId
+        && isValidId(data.id)
+        && data.ownerId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 50
+        && data.isDark is bool
+        && isValidPalette(data.palette)
+        && isValidSurface(data.surface)
+        && isValidMotion(data.motion)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAppReview(data, reviewId) {
+      return data.keys().hasAll(['id', 'appId', 'authorName', 'rating', 'commentEn', 'commentAr', 'createdAt'])
+        && data.keys().hasOnly(['id', 'appId', 'authorName', 'rating', 'commentEn', 'commentAr', 'createdAt'])
+        && data.id == reviewId
+        && isValidId(data.id)
+        && data.appId is string && data.appId.size() >= 1 && data.appId.size() <= 64
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 50
+        && data.rating is number && data.rating >= 1 && data.rating <= 5
+        && data.commentEn is string && data.commentEn.size() <= 400
+        && data.commentAr is string && data.commentAr.size() <= 400
+        && data.createdAt == request.time;
+    }
+
+    function isValidSiteArticle(data, articleId) {
+      return data.keys().hasAll([
+          'id', 'slug', 'titleEn', 'titleAr', 'excerptEn', 'excerptAr',
+          'contentEn', 'contentAr', 'published', 'publishedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'slug', 'appId', 'titleEn', 'titleAr', 'excerptEn', 'excerptAr',
+          'contentEn', 'contentAr', 'coverImageUrl', 'mediaImages', 'mediaVideos',
+          'published', 'publishedAt'
+        ])
+        && data.id == articleId
+        && isValidId(data.id)
+        && data.slug is string && data.slug.size() >= 1 && data.slug.size() <= 64
+        && (!('appId' in data) || (data.appId is string && data.appId.size() <= 64))
+        && data.titleEn is string && data.titleEn.size() >= 1 && data.titleEn.size() <= 120
+        && data.titleAr is string && data.titleAr.size() >= 1 && data.titleAr.size() <= 120
+        && data.excerptEn is string && data.excerptEn.size() <= 300
+        && data.excerptAr is string && data.excerptAr.size() <= 300
+        && data.contentEn is string && data.contentEn.size() <= 5000
+        && data.contentAr is string && data.contentAr.size() <= 5000
+        && (!('coverImageUrl' in data) || (data.coverImageUrl is string && data.coverImageUrl.size() <= 500))
+        && (!('mediaImages' in data) || isValidMediaList(data.mediaImages, 10))
+        && (!('mediaVideos' in data) || isValidMediaList(data.mediaVideos, 6))
+        && data.published is bool
+        && data.publishedAt == request.time;
+    }
+
+    function isValidDevIdentity(idMap) {
+      return idMap is map
+        && idMap.keys().hasAll([
+          'displayName', 'roleTitleEn', 'roleTitleAr', 'statusNoteEn', 'statusNoteAr',
+          'avatarInitials', 'avatarTone', 'showIdentityCard', 'cardExpanded'
+        ])
+        && idMap.keys().hasOnly([
+          'displayName', 'roleTitleEn', 'roleTitleAr', 'statusNoteEn', 'statusNoteAr',
+          'avatarInitials', 'avatarTone', 'showIdentityCard', 'cardExpanded'
+        ])
+        && idMap.displayName is string && idMap.displayName.size() >= 1 && idMap.displayName.size() <= 60
+        && idMap.roleTitleEn is string && idMap.roleTitleEn.size() <= 80
+        && idMap.roleTitleAr is string && idMap.roleTitleAr.size() <= 80
+        && idMap.statusNoteEn is string && idMap.statusNoteEn.size() <= 120
+        && idMap.statusNoteAr is string && idMap.statusNoteAr.size() <= 120
+        && idMap.avatarInitials is string && idMap.avatarInitials.size() >= 1 && idMap.avatarInitials.size() <= 4
+        && idMap.avatarTone in ['emerald', 'gold', 'slate']
+        && idMap.showIdentityCard is bool
+        && idMap.cardExpanded is bool;
+    }
+
+    function isValidDevWelcome(w) {
+      return w is map
+        && w.keys().hasAll(['cadence', 'showWelcomePanel', 'showExitSummary', 'sessionFocus'])
+        && w.keys().hasOnly(['cadence', 'showWelcomePanel', 'showExitSummary', 'sessionFocus'])
+        && w.cadence in ['every_entry', 'once_per_day', 'first_login', 'disabled']
+        && w.showWelcomePanel is bool
+        && w.showExitSummary is bool
+        && w.sessionFocus in [
+          'product_development', 'website_improvements', 'application_management',
+          'visual_design', 'content_preparation', 'maintenance'
+        ];
+    }
+
+    function isValidDevAppearance(a) {
+      return a is map
+        && a.keys().hasAll([
+          'themeMode', 'accentKey', 'customAccentHex', 'backgroundIntensity',
+          'surfaceTransparency', 'borderStrength', 'cardDepth', 'cornerRadiusPx',
+          'shadowIntensity', 'typographyScale', 'density', 'navLayout', 'performanceMode'
+        ])
+        && a.keys().hasOnly([
+          'themeMode', 'accentKey', 'customAccentHex', 'backgroundIntensity',
+          'surfaceTransparency', 'borderStrength', 'cardDepth', 'cornerRadiusPx',
+          'shadowIntensity', 'typographyScale', 'density', 'navLayout', 'performanceMode'
+        ])
+        && a.themeMode in ['light', 'dark', 'system']
+        && a.accentKey in ['emerald', 'gold', 'neutral', 'custom']
+        && isValidHex(a.customAccentHex)
+        && a.backgroundIntensity is number && a.backgroundIntensity >= 0 && a.backgroundIntensity <= 100
+        && a.surfaceTransparency is number && a.surfaceTransparency >= 60 && a.surfaceTransparency <= 100
+        && a.borderStrength is number && a.borderStrength >= 5 && a.borderStrength <= 45
+        && a.cardDepth is number && a.cardDepth >= 0 && a.cardDepth <= 3
+        && a.cornerRadiusPx is number && a.cornerRadiusPx >= 6 && a.cornerRadiusPx <= 28
+        && a.shadowIntensity is number && a.shadowIntensity >= 0 && a.shadowIntensity <= 100
+        && a.typographyScale is number && a.typographyScale >= 85 && a.typographyScale <= 120
+        && a.density in ['compact', 'spacious']
+        && a.navLayout in ['sidebar', 'top']
+        && a.performanceMode in ['premium', 'balanced', 'efficient', 'reduced'];
+    }
+
+    function isValidDevMotionStudio(m) {
+      return m is map
+        && m.keys().hasAll([
+          'presetId', 'intensity', 'speed', 'backgroundMovement', 'particleDensity',
+          'glowIntensity', 'parallaxStrength', 'transitionDurationMs', 'hoverStyle',
+          'entranceAnimation', 'ambientEffects', 'cursorEffects', 'animatedBorders',
+          'cardMotion', 'depthEffects'
+        ])
+        && m.keys().hasOnly([
+          'presetId', 'intensity', 'speed', 'backgroundMovement', 'particleDensity',
+          'glowIntensity', 'parallaxStrength', 'transitionDurationMs', 'hoverStyle',
+          'entranceAnimation', 'ambientEffects', 'cursorEffects', 'animatedBorders',
+          'cardMotion', 'depthEffects'
+        ])
+        && m.presetId in [
+          'emerald_atmosphere', 'aurora_flow', 'particle_universe', 'neural_network',
+          'organic_drift', 'floating_geometry', 'liquid_motion', 'ambient_shimmer',
+          'light_waves', 'soft_nebula', 'digital_constellation', 'flowing_silk',
+          'atmospheric_fog', 'abstract_rings', 'spatial_grid', 'chromatic_waves',
+          'minimal_ambient', 'deep_space', 'forest_light', 'dynamic_mesh',
+          'geometric_motion', 'liquid_glass', 'cinematic_depth', 'minimal_motion',
+          'developer_matrix', 'ambient_nature'
+        ]
+        && m.intensity is number && m.intensity >= 0 && m.intensity <= 100
+        && m.speed is number && m.speed >= 0.3 && m.speed <= 2.0
+        && m.backgroundMovement is number && m.backgroundMovement >= 0 && m.backgroundMovement <= 100
+        && m.particleDensity is number && m.particleDensity >= 0 && m.particleDensity <= 100
+        && m.glowIntensity is number && m.glowIntensity >= 0 && m.glowIntensity <= 100
+        && m.parallaxStrength is number && m.parallaxStrength >= 0 && m.parallaxStrength <= 100
+        && m.transitionDurationMs is number && m.transitionDurationMs >= 60 && m.transitionDurationMs <= 700
+        && m.hoverStyle in ['lift', 'glow', 'scale', 'border', 'none']
+        && m.entranceAnimation in ['fade_rise', 'spring_pop', 'slide_crisp', 'instant']
+        && m.ambientEffects is bool
+        && m.cursorEffects is bool
+        && m.animatedBorders is bool
+        && m.cardMotion in ['responsive', 'subtle', 'static']
+        && m.depthEffects is bool;
+    }
+
+    function isValidDevLayout(l) {
+      return l is map
+        && l.keys().hasAll([
+          'widgets', 'pinnedTools', 'savedLayouts', 'lastActiveTab',
+          'lastEditedLabelEn', 'lastEditedLabelAr'
+        ])
+        && l.keys().hasOnly([
+          'widgets', 'pinnedTools', 'savedLayouts', 'lastActiveTab',
+          'lastEditedLabelEn', 'lastEditedLabelAr'
+        ])
+        && l.widgets is list && l.widgets.size() >= 1 && l.widgets.size() <= 12
+        && l.widgets[0] is map
+        && l.pinnedTools is list && l.pinnedTools.size() <= 10
+        && (l.pinnedTools.size() == 0 || l.pinnedTools[0] is string)
+        && l.savedLayouts is list && l.savedLayouts.size() <= 10
+        && (l.savedLayouts.size() == 0 || l.savedLayouts[0] is map)
+        && l.lastActiveTab is string && l.lastActiveTab.size() <= 32
+        && l.lastEditedLabelEn is string && l.lastEditedLabelEn.size() <= 140
+        && l.lastEditedLabelAr is string && l.lastEditedLabelAr.size() <= 140;
+    }
+
+    function isValidDevPreferences(data, prefId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'identity', 'welcome', 'appearance',
+          'motionStudio', 'customMotionProfiles', 'layout', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'identity', 'welcome', 'appearance',
+          'motionStudio', 'customMotionProfiles', 'layout', 'updatedAt'
+        ])
+        && data.id == prefId
+        && isValidId(data.id)
+        && data.ownerId == request.auth.uid
+        && isValidDevIdentity(data.identity)
+        && isValidDevWelcome(data.welcome)
+        && isValidDevAppearance(data.appearance)
+        && isValidDevMotionStudio(data.motionStudio)
+        && data.customMotionProfiles is list && data.customMotionProfiles.size() <= 12
+        && (data.customMotionProfiles.size() == 0 || data.customMotionProfiles[0] is map)
+        && isValidDevLayout(data.layout)
+        && data.updatedAt == request.time;
+    }
+
+    function isValidDevNote(data, noteId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'title', 'body', 'pinned', 'priority',
+          'focusArea', 'reminderLabel', 'checklist', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'title', 'body', 'pinned', 'priority',
+          'focusArea', 'reminderLabel', 'checklist', 'createdAt', 'updatedAt'
+        ])
+        && data.id == noteId
+        && isValidId(data.id)
+        && data.ownerId == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.body is string && data.body.size() <= 3000
+        && data.pinned is bool
+        && data.priority in ['normal', 'important', 'urgent']
+        && data.focusArea is string && data.focusArea.size() <= 40
+        && data.reminderLabel is string && data.reminderLabel.size() <= 120
+        && data.checklist is list && data.checklist.size() <= 25
+        && (data.checklist.size() == 0 || data.checklist[0] is map)
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidDevActivity(data, eventId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'category', 'action', 'targetId', 'targetLabel', 'details', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'category', 'action', 'targetId', 'targetLabel', 'details', 'createdAt'
+        ])
+        && data.id == eventId
+        && isValidId(data.id)
+        && data.ownerId == request.auth.uid
+        && data.category in ['catalog', 'blob', 'cms', 'inquiries', 'design', 'settings', 'notes', 'workspace']
+        && data.action is string && data.action.size() >= 1 && data.action.size() <= 80
+        && data.targetId is string && data.targetId.size() <= 80
+        && data.targetLabel is string && data.targetLabel.size() <= 140
+        && data.details is string && data.details.size() <= 400
+        && data.createdAt == request.time;
+    }
+
+    function isValidDevStudio(data, studioId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'colorLab', 'motionExtreme',
+          'pageOverrides', 'sectionOverrides', 'componentOverrides',
+          'profiles', 'favorites', 'experiments', 'historyCheckpoints',
+          'personalization', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'colorLab', 'motionExtreme',
+          'pageOverrides', 'sectionOverrides', 'componentOverrides',
+          'profiles', 'favorites', 'experiments', 'historyCheckpoints',
+          'personalization', 'updatedAt'
+        ])
+        && data.id == studioId
+        && isValidId(data.id)
+        && data.ownerId == request.auth.uid
+        && data.colorLab is map
+        && data.colorLab.keys().hasAll(['tokens', 'recentColors', 'favoriteColors', 'customSwatches', 'savedPalettes'])
+        && data.colorLab.keys().hasOnly(['tokens', 'recentColors', 'favoriteColors', 'customSwatches', 'savedPalettes'])
+        && data.colorLab.tokens is map
+        && data.colorLab.recentColors is list && data.colorLab.recentColors.size() <= 30
+        && data.colorLab.favoriteColors is list && data.colorLab.favoriteColors.size() <= 40
+        && data.colorLab.customSwatches is list && data.colorLab.customSwatches.size() <= 40
+        && data.colorLab.savedPalettes is list && data.colorLab.savedPalettes.size() <= 24
+        && data.motionExtreme is map
+        && data.motionExtreme.keys().hasAll([
+          'ambientId', 'transitionId', 'interactiveEffects', 'layers',
+          'timelineTracks', 'timelineEditorMode', 'savedCompositions'
+        ])
+        && data.motionExtreme.keys().hasOnly([
+          'ambientId', 'transitionId', 'interactiveEffects', 'layers',
+          'timelineTracks', 'timelineEditorMode', 'savedCompositions'
+        ])
+        && data.motionExtreme.ambientId is string && data.motionExtreme.ambientId.size() <= 40
+        && data.motionExtreme.transitionId is string && data.motionExtreme.transitionId.size() <= 40
+        && data.motionExtreme.interactiveEffects is list && data.motionExtreme.interactiveEffects.size() <= 20
+        && data.motionExtreme.layers is list && data.motionExtreme.layers.size() <= 20
+        && data.motionExtreme.timelineTracks is list && data.motionExtreme.timelineTracks.size() <= 12
+        && data.motionExtreme.timelineEditorMode in ['simple', 'advanced']
+        && data.motionExtreme.savedCompositions is list && data.motionExtreme.savedCompositions.size() <= 20
+        && data.pageOverrides is map
+        && data.sectionOverrides is map
+        && data.componentOverrides is map
+        && data.profiles is list && data.profiles.size() <= 24
+        && (data.profiles.size() == 0 || data.profiles[0] is map)
+        && data.favorites is list && data.favorites.size() <= 60
+        && (data.favorites.size() == 0 || data.favorites[0] is map)
+        && data.experiments is list && data.experiments.size() <= 20
+        && (data.experiments.size() == 0 || data.experiments[0] is map)
+        && data.historyCheckpoints is list && data.historyCheckpoints.size() <= 25
+        && (data.historyCheckpoints.size() == 0 || data.historyCheckpoints[0] is map)
+        && data.personalization is map
+        && data.personalization.welcomeStyle in ['elegant', 'cinematic', 'technical', 'minimal', 'playful', 'motivational']
+        && data.personalization.workspaceName is string && data.personalization.workspaceName.size() <= 80
+        && data.personalization.personalSignature is string && data.personalization.personalSignature.size() <= 140
+        && data.updatedAt == request.time;
+    }
+
+    // -----------------------------------------------------------------------
+    // Collection Rules
+    // -----------------------------------------------------------------------
+    match /site_config/{configId} {
+      allow get: if isValidId(configId);
+      allow list: if isOwner();
+      allow create: if isValidId(configId) && isOwner() && isValidSiteConfig(incoming(), configId);
+      allow update: if isValidId(configId) && isOwner() && isValidSiteConfig(incoming(), configId);
+      allow delete: if false;
+    }
+
+    match /applications/{appId} {
+      allow get: if isValidId(appId);
+      allow list: if true;
+      allow create: if isValidId(appId) && isOwner() && isValidApplication(incoming(), appId);
+      allow update: if isValidId(appId) && isOwner() && isValidApplication(incoming(), appId)
+        && incoming().ownerId == existing().ownerId;
+      allow delete: if isValidId(appId) && isOwner();
+    }
+
+    match /inquiries/{inquiryId} {
+      allow get: if isValidId(inquiryId) && isOwner();
+      allow list: if isOwner();
+      allow create: if isValidId(inquiryId)
+        && isValidInquiry(incoming(), inquiryId)
+        && incoming().status == 'new'
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(inquiryId)
+        && isOwner()
+        && isValidInquiry(incoming(), inquiryId)
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status'])
+        && incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(inquiryId) && isOwner();
+    }
+
+    match /analytics_daily/{dateKey} {
+      allow get: if isValidDateKey(dateKey) && isOwner();
+      allow list: if isOwner();
+      allow create: if isValidDateKey(dateKey) && isValidDailyAnalyticsCreate(incoming(), dateKey);
+      allow update: if isValidDateKey(dateKey)
+        && isValidDailyAnalyticsUpdate(incoming(), existing())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'pageViews', 'appViews', 'gamePlays', 'inquiriesCount',
+          'arViews', 'enViews', 'nightViews', 'updatedAt'
+        ]);
+      allow delete: if isValidDateKey(dateKey) && isOwner();
+    }
+
+    match /owner_profiles/{profileId} {
+      allow get: if isValidId(profileId) && isOwner() && existing().ownerId == request.auth.uid;
+      allow list: if isOwner() && resource.data.ownerId == request.auth.uid;
+      allow create: if isValidId(profileId) && isOwner() && isValidOwnerProfile(incoming(), profileId)
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(profileId) && isOwner() && isValidOwnerProfile(incoming(), profileId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(profileId) && isOwner() && existing().ownerId == request.auth.uid;
+    }
+
+    match /app_reviews/{reviewId} {
+      allow get: if isValidId(reviewId);
+      allow list: if true;
+      allow create, update: if isValidId(reviewId) && isOwner() && isValidAppReview(incoming(), reviewId);
+      allow delete: if isValidId(reviewId) && isOwner();
+    }
+
+    match /site_articles/{articleId} {
+      allow get: if isValidId(articleId);
+      allow list: if true;
+      allow create, update: if isValidId(articleId) && isOwner() && isValidSiteArticle(incoming(), articleId);
+      allow delete: if isValidId(articleId) && isOwner();
+    }
+
+    match /dev_preferences/{prefId} {
+      allow get: if isValidId(prefId) && isOwner() && (prefId == request.auth.uid || (resource != null && existing().ownerId == request.auth.uid));
+      allow list: if isOwner() && resource.data.ownerId == request.auth.uid;
+      allow create: if isValidId(prefId) && isOwner() && isValidDevPreferences(incoming(), prefId);
+      allow update: if isValidId(prefId) && isOwner() && isValidDevPreferences(incoming(), prefId)
+        && (prefId == request.auth.uid || !('ownerId' in existing()) || incoming().ownerId == existing().ownerId);
+      allow delete: if isValidId(prefId) && isOwner() && existing().ownerId == request.auth.uid;
+    }
+
+    match /dev_notes/{noteId} {
+      allow get: if isValidId(noteId) && isOwner() && existing().ownerId == request.auth.uid;
+      allow list: if isOwner() && resource.data.ownerId == request.auth.uid;
+      allow create: if isValidId(noteId) && isOwner() && isValidDevNote(incoming(), noteId)
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(noteId) && isOwner() && isValidDevNote(incoming(), noteId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'body', 'pinned', 'priority', 'focusArea', 'reminderLabel', 'checklist', 'updatedAt'
+        ]);
+      allow delete: if isValidId(noteId) && isOwner() && existing().ownerId == request.auth.uid;
+    }
+
+    match /dev_activity/{eventId} {
+      allow get: if isValidId(eventId) && isOwner() && existing().ownerId == request.auth.uid;
+      allow list: if isOwner() && resource.data.ownerId == request.auth.uid;
+      allow create: if isValidId(eventId) && isOwner() && isValidDevActivity(incoming(), eventId);
+      allow update: if false;
+      allow delete: if isValidId(eventId) && isOwner() && existing().ownerId == request.auth.uid;
+    }
+
+    match /dev_studio/{studioId} {
+      allow get: if isValidId(studioId) && isOwner() && (studioId == request.auth.uid || (resource != null && existing().ownerId == request.auth.uid));
+      allow list: if isOwner() && resource.data.ownerId == request.auth.uid;
+      allow create: if isValidId(studioId) && isOwner() && isValidDevStudio(incoming(), studioId);
+      allow update: if isValidId(studioId) && isOwner() && isValidDevStudio(incoming(), studioId)
+        && (studioId == request.auth.uid || !('ownerId' in existing()) || incoming().ownerId == existing().ownerId);
+      allow delete: if isValidId(studioId) && isOwner() && existing().ownerId == request.auth.uid;
+    }
+
+    function isValidPromotionItem(data, promoId) {
+      return data.keys().hasAll([
+          'id', 'type', 'titleEn', 'titleAr', 'sloganEn', 'sloganAr',
+          'summaryEn', 'summaryAr', 'badgeLabelEn', 'badgeLabelAr',
+          'appId', 'mediaKind', 'imageUrl', 'videoUrl', 'reelTheme',
+          'ctaLabelEn', 'ctaLabelAr', 'ctaUrl', 'eventDateLabel',
+          'pinned', 'active', 'displayOrder', 'ownerId', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'type', 'titleEn', 'titleAr', 'sloganEn', 'sloganAr',
+          'summaryEn', 'summaryAr', 'badgeLabelEn', 'badgeLabelAr',
+          'appId', 'mediaKind', 'imageUrl', 'videoUrl', 'reelTheme',
+          'ctaLabelEn', 'ctaLabelAr', 'ctaUrl', 'eventDateLabel',
+          'pinned', 'active', 'displayOrder', 'ownerId', 'updatedAt'
+        ])
+        && data.id == promoId
+        && isValidId(data.id)
+        && data.type in ['ad', 'app_update', 'changelog', 'occasion']
+        && data.titleEn is string && data.titleEn.size() >= 2 && data.titleEn.size() <= 140
+        && data.titleAr is string && data.titleAr.size() >= 2 && data.titleAr.size() <= 140
+        && data.sloganEn is string && data.sloganEn.size() <= 180
+        && data.sloganAr is string && data.sloganAr.size() <= 180
+        && data.summaryEn is string && data.summaryEn.size() <= 1200
+        && data.summaryAr is string && data.summaryAr.size() <= 1200
+        && data.badgeLabelEn is string && data.badgeLabelEn.size() <= 60
+        && data.badgeLabelAr is string && data.badgeLabelAr.size() <= 60
+        && data.appId is string && data.appId.size() <= 64
+        && data.mediaKind in ['image', 'video', 'live_reel']
+        && data.imageUrl is string && data.imageUrl.size() <= 500
+        && data.videoUrl is string && data.videoUrl.size() <= 500
+        && data.reelTheme in ['emerald_crest', 'suite_showcase', 'release_pulse', 'golden_occasion']
+        && data.ctaLabelEn is string && data.ctaLabelEn.size() <= 60
+        && data.ctaLabelAr is string && data.ctaLabelAr.size() <= 60
+        && data.ctaUrl is string && data.ctaUrl.size() <= 500
+        && data.eventDateLabel is string && data.eventDateLabel.size() <= 60
+        && data.pinned is bool
+        && data.active is bool
+        && data.displayOrder is number && data.displayOrder >= 0 && data.displayOrder <= 9999
+        && data.ownerId == request.auth.uid
+        && data.updatedAt == request.time;
+    }
+
+    match /promotions_board/{promoId} {
+      allow get: if isValidId(promoId);
+      allow list: if true;
+      allow create: if isValidId(promoId) && isOwner() && isValidPromotionItem(incoming(), promoId);
+      allow update: if isValidId(promoId) && isOwner() && isValidPromotionItem(incoming(), promoId)
+        && (!('ownerId' in existing()) || incoming().ownerId == existing().ownerId);
+      allow delete: if isValidId(promoId) && isOwner();
+    }
+
+    function isValidOverridesBrand(b) {
+      return b is map
+        && b.keys().hasAll([
+          'nameEn', 'nameAr', 'sloganEn', 'sloganAr', 'seoTitleEn', 'seoTitleAr',
+          'seoDescriptionEn', 'seoDescriptionAr', 'footerTaglineEn', 'footerTaglineAr',
+          'copyrightEn', 'copyrightAr'
+        ])
+        && b.keys().hasOnly([
+          'nameEn', 'nameAr', 'sloganEn', 'sloganAr', 'seoTitleEn', 'seoTitleAr',
+          'seoDescriptionEn', 'seoDescriptionAr', 'footerTaglineEn', 'footerTaglineAr',
+          'copyrightEn', 'copyrightAr'
+        ])
+        && b.nameEn is string && b.nameEn.size() <= 80
+        && b.nameAr is string && b.nameAr.size() <= 80
+        && b.sloganEn is string && b.sloganEn.size() <= 180
+        && b.sloganAr is string && b.sloganAr.size() <= 180
+        && b.seoTitleEn is string && b.seoTitleEn.size() <= 120
+        && b.seoTitleAr is string && b.seoTitleAr.size() <= 120
+        && b.seoDescriptionEn is string && b.seoDescriptionEn.size() <= 300
+        && b.seoDescriptionAr is string && b.seoDescriptionAr.size() <= 300
+        && b.footerTaglineEn is string && b.footerTaglineEn.size() <= 240
+        && b.footerTaglineAr is string && b.footerTaglineAr.size() <= 240
+        && b.copyrightEn is string && b.copyrightEn.size() <= 140
+        && b.copyrightAr is string && b.copyrightAr.size() <= 140;
+    }
+
+    function isValidOverridesHero(h) {
+      return h is map
+        && h.keys().hasAll([
+          'kickerEn', 'kickerAr', 'headlineEn', 'headlineAr', 'subheadlineEn', 'subheadlineAr',
+          'primaryCtaEn', 'primaryCtaAr', 'secondaryCtaEn', 'secondaryCtaAr',
+          'gamesCtaEn', 'gamesCtaAr', 'welcomeBadgeEn', 'welcomeBadgeAr'
+        ])
+        && h.keys().hasOnly([
+          'kickerEn', 'kickerAr', 'headlineEn', 'headlineAr', 'subheadlineEn', 'subheadlineAr',
+          'primaryCtaEn', 'primaryCtaAr', 'secondaryCtaEn', 'secondaryCtaAr',
+          'gamesCtaEn', 'gamesCtaAr', 'welcomeBadgeEn', 'welcomeBadgeAr'
+        ])
+        && h.kickerEn is string && h.kickerEn.size() <= 100
+        && h.kickerAr is string && h.kickerAr.size() <= 100
+        && h.headlineEn is string && h.headlineEn.size() <= 200
+        && h.headlineAr is string && h.headlineAr.size() <= 200
+        && h.subheadlineEn is string && h.subheadlineEn.size() <= 600
+        && h.subheadlineAr is string && h.subheadlineAr.size() <= 600
+        && h.primaryCtaEn is string && h.primaryCtaEn.size() <= 60
+        && h.primaryCtaAr is string && h.primaryCtaAr.size() <= 60
+        && h.secondaryCtaEn is string && h.secondaryCtaEn.size() <= 60
+        && h.secondaryCtaAr is string && h.secondaryCtaAr.size() <= 60
+        && h.gamesCtaEn is string && h.gamesCtaEn.size() <= 60
+        && h.gamesCtaAr is string && h.gamesCtaAr.size() <= 60
+        && h.welcomeBadgeEn is string && h.welcomeBadgeEn.size() <= 120
+        && h.welcomeBadgeAr is string && h.welcomeBadgeAr.size() <= 120;
+    }
+
+    function isValidOverridesSectionsMeta(s) {
+      return s is map
+        && s.keys().hasAll([
+          'catalogKickerEn', 'catalogKickerAr', 'catalogTitleEn', 'catalogTitleAr', 'catalogSubtitleEn', 'catalogSubtitleAr',
+          'universeKickerEn', 'universeKickerAr', 'universeTitleEn', 'universeTitleAr', 'universeSubtitleEn', 'universeSubtitleAr',
+          'arcadeKickerEn', 'arcadeKickerAr', 'arcadeTitleEn', 'arcadeTitleAr', 'arcadeSubtitleEn', 'arcadeSubtitleAr',
+          'roadmapKickerEn', 'roadmapKickerAr', 'roadmapTitleEn', 'roadmapTitleAr', 'roadmapSubtitleEn', 'roadmapSubtitleAr',
+          'ecosystemKickerEn', 'ecosystemKickerAr', 'ecosystemTitleEn', 'ecosystemTitleAr', 'ecosystemIntroEn', 'ecosystemIntroAr',
+          'contactKickerEn', 'contactKickerAr', 'contactTitleEn', 'contactTitleAr', 'contactSubtitleEn', 'contactSubtitleAr'
+        ])
+        && s.keys().hasOnly([
+          'catalogKickerEn', 'catalogKickerAr', 'catalogTitleEn', 'catalogTitleAr', 'catalogSubtitleEn', 'catalogSubtitleAr',
+          'universeKickerEn', 'universeKickerAr', 'universeTitleEn', 'universeTitleAr', 'universeSubtitleEn', 'universeSubtitleAr',
+          'arcadeKickerEn', 'arcadeKickerAr', 'arcadeTitleEn', 'arcadeTitleAr', 'arcadeSubtitleEn', 'arcadeSubtitleAr',
+          'roadmapKickerEn', 'roadmapKickerAr', 'roadmapTitleEn', 'roadmapTitleAr', 'roadmapSubtitleEn', 'roadmapSubtitleAr',
+          'ecosystemKickerEn', 'ecosystemKickerAr', 'ecosystemTitleEn', 'ecosystemTitleAr', 'ecosystemIntroEn', 'ecosystemIntroAr',
+          'contactKickerEn', 'contactKickerAr', 'contactTitleEn', 'contactTitleAr', 'contactSubtitleEn', 'contactSubtitleAr'
+        ])
+        && s.catalogKickerEn is string && s.catalogKickerEn.size() <= 80
+        && s.catalogKickerAr is string && s.catalogKickerAr.size() <= 80
+        && s.catalogTitleEn is string && s.catalogTitleEn.size() <= 140
+        && s.catalogTitleAr is string && s.catalogTitleAr.size() <= 140
+        && s.catalogSubtitleEn is string && s.catalogSubtitleEn.size() <= 400
+        && s.catalogSubtitleAr is string && s.catalogSubtitleAr.size() <= 400
+        && s.universeKickerEn is string && s.universeKickerEn.size() <= 80
+        && s.universeKickerAr is string && s.universeKickerAr.size() <= 80
+        && s.universeTitleEn is string && s.universeTitleEn.size() <= 140
+        && s.universeTitleAr is string && s.universeTitleAr.size() <= 140
+        && s.universeSubtitleEn is string && s.universeSubtitleEn.size() <= 400
+        && s.universeSubtitleAr is string && s.universeSubtitleAr.size() <= 400
+        && s.arcadeKickerEn is string && s.arcadeKickerEn.size() <= 80
+        && s.arcadeKickerAr is string && s.arcadeKickerAr.size() <= 80
+        && s.arcadeTitleEn is string && s.arcadeTitleEn.size() <= 140
+        && s.arcadeTitleAr is string && s.arcadeTitleAr.size() <= 140
+        && s.arcadeSubtitleEn is string && s.arcadeSubtitleEn.size() <= 400
+        && s.arcadeSubtitleAr is string && s.arcadeSubtitleAr.size() <= 400
+        && s.roadmapKickerEn is string && s.roadmapKickerEn.size() <= 80
+        && s.roadmapKickerAr is string && s.roadmapKickerAr.size() <= 80
+        && s.roadmapTitleEn is string && s.roadmapTitleEn.size() <= 140
+        && s.roadmapTitleAr is string && s.roadmapTitleAr.size() <= 140
+        && s.roadmapSubtitleEn is string && s.roadmapSubtitleEn.size() <= 400
+        && s.roadmapSubtitleAr is string && s.roadmapSubtitleAr.size() <= 400
+        && s.ecosystemKickerEn is string && s.ecosystemKickerEn.size() <= 80
+        && s.ecosystemKickerAr is string && s.ecosystemKickerAr.size() <= 80
+        && s.ecosystemTitleEn is string && s.ecosystemTitleEn.size() <= 140
+        && s.ecosystemTitleAr is string && s.ecosystemTitleAr.size() <= 140
+        && s.ecosystemIntroEn is string && s.ecosystemIntroEn.size() <= 600
+        && s.ecosystemIntroAr is string && s.ecosystemIntroAr.size() <= 600
+        && s.contactKickerEn is string && s.contactKickerEn.size() <= 80
+        && s.contactKickerAr is string && s.contactKickerAr.size() <= 80
+        && s.contactTitleEn is string && s.contactTitleEn.size() <= 140
+        && s.contactTitleAr is string && s.contactTitleAr.size() <= 140
+        && s.contactSubtitleEn is string && s.contactSubtitleEn.size() <= 400
+        && s.contactSubtitleAr is string && s.contactSubtitleAr.size() <= 400;
+    }
+
+    function isValidOverridesLegal(l) {
+      return l is map
+        && l.keys().hasAll([
+          'aboutTitleEn', 'aboutTitleAr', 'aboutBodyEn', 'aboutBodyAr',
+          'privacyTitleEn', 'privacyTitleAr', 'privacyBodyEn', 'privacyBodyAr',
+          'termsTitleEn', 'termsTitleAr', 'termsBodyEn', 'termsBodyAr'
+        ])
+        && l.keys().hasOnly([
+          'aboutTitleEn', 'aboutTitleAr', 'aboutBodyEn', 'aboutBodyAr',
+          'privacyTitleEn', 'privacyTitleAr', 'privacyBodyEn', 'privacyBodyAr',
+          'termsTitleEn', 'termsTitleAr', 'termsBodyEn', 'termsBodyAr'
+        ])
+        && l.aboutTitleEn is string && l.aboutTitleEn.size() <= 120
+        && l.aboutTitleAr is string && l.aboutTitleAr.size() <= 120
+        && l.aboutBodyEn is string && l.aboutBodyEn.size() <= 1500
+        && l.aboutBodyAr is string && l.aboutBodyAr.size() <= 1500
+        && l.privacyTitleEn is string && l.privacyTitleEn.size() <= 120
+        && l.privacyTitleAr is string && l.privacyTitleAr.size() <= 120
+        && l.privacyBodyEn is string && l.privacyBodyEn.size() <= 1500
+        && l.privacyBodyAr is string && l.privacyBodyAr.size() <= 1500
+        && l.termsTitleEn is string && l.termsTitleEn.size() <= 120
+        && l.termsTitleAr is string && l.termsTitleAr.size() <= 120
+        && l.termsBodyEn is string && l.termsBodyEn.size() <= 1500
+        && l.termsBodyAr is string && l.termsBodyAr.size() <= 1500;
+    }
+
+    function isValidSiteOverrides(data, overrideId) {
+      return data.keys().hasAll([
+          'id', 'brand', 'hero', 'sectionsMeta',
+          'sectionOrder', 'hiddenSections', 'customBlocks',
+          'legal', 'updatedBy', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'brand', 'hero', 'sectionsMeta',
+          'sectionOrder', 'hiddenSections', 'customBlocks',
+          'legal', 'updatedBy', 'updatedAt'
+        ])
+        && data.id == overrideId
+        && isValidId(data.id)
+        && isValidOverridesBrand(data.brand)
+        && isValidOverridesHero(data.hero)
+        && isValidOverridesSectionsMeta(data.sectionsMeta)
+        && data.sectionOrder is list && data.sectionOrder.size() <= 12
+        && (data.sectionOrder.size() == 0 || data.sectionOrder[0] is string)
+        && data.hiddenSections is list && data.hiddenSections.size() <= 12
+        && (data.hiddenSections.size() == 0 || data.hiddenSections[0] is string)
+        && data.customBlocks is list && data.customBlocks.size() <= 10
+        && (data.customBlocks.size() == 0 || data.customBlocks[0] is map)
+        && isValidOverridesLegal(data.legal)
+        && data.updatedBy == request.auth.uid
+        && data.updatedAt == request.time;
+    }
+
+    match /site_overrides/{overrideId} {
+      allow get: if isValidId(overrideId);
+      allow list: if isOwner();
+      allow create: if isValidId(overrideId) && isOwner() && isValidSiteOverrides(incoming(), overrideId);
+      allow update: if isValidId(overrideId)
+        && isOwner()
+        && isValidSiteOverrides(incoming(), overrideId)
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'brand', 'hero', 'sectionsMeta', 'sectionOrder',
+          'hiddenSections', 'customBlocks', 'legal', 'updatedBy', 'updatedAt'
+        ]);
+      allow delete: if isValidId(overrideId) && isOwner();
+    }
+
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+    }
+  }
+}

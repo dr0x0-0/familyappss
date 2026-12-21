@@ -1,0 +1,437 @@
+{
+  "entities": {
+    "SiteConfig": {
+      "title": "SiteConfig",
+      "description": "Global visual theme, motion choreography, announcement banner, and sponsorship settings published by the owner.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "defaultDarkMode": { "type": "boolean" },
+        "dayPalette": { "type": "object" },
+        "nightPalette": { "type": "object" },
+        "surface": { "type": "object" },
+        "motion": { "type": "object" },
+        "announcementEnabled": { "type": "boolean" },
+        "announcementEn": { "type": "string", "maxLength": 180 },
+        "announcementAr": { "type": "string", "maxLength": 180 },
+        "sponsorshipEnabled": { "type": "boolean" },
+        "sponsorshipLabelEn": { "type": "string", "maxLength": 120 },
+        "sponsorshipLabelAr": { "type": "string", "maxLength": 120 },
+        "sponsorshipPartnerName": { "type": "string", "maxLength": 80 },
+        "sponsorshipPartnerUrl": { "type": "string", "maxLength": 300 },
+        "downloadButton": { "type": "object" },
+        "heroImageUrl": { "type": "string", "maxLength": 500 },
+        "heroVideoUrl": { "type": "string", "maxLength": 500 },
+        "heroSloganEn": { "type": "string", "maxLength": 160 },
+        "heroSloganAr": { "type": "string", "maxLength": 160 },
+        "updatedBy": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "defaultDarkMode",
+        "dayPalette",
+        "nightPalette",
+        "surface",
+        "motion",
+        "announcementEnabled",
+        "announcementEn",
+        "announcementAr",
+        "sponsorshipEnabled",
+        "sponsorshipLabelEn",
+        "sponsorshipLabelAr",
+        "sponsorshipPartnerName",
+        "sponsorshipPartnerUrl",
+        "updatedBy",
+        "updatedAt"
+      ]
+    },
+    "ApplicationRecord": {
+      "title": "ApplicationRecord",
+      "description": "An application entry displayed in the Family Apps ecosystem directory.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "slug": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-z0-9-]+$" },
+        "nameEn": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "nameAr": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "taglineEn": { "type": "string", "minLength": 4, "maxLength": 180 },
+        "taglineAr": { "type": "string", "minLength": 4, "maxLength": 180 },
+        "descriptionEn": { "type": "string", "minLength": 10, "maxLength": 600 },
+        "descriptionAr": { "type": "string", "minLength": 10, "maxLength": 600 },
+        "category": {
+          "type": "string",
+          "enum": ["productivity", "utility", "creative", "education", "entertainment", "lifestyle"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["published", "in_development", "planned"]
+        },
+        "platforms": { "type": "array" },
+        "featuresEn": { "type": "array" },
+        "featuresAr": { "type": "array" },
+        "previewMode": {
+          "type": "string",
+          "enum": ["notes", "solar", "grid", "orbit", "tiles", "acoustic"]
+        },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "downloadUrl": { "type": "string", "maxLength": 500 },
+        "mediaImages": { "type": "array" },
+        "mediaVideos": { "type": "array" },
+        "postContentEn": { "type": "string", "maxLength": 2000 },
+        "postContentAr": { "type": "string", "maxLength": 2000 },
+        "isSampleEntry": { "type": "boolean" },
+        "featured": { "type": "boolean" },
+        "accentTone": { "type": "string", "enum": ["emerald", "gold", "beige"] },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "slug",
+        "nameEn",
+        "nameAr",
+        "taglineEn",
+        "taglineAr",
+        "descriptionEn",
+        "descriptionAr",
+        "category",
+        "status",
+        "platforms",
+        "featuresEn",
+        "featuresAr",
+        "previewMode",
+        "imageUrl",
+        "downloadUrl",
+        "isSampleEntry",
+        "featured",
+        "accentTone",
+        "ownerId",
+        "updatedAt"
+      ]
+    },
+    "InquiryRecord": {
+      "title": "InquiryRecord",
+      "description": "Visitor inquiry submitted via the public contact form; strictly readable only by the verified owner.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "email": { "type": "string", "minLength": 5, "maxLength": 120 },
+        "topic": { "type": "string", "enum": ["general", "application", "partnership"] },
+        "message": { "type": "string", "minLength": 10, "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["new", "reviewed", "archived"] },
+        "lang": { "type": "string", "enum": ["en", "ar"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "email", "topic", "message", "status", "lang", "createdAt"]
+    },
+    "DailyAnalytics": {
+      "title": "DailyAnalytics",
+      "description": "Daily rolled-up engagement counters (page views, app previews, game plays, language/theme preferences).",
+      "type": "object",
+      "properties": {
+        "dateKey": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^20[0-9]{2}-[0-9]{2}-[0-9]{2}$" },
+        "pageViews": { "type": "integer" },
+        "appViews": { "type": "integer" },
+        "gamePlays": { "type": "integer" },
+        "inquiriesCount": { "type": "integer" },
+        "arViews": { "type": "integer" },
+        "enViews": { "type": "integer" },
+        "nightViews": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "dateKey",
+        "pageViews",
+        "appViews",
+        "gamePlays",
+        "inquiriesCount",
+        "arViews",
+        "enViews",
+        "nightViews",
+        "updatedAt"
+      ]
+    },
+    "OwnerStudioProfile": {
+      "title": "OwnerStudioProfile",
+      "description": "Saved Color and Motion Studio preset owned privately by the site owner.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 50 },
+        "isDark": { "type": "boolean" },
+        "palette": { "type": "object" },
+        "surface": { "type": "object" },
+        "motion": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "name", "isDark", "palette", "surface", "motion", "createdAt"]
+    },
+    "AppReview": {
+      "title": "AppReview",
+      "description": "Reviews and ratings for applications created or managed by the executive owner.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "appId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 50 },
+        "rating": { "type": "integer", "minimum": 1, "maximum": 5 },
+        "commentEn": { "type": "string", "maxLength": 400 },
+        "commentAr": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "appId", "authorName", "rating", "commentEn", "commentAr", "createdAt"]
+    },
+    "SiteArticle": {
+      "title": "SiteArticle",
+      "description": "Articles, blog posts, and official announcements managed and published by the executive owner.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "slug": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "appId": { "type": "string", "maxLength": 64 },
+        "titleEn": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "titleAr": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "excerptEn": { "type": "string", "maxLength": 300 },
+        "excerptAr": { "type": "string", "maxLength": 300 },
+        "contentEn": { "type": "string", "maxLength": 5000 },
+        "contentAr": { "type": "string", "maxLength": 5000 },
+        "coverImageUrl": { "type": "string", "maxLength": 500 },
+        "mediaImages": { "type": "array" },
+        "mediaVideos": { "type": "array" },
+        "published": { "type": "boolean" },
+        "publishedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "slug", "titleEn", "titleAr", "excerptEn", "excerptAr", "contentEn", "contentAr", "published", "publishedAt"]
+    },
+    "DevPreferences": {
+      "title": "DevPreferences",
+      "description": "Owner-private Developer Command Center identity, welcome cadence, theme appearance, motion studio, and dashboard layout configuration.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "identity": { "type": "object" },
+        "welcome": { "type": "object" },
+        "appearance": { "type": "object" },
+        "motionStudio": { "type": "object" },
+        "customMotionProfiles": { "type": "array" },
+        "layout": { "type": "object" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "identity", "welcome", "appearance", "motionStudio", "customMotionProfiles", "layout", "updatedAt"]
+    },
+    "DevNote": {
+      "title": "DevNote",
+      "description": "Private developer notes, pinned tasks, focus reminders, and execution checklists owned exclusively by the developer.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "body": { "type": "string", "maxLength": 3000 },
+        "pinned": { "type": "boolean" },
+        "priority": { "type": "string", "enum": ["normal", "important", "urgent"] },
+        "focusArea": { "type": "string", "maxLength": 40 },
+        "reminderLabel": { "type": "string", "maxLength": 120 },
+        "checklist": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "title", "body", "pinned", "priority", "focusArea", "reminderLabel", "checklist", "createdAt", "updatedAt"]
+    },
+    "DevActivity": {
+      "title": "DevActivity",
+      "description": "Real persisted audit log of authentic developer actions performed inside the Command Center.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "category": { "type": "string", "enum": ["catalog", "blob", "cms", "inquiries", "design", "settings", "notes", "workspace"] },
+        "action": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "targetId": { "type": "string", "maxLength": 80 },
+        "targetLabel": { "type": "string", "maxLength": 140 },
+        "details": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "category", "action", "targetId", "targetLabel", "details", "createdAt"]
+    },
+    "DevStudio": {
+      "title": "DevStudio",
+      "description": "Owner-only Creative Developer Control Center studio state: Color Lab tokens, Motion Studio Extreme layers & timeline, scoped page/section/component overrides, custom workspace profiles, favorites, experiments, and authentic checkpoints.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "colorLab": { "type": "object" },
+        "motionExtreme": { "type": "object" },
+        "pageOverrides": { "type": "object" },
+        "sectionOverrides": { "type": "object" },
+        "componentOverrides": { "type": "object" },
+        "profiles": { "type": "array" },
+        "favorites": { "type": "array" },
+        "experiments": { "type": "array" },
+        "historyCheckpoints": { "type": "array" },
+        "personalization": { "type": "object" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "colorLab",
+        "motionExtreme",
+        "pageOverrides",
+        "sectionOverrides",
+        "componentOverrides",
+        "profiles",
+        "favorites",
+        "experiments",
+        "historyCheckpoints",
+        "personalization",
+        "updatedAt"
+      ]
+    },
+    "PromotionBoardItem": {
+      "title": "PromotionBoardItem",
+      "description": "Ecosystem advertisement, slogan campaign, live promotional video/reel, app update, changelog, or seasonal occasion managed by the owner.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "type": { "type": "string", "enum": ["ad", "app_update", "changelog", "occasion"] },
+        "titleEn": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "titleAr": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "sloganEn": { "type": "string", "maxLength": 180 },
+        "sloganAr": { "type": "string", "maxLength": 180 },
+        "summaryEn": { "type": "string", "maxLength": 1200 },
+        "summaryAr": { "type": "string", "maxLength": 1200 },
+        "badgeLabelEn": { "type": "string", "maxLength": 60 },
+        "badgeLabelAr": { "type": "string", "maxLength": 60 },
+        "appId": { "type": "string", "maxLength": 64 },
+        "mediaKind": { "type": "string", "enum": ["image", "video", "live_reel"] },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "videoUrl": { "type": "string", "maxLength": 500 },
+        "reelTheme": { "type": "string", "enum": ["emerald_crest", "suite_showcase", "release_pulse", "golden_occasion"] },
+        "ctaLabelEn": { "type": "string", "maxLength": 60 },
+        "ctaLabelAr": { "type": "string", "maxLength": 60 },
+        "ctaUrl": { "type": "string", "maxLength": 500 },
+        "eventDateLabel": { "type": "string", "maxLength": 60 },
+        "pinned": { "type": "boolean" },
+        "active": { "type": "boolean" },
+        "displayOrder": { "type": "integer" },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "type",
+        "titleEn",
+        "titleAr",
+        "sloganEn",
+        "sloganAr",
+        "summaryEn",
+        "summaryAr",
+        "badgeLabelEn",
+        "badgeLabelAr",
+        "appId",
+        "mediaKind",
+        "imageUrl",
+        "videoUrl",
+        "reelTheme",
+        "ctaLabelEn",
+        "ctaLabelAr",
+        "ctaUrl",
+        "eventDateLabel",
+        "pinned",
+        "active",
+        "displayOrder",
+        "ownerId",
+        "updatedAt"
+      ]
+    },
+    "SiteOverrides": {
+      "title": "SiteOverrides",
+      "description": "Live post-publish website content, brand/SEO metadata, homepage section order/visibility, custom sections, and legal text overrides published by the owner.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "brand": { "type": "object" },
+        "hero": { "type": "object" },
+        "sectionsMeta": { "type": "object" },
+        "sectionOrder": { "type": "array" },
+        "hiddenSections": { "type": "array" },
+        "customBlocks": { "type": "array" },
+        "legal": { "type": "object" },
+        "updatedBy": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "brand",
+        "hero",
+        "sectionsMeta",
+        "sectionOrder",
+        "hiddenSections",
+        "customBlocks",
+        "legal",
+        "updatedBy",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/site_config/{configId}": {
+      "schema": { "$ref": "#/entities/SiteConfig" },
+      "description": "Published global design, motion, announcement, and sponsorship configuration."
+    },
+    "/site_overrides/{overrideId}": {
+      "schema": { "$ref": "#/entities/SiteOverrides" },
+      "description": "Live post-publish website texts, SEO, section order/visibility, custom blocks, and legal copy managed by the owner."
+    },
+    "/applications/{appId}": {
+      "schema": { "$ref": "#/entities/ApplicationRecord" },
+      "description": "Dynamic ecosystem applications directory managed exclusively by the owner."
+    },
+    "/inquiries/{inquiryId}": {
+      "schema": { "$ref": "#/entities/InquiryRecord" },
+      "description": "Contact inquiries submitted by visitors; PII strictly restricted to owner reads."
+    },
+    "/analytics_daily/{dateKey}": {
+      "schema": { "$ref": "#/entities/DailyAnalytics" },
+      "description": "Daily rolled-up visitor traffic and interaction metrics readable only by the owner."
+    },
+    "/owner_profiles/{profileId}": {
+      "schema": { "$ref": "#/entities/OwnerStudioProfile" },
+      "description": "Private saved Color & Motion Studio presets synced to the owner account."
+    },
+    "/app_reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/AppReview" },
+      "description": "Publicly readable reviews and executive ratings for applications."
+    },
+    "/site_articles/{articleId}": {
+      "schema": { "$ref": "#/entities/SiteArticle" },
+      "description": "Official articles and executive posts published across the ecosystem."
+    },
+    "/dev_preferences/{prefId}": {
+      "schema": { "$ref": "#/entities/DevPreferences" },
+      "description": "Owner-only Developer Command Center configuration, identity, theme, motion studio, and dashboard layout."
+    },
+    "/dev_notes/{noteId}": {
+      "schema": { "$ref": "#/entities/DevNote" },
+      "description": "Owner-only private developer notes, checklists, and pinned workspace tasks."
+    },
+    "/dev_activity/{eventId}": {
+      "schema": { "$ref": "#/entities/DevActivity" },
+      "description": "Owner-only authentic developer action history recorded on real admin operations."
+    },
+    "/dev_studio/{studioId}": {
+      "schema": { "$ref": "#/entities/DevStudio" },
+      "description": "Owner-only Ultimate Creative Control Center configuration, hierarchy overrides, profiles, experiments, and checkpoints."
+    },
+    "/promotions_board/{promoId}": {
+      "schema": { "$ref": "#/entities/PromotionBoardItem" },
+      "description": "Publicly readable ecosystem ads, promotional videos/images, slogans, app updates, changelogs, and occasions managed exclusively by the owner."
+    }
+  }
+}
