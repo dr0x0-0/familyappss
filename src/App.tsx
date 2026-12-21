@@ -84,6 +84,7 @@ import { EcosystemMatchmaker } from './components/EcosystemMatchmaker';
 import { CommandSpotlight } from './components/CommandSpotlight';
 import { OfflineIndicator } from './components/PWAInstallButton';
 import { Footer } from './components/Footer';
+import { SponsoredAdSlot } from './components/SponsoredAdSlot';
 import { LegalModal, type LegalTopic } from './components/LegalModal';
 import { ThemeMotionStudio } from './components/ThemeMotionStudio';
 import { OwnerLoginGate } from './components/OwnerLoginGate';
@@ -1448,6 +1449,9 @@ export default function App() {
               </motion.div>
             )}
           </AnimatePresence>
+
+          {/* Dedicated public advertisement placement */}
+          <SponsoredAdSlot lang={lang} />
         </main>
 
         <Footer
