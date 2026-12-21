@@ -198,8 +198,35 @@ async function startServer(): Promise<void> {
   if (process.env.NODE_ENV !== 'production') {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
-      server: { middlewareMode: true, hmr: false },
+      server: { middlewareMode: true, hmr: false, ws: false },
       appType: 'spa',
+      plugins: [
+        {
+          name: 'disable-vite-client-ws-when-hmr-off',
+          enforce: 'post',
+          transform(code, id) {
+            if (id.includes('vite/dist/client/client.mjs') || id === '/@vite/client') {
+              return {
+                code: code
+                  .replace(
+                    'transport.connect(createHMRHandler(handleMessage));',
+                    '/* HMR/WS disabled in proxied dev mode */'
+                  )
+                  .replace(
+                    'else throw new SendBeforeConnectError("send was called before connect");',
+                    'else return;'
+                  )
+                  .replace(
+                    'else throw new SendBeforeConnectError("invoke was called before connect");',
+                    'else return;'
+                  ),
+                map: null,
+              };
+            }
+            return null;
+          },
+        },
+      ],
     });
     app.use(vite.middlewares);
   } else {
