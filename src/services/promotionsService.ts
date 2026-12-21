@@ -4,10 +4,13 @@ import {
   doc,
   getDocs,
   limit,
+  onSnapshot,
   query,
   serverTimestamp,
   setDoc,
+  type QueryDocumentSnapshot,
   type Timestamp,
+  type Unsubscribe,
 } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../firebase';
 import { PROMOTIONS_STARTER_ITEMS } from '../data/promotionsStarter';
@@ -56,45 +59,62 @@ export function sortPromotionsBoard(items: PromotionBoardItem[]): PromotionBoard
   });
 }
 
+function mapDocToPromotion(docSnap: QueryDocumentSnapshot): PromotionBoardItem {
+  const d = docSnap.data();
+  return {
+    id: String(d.id || docSnap.id),
+    type: normalizePromoType(d.type),
+    titleEn: String(d.titleEn || ''),
+    titleAr: String(d.titleAr || ''),
+    sloganEn: String(d.sloganEn || ''),
+    sloganAr: String(d.sloganAr || ''),
+    summaryEn: String(d.summaryEn || ''),
+    summaryAr: String(d.summaryAr || ''),
+    badgeLabelEn: String(d.badgeLabelEn || ''),
+    badgeLabelAr: String(d.badgeLabelAr || ''),
+    appId: String(d.appId || 'ecosystem'),
+    mediaKind: normalizeMediaKind(d.mediaKind),
+    imageUrl: String(d.imageUrl || ''),
+    videoUrl: String(d.videoUrl || ''),
+    reelTheme: normalizeReelTheme(d.reelTheme),
+    ctaLabelEn: String(d.ctaLabelEn || ''),
+    ctaLabelAr: String(d.ctaLabelAr || ''),
+    ctaUrl: String(d.ctaUrl || ''),
+    eventDateLabel: String(d.eventDateLabel || ''),
+    pinned: Boolean(d.pinned),
+    active: d.active !== undefined ? Boolean(d.active) : true,
+    displayOrder: Number.isFinite(Number(d.displayOrder)) ? Number(d.displayOrder) : 0,
+    ownerId: d.ownerId ? String(d.ownerId) : undefined,
+    updatedAtMs: toMillis(d.updatedAt),
+  } satisfies PromotionBoardItem;
+}
+
 export async function fetchPromotionsBoard(): Promise<PromotionBoardItem[]> {
   const path = 'promotions_board';
   try {
     const q = query(collection(db, 'promotions_board'), limit(40));
     const snap = await getDocs(q);
     if (snap.empty) return [];
-    const mapped = snap.docs.map((docSnap) => {
-      const d = docSnap.data();
-      return {
-        id: String(d.id || docSnap.id),
-        type: normalizePromoType(d.type),
-        titleEn: String(d.titleEn || ''),
-        titleAr: String(d.titleAr || ''),
-        sloganEn: String(d.sloganEn || ''),
-        sloganAr: String(d.sloganAr || ''),
-        summaryEn: String(d.summaryEn || ''),
-        summaryAr: String(d.summaryAr || ''),
-        badgeLabelEn: String(d.badgeLabelEn || ''),
-        badgeLabelAr: String(d.badgeLabelAr || ''),
-        appId: String(d.appId || 'ecosystem'),
-        mediaKind: normalizeMediaKind(d.mediaKind),
-        imageUrl: String(d.imageUrl || ''),
-        videoUrl: String(d.videoUrl || ''),
-        reelTheme: normalizeReelTheme(d.reelTheme),
-        ctaLabelEn: String(d.ctaLabelEn || ''),
-        ctaLabelAr: String(d.ctaLabelAr || ''),
-        ctaUrl: String(d.ctaUrl || ''),
-        eventDateLabel: String(d.eventDateLabel || ''),
-        pinned: Boolean(d.pinned),
-        active: d.active !== undefined ? Boolean(d.active) : true,
-        displayOrder: Number.isFinite(Number(d.displayOrder)) ? Number(d.displayOrder) : 0,
-        ownerId: d.ownerId ? String(d.ownerId) : undefined,
-        updatedAtMs: toMillis(d.updatedAt),
-      } satisfies PromotionBoardItem;
-    });
-    return sortPromotionsBoard(mapped);
+    return sortPromotionsBoard(snap.docs.map(mapDocToPromotion));
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, path);
   }
+}
+
+export function subscribePromotionsBoard(
+  onData: (items: PromotionBoardItem[]) => void
+): Unsubscribe {
+  const path = 'promotions_board';
+  const q = query(collection(db, 'promotions_board'), limit(40));
+  return onSnapshot(
+    q,
+    (snap) => {
+      onData(snap.empty ? [] : sortPromotionsBoard(snap.docs.map(mapDocToPromotion)));
+    },
+    (error) => {
+      handleFirestoreError(error, OperationType.LIST, path);
+    }
+  );
 }
 
 export async function savePromotionItem(

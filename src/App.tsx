@@ -42,10 +42,14 @@ import {
   fetchPublishedSiteConfig,
   publishSiteConfig,
   saveOwnerProfileCloud,
+  subscribeCatalogApplications,
   trackDailyEngagement,
 } from './services/firestoreService';
 import { APPLICATIONS_CATALOG, LEGACY_EXPERIMENTAL_IDS } from './data/applications';
-import { fetchPromotionsBoard } from './services/promotionsService';
+import {
+  fetchPromotionsBoard,
+  subscribePromotionsBoard,
+} from './services/promotionsService';
 import type { PromotionBoardItem } from './types/promotions';
 import {
   fetchLiveSiteOverrides,
@@ -330,11 +334,7 @@ export default function App() {
     }
   }, []);
 
-  useEffect(() => {
-    void refreshPublicData(false);
-  }, [refreshPublicData]);
-
-  // Real-time cloud listeners so published edits appear live without redeploying or refreshing
+  // Real-time cloud listeners so published edits (brand, texts, layout, theme, apps, promos) reach all visitors live
   useEffect(() => {
     const unsubOverrides = subscribeLiveSiteOverrides((nextOverrides) => {
       setSiteOverrides(nextOverrides);
@@ -353,10 +353,28 @@ export default function App() {
       if (nextConfig.downloadButton) {
         setDownloadButtonSettings(normalizeDownloadButtonSettings(nextConfig.downloadButton));
       }
+      if (!appliedInitialCloudThemeRef.current) {
+        appliedInitialCloudThemeRef.current = true;
+        try {
+          if (!window.localStorage.getItem(THEME_STORAGE_KEY)) {
+            setSanctuaryMode(Boolean(nextConfig.defaultDarkMode));
+          }
+        } catch {
+          setSanctuaryMode(Boolean(nextConfig.defaultDarkMode));
+        }
+      }
+    });
+    const unsubApps = subscribeCatalogApplications((nextApps) => {
+      setCloudApplications(nextApps);
+    });
+    const unsubPromos = subscribePromotionsBoard((nextPromos) => {
+      setPromotions(nextPromos);
     });
     return () => {
       unsubOverrides();
       unsubConfig();
+      unsubApps();
+      unsubPromos();
     };
   }, []);
 

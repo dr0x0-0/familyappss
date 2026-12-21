@@ -6,13 +6,16 @@ import {
   getDocs,
   increment,
   limit,
+  onSnapshot,
   orderBy,
   query,
   serverTimestamp,
   setDoc,
   updateDoc,
   where,
+  type QueryDocumentSnapshot,
   type Timestamp,
+  type Unsubscribe,
 } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../firebase';
 import { APPLICATIONS_CATALOG } from '../data/applications';
@@ -280,43 +283,61 @@ function sanitizeMediaVideos(raw: unknown): AppMediaVideo[] {
     .filter((m) => m.url.length > 0);
 }
 
+function mapDocToApplication(docSnap: QueryDocumentSnapshot): ApplicationItem {
+  const d = docSnap.data();
+  const postEn = String(d.postContentEn || '');
+  const postAr = String(d.postContentAr || '');
+  return {
+    id: String(d.id || docSnap.id),
+    slug: String(d.slug || docSnap.id),
+    name: { en: String(d.nameEn || ''), ar: String(d.nameAr || '') },
+    tagline: { en: String(d.taglineEn || ''), ar: String(d.taglineAr || '') },
+    description: { en: String(d.descriptionEn || ''), ar: String(d.descriptionAr || '') },
+    category: d.category,
+    status: d.status,
+    platforms: Array.isArray(d.platforms) ? (d.platforms as AppPlatform[]) : ['web'],
+    features: {
+      en: Array.isArray(d.featuresEn) ? d.featuresEn.map(String) : ['Ready'],
+      ar: Array.isArray(d.featuresAr) ? d.featuresAr.map(String) : ['جاهز'],
+    },
+    previewMode: d.previewMode || 'notes',
+    imageUrl: d.imageUrl ? String(d.imageUrl) : undefined,
+    mediaImages: sanitizeMediaImages(d.mediaImages),
+    mediaVideos: sanitizeMediaVideos(d.mediaVideos),
+    postContent: postEn || postAr ? { en: postEn, ar: postAr } : undefined,
+    downloadUrl: d.downloadUrl ? String(d.downloadUrl) : null,
+    isSampleEntry: Boolean(d.isSampleEntry),
+    featured: Boolean(d.featured),
+    accentTone: d.accentTone || 'emerald',
+  };
+}
+
 export async function fetchCatalogApplications(): Promise<ApplicationItem[]> {
   const path = 'applications';
   try {
     const q = query(collection(db, 'applications'), limit(40));
     const snap = await getDocs(q);
     if (snap.empty) return [];
-    return snap.docs.map((docSnap) => {
-      const d = docSnap.data();
-      const postEn = String(d.postContentEn || '');
-      const postAr = String(d.postContentAr || '');
-      return {
-        id: String(d.id || docSnap.id),
-        slug: String(d.slug || docSnap.id),
-        name: { en: String(d.nameEn || ''), ar: String(d.nameAr || '') },
-        tagline: { en: String(d.taglineEn || ''), ar: String(d.taglineAr || '') },
-        description: { en: String(d.descriptionEn || ''), ar: String(d.descriptionAr || '') },
-        category: d.category,
-        status: d.status,
-        platforms: Array.isArray(d.platforms) ? (d.platforms as AppPlatform[]) : ['web'],
-        features: {
-          en: Array.isArray(d.featuresEn) ? d.featuresEn.map(String) : ['Ready'],
-          ar: Array.isArray(d.featuresAr) ? d.featuresAr.map(String) : ['جاهز'],
-        },
-        previewMode: d.previewMode || 'notes',
-        imageUrl: d.imageUrl ? String(d.imageUrl) : undefined,
-        mediaImages: sanitizeMediaImages(d.mediaImages),
-        mediaVideos: sanitizeMediaVideos(d.mediaVideos),
-        postContent: postEn || postAr ? { en: postEn, ar: postAr } : undefined,
-        downloadUrl: d.downloadUrl ? String(d.downloadUrl) : null,
-        isSampleEntry: Boolean(d.isSampleEntry),
-        featured: Boolean(d.featured),
-        accentTone: d.accentTone || 'emerald',
-      };
-    });
+    return snap.docs.map(mapDocToApplication);
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, path);
   }
+}
+
+export function subscribeCatalogApplications(
+  onData: (apps: ApplicationItem[]) => void
+): Unsubscribe {
+  const path = 'applications';
+  const q = query(collection(db, 'applications'), limit(40));
+  return onSnapshot(
+    q,
+    (snap) => {
+      onData(snap.empty ? [] : snap.docs.map(mapDocToApplication));
+    },
+    (error) => {
+      handleFirestoreError(error, OperationType.LIST, path);
+    }
+  );
 }
 
 export async function saveApplicationRecord(
