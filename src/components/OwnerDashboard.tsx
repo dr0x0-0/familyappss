@@ -147,6 +147,7 @@ import { VisualStudioPanel } from './command-center/VisualStudioPanel';
 import { CreativeProfilesHub } from './command-center/CreativeProfilesHub';
 import { MediaGalleryEditor } from './command-center/MediaGalleryEditor';
 import { DownloadStudioPanel } from './command-center/DownloadStudioPanel';
+import { WirdUpdateSettingsPanel } from './command-center/WirdUpdateSettingsPanel';
 import { PromotionsManagerPanel } from './command-center/PromotionsManagerPanel';
 import { LiveSiteEditorPanel } from './command-center/LiveSiteEditorPanel';
 import type { SiteOverridesDoc } from '../types/siteOverrides';
@@ -3023,6 +3024,22 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                   onUpdateDownloadSettings?.(updated);
                 }}
                 onPublishNow={handlePublishGlobalConfig}
+              />
+
+              {/* WIRD App Update Manifest (version.json) Manager */}
+              <WirdUpdateSettingsPanel
+                lang={lang}
+                ownerUid={user.uid}
+                onSaved={(manifest) => {
+                  void recordRealAction(
+                    'settings',
+                    isAr
+                      ? `تحديث ملف إصدار وِرد إلى v${manifest.versionName}`
+                      : `Updated WIRD release manifest to v${manifest.versionName}`,
+                    'app_updates/wird',
+                    'wird'
+                  );
+                }}
               />
 
               {/* Private URL + Announcements + Sponsorship */}

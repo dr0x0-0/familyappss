@@ -27,6 +27,7 @@ import { KineticBlock } from './KineticBlock';
 import { ProductMotionPreview } from './ProductMotionPreview';
 import { ProductTimelineReleases } from './ProductTimelineReleases';
 import { StyledDownloadButton } from './StyledDownloadButton';
+import type { WirdUpdateManifest } from '../utils/wirdUpdate';
 
 interface ApplicationPageProps {
   app: ApplicationItem;
@@ -37,6 +38,7 @@ interface ApplicationPageProps {
   replaySeed: number;
   reducedMotion: boolean;
   downloadSettings?: DownloadButtonSettings;
+  releaseUpdate?: WirdUpdateManifest | null;
   onSelectApp: (app: ApplicationItem) => void;
   onBackToCatalog: () => void;
   onNavigateToDownload?: (app: ApplicationItem) => void;
@@ -52,6 +54,7 @@ export const ApplicationPage: React.FC<ApplicationPageProps> = ({
   replaySeed,
   reducedMotion,
   downloadSettings = DEFAULT_DOWNLOAD_BUTTON_SETTINGS,
+  releaseUpdate = null,
   onSelectApp,
   onBackToCatalog,
   onNavigateToDownload,
@@ -254,6 +257,43 @@ export const ApplicationPage: React.FC<ApplicationPageProps> = ({
                       </span>
                     </div>
                   )}
+
+                {releaseUpdate && (
+                  <div
+                    dir="rtl"
+                    data-testid="wird-release-update-card"
+                    className="mt-4 rounded-xl border border-[var(--fa-border-strong)] bg-[var(--fa-surface)] p-4 text-right space-y-2.5"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--fa-muted)]">
+                      <span className="font-semibold text-[var(--fa-primary)]">
+                        {releaseUpdate.title}
+                      </span>
+                      <span dir="ltr" className="font-mono tabular-nums">
+                        v{releaseUpdate.versionName} (#{releaseUpdate.versionCode}) · {releaseUpdate.publishedAt}
+                      </span>
+                    </div>
+                    <p className="text-xs leading-relaxed text-[var(--fa-text)]">
+                      {releaseUpdate.updateMessage}
+                    </p>
+                    {releaseUpdate.highlights.length > 0 && (
+                      <ul className="space-y-1 pt-0.5">
+                        {releaseUpdate.highlights.map((item, idx) => (
+                          <li
+                            key={`${idx}-${item.slice(0, 16)}`}
+                            className="flex items-start gap-2 text-xs text-[var(--fa-muted)]"
+                          >
+                            <CheckCircle2
+                              size={13}
+                              className="mt-0.5 shrink-0 text-[var(--fa-accent)]"
+                              aria-hidden="true"
+                            />
+                            <span>{item}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
 

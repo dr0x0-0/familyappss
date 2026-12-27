@@ -56,6 +56,11 @@ import {
   subscribeLiveSiteOverrides,
   subscribePublishedSiteConfig,
 } from './services/siteOverridesService';
+import { subscribeWirdUpdateManifest } from './services/appUpdatesService';
+import {
+  DEFAULT_WIRD_UPDATE_MANIFEST,
+  type WirdUpdateManifest,
+} from './utils/wirdUpdate';
 import type { HomepageSectionId, SiteOverridesDoc } from './types/siteOverrides';
 import type { CommandTabId } from './types/commandCenter';
 import {
@@ -129,7 +134,19 @@ export type SiteRoute =
   | 'privacy'
   | 'terms';
 
-function getInitialRoute(search: string, hash: string): { route: SiteRoute; appSlug: string | null } {
+function getInitialRoute(
+  search: string,
+  hash: string,
+  pathname = ''
+): { route: SiteRoute; appSlug: string | null } {
+  const normalizedPath = pathname.trim().toLowerCase().replace(/\/+$/, '');
+  if (normalizedPath === '/wird/download' || normalizedPath.endsWith('/wird/download')) {
+    return { route: 'download', appSlug: 'wird' };
+  }
+  if (normalizedPath === '/wird' || normalizedPath.endsWith('/wird')) {
+    return { route: 'app', appSlug: 'wird' };
+  }
+
   try {
     const params = new URLSearchParams(search);
     const pageParam = params.get('page')?.trim().toLowerCase();
@@ -234,10 +251,11 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState('');
 
   const [initialRouteData] = useState(() =>
-    getInitialRoute(window.location.search, window.location.hash)
+    getInitialRoute(window.location.search, window.location.hash, window.location.pathname)
   );
   const [currentRoute, setCurrentRoute] = useState<SiteRoute>(initialRouteData.route);
   const [activeAppSlug, setActiveAppSlug] = useState<string | null>(initialRouteData.appSlug);
+  const [wirdUpdate, setWirdUpdate] = useState<WirdUpdateManifest>(DEFAULT_WIRD_UPDATE_MANIFEST);
 
   const [downloadButtonSettings, setDownloadButtonSettings] = useState<DownloadButtonSettings>(() =>
     normalizeDownloadButtonSettings(
@@ -371,11 +389,15 @@ export default function App() {
     const unsubPromos = subscribePromotionsBoard((nextPromos) => {
       setPromotions(nextPromos);
     });
+    const unsubWirdUpdate = subscribeWirdUpdateManifest((nextManifest) => {
+      setWirdUpdate(nextManifest);
+    });
     return () => {
       unsubOverrides();
       unsubConfig();
       unsubApps();
       unsubPromos();
+      unsubWirdUpdate();
     };
   }, []);
 
@@ -392,7 +414,11 @@ export default function App() {
   useEffect(() => {
     const syncUrl = () => {
       setPortalOpen(isOwnerPortalUrl(window.location.search, window.location.hash));
-      const parsed = getInitialRoute(window.location.search, window.location.hash);
+      const parsed = getInitialRoute(
+        window.location.search,
+        window.location.hash,
+        window.location.pathname
+      );
       setCurrentRoute(parsed.route);
       setActiveAppSlug(parsed.appSlug);
     };
@@ -1179,6 +1205,11 @@ export default function App() {
                   replaySeed={replaySeed}
                   reducedMotion={reducedMotion}
                   downloadSettings={downloadButtonSettings}
+                  releaseUpdate={
+                    activePageApp.slug === 'wird' || activePageApp.id === 'wird'
+                      ? wirdUpdate
+                      : null
+                  }
                   onSelectApp={handleInspectApp}
                   onBackToCatalog={handleCloseAppPage}
                   onEnterLaunchTheater={(app) => handleLaunchTheater(app, 'theater')}

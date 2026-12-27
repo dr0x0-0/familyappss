@@ -918,6 +918,49 @@ service cloud.firestore {
       allow delete: if isValidId(overrideId) && isOwner();
     }
 
+    function isValidAppUpdate(data, appId) {
+      return data.keys().hasAll([
+          'id', 'versionCode', 'versionName', 'title', 'updateMessage',
+          'highlights', 'websiteUrl', 'downloadUrl', 'publishedAt',
+          'updatedBy', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'versionCode', 'versionName', 'title', 'updateMessage',
+          'highlights', 'websiteUrl', 'downloadUrl', 'publishedAt',
+          'updatedBy', 'updatedAt'
+        ])
+        && data.id == appId
+        && isValidId(data.id)
+        && data.versionCode is int && data.versionCode >= 1 && data.versionCode <= 999999
+        && data.versionName is string && data.versionName.size() >= 1 && data.versionName.size() <= 32
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.updateMessage is string && data.updateMessage.size() >= 1 && data.updateMessage.size() <= 600
+        && data.highlights is list && data.highlights.size() >= 1 && data.highlights.size() <= 12
+        && data.highlights[0] is string && data.highlights[0].size() <= 180
+        && data.websiteUrl is string && data.websiteUrl.size() >= 1 && data.websiteUrl.size() <= 500
+        && data.websiteUrl.matches('^https://.*')
+        && data.downloadUrl is string && data.downloadUrl.size() >= 1 && data.downloadUrl.size() <= 500
+        && data.downloadUrl.matches('^https://.*')
+        && data.publishedAt is string && data.publishedAt.size() == 10 && data.publishedAt.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.updatedBy == request.auth.uid
+        && data.updatedAt == request.time;
+    }
+
+    match /app_updates/{appId} {
+      allow get: if isValidId(appId);
+      allow list: if isOwner();
+      allow create: if isValidId(appId) && isOwner() && isValidAppUpdate(incoming(), appId);
+      allow update: if isValidId(appId)
+        && isOwner()
+        && isValidAppUpdate(incoming(), appId)
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'versionCode', 'versionName', 'title', 'updateMessage',
+          'highlights', 'websiteUrl', 'downloadUrl', 'publishedAt',
+          'updatedBy', 'updatedAt'
+        ]);
+      allow delete: if isValidId(appId) && isOwner();
+    }
+
     match /test/{docId} {
       allow get: if docId == 'connection';
     }
