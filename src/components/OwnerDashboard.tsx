@@ -132,6 +132,7 @@ import {
 import { GeometricLogo } from './GeometricLogo';
 import { OwnerBlobWarehouse } from './OwnerBlobWarehouse';
 import { ExecutiveCms } from './ExecutiveCms';
+import { listBlobWarehouse, type BlobWarehouseItem } from '../services/blobService';
 import { CommandMotionCanvas } from './command-center/CommandMotionCanvas';
 import {
   DeveloperWelcomeOverlay,
@@ -325,6 +326,32 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
   const [editingApp, setEditingApp] = useState<ApplicationDraftInput | null>(null);
   const [appFormError, setAppFormError] = useState<string | null>(null);
   const [savingApp, setSavingApp] = useState(false);
+  const [downloadBlobPickerOpen, setDownloadBlobPickerOpen] = useState(false);
+  const [downloadBlobLoading, setDownloadBlobLoading] = useState(false);
+  const [downloadBlobConfigured, setDownloadBlobConfigured] = useState(true);
+  const [downloadBlobReason, setDownloadBlobReason] = useState<'missing_token' | 'api_unavailable'>('missing_token');
+  const [downloadBlobItems, setDownloadBlobItems] = useState<BlobWarehouseItem[]>([]);
+  const [downloadBlobError, setDownloadBlobError] = useState<string | null>(null);
+
+  const openDownloadBlobPicker = useCallback(async () => {
+    setDownloadBlobPickerOpen(true);
+    setDownloadBlobLoading(true);
+    setDownloadBlobError(null);
+    try {
+      const res = await listBlobWarehouse({ limit: 120 });
+      setDownloadBlobConfigured(res.configured);
+      setDownloadBlobReason(res.reason || 'missing_token');
+      setDownloadBlobItems(
+        res.blobs.filter(
+          (item) => item.kind === 'package' || item.kind === 'archive' || item.kind === 'document'
+        )
+      );
+    } catch (err) {
+      setDownloadBlobError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setDownloadBlobLoading(false);
+    }
+  }, []);
 
   // Site Config Banner & Sponsorship state
   const [announcementEnabled, setAnnouncementEnabled] = useState(
@@ -2282,7 +2309,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                         <span className="font-semibold">{copy.catalog.fields.downloadUrl}</span>
                         <button
                           type="button"
-                          onClick={() => handleSelectTab('blob')}
+                          onClick={() => void openDownloadBlobPicker()}
                           className="text-[11px] font-semibold text-[var(--cmd-primary)] hover:underline cursor-pointer"
                         >
                           {copy.catalog.pickFromBlob}
@@ -3447,6 +3474,101 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
             <span>{isAr ? 'المزيد' : 'More'}</span>
           </button>
         </nav>
+      )}
+      {downloadBlobPickerOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          onClick={() => setDownloadBlobPickerOpen(false)}
+        >
+          <div
+            className="w-full max-w-lg rounded-xl border border-[var(--cmd-border)] bg-[var(--cmd-surface)] p-5 space-y-4 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-3">
+              <h3 className="text-sm font-semibold">
+                {isAr ? 'اختيار ملف تحميل من مستودع Blob' : 'Pick download file from Blob'}
+              </h3>
+              <button
+                type="button"
+                aria-label={isAr ? 'إغلاق' : 'Close'}
+                onClick={() => setDownloadBlobPickerOpen(false)}
+                className="rounded-lg p-1 text-[var(--cmd-muted)] hover:text-[var(--cmd-text)] cursor-pointer"
+              >
+                <X size={16} />
+              </button>
+            </div>
+            {downloadBlobError && (
+              <p className="rounded-lg border border-red-400/50 bg-red-500/10 p-2.5 text-xs text-red-500">
+                {downloadBlobError}
+              </p>
+            )}
+            {downloadBlobLoading ? (
+              <div className="flex items-center justify-center gap-2 py-8 text-xs text-[var(--cmd-muted)]">
+                <RefreshCw size={15} className="animate-spin" />
+                <span>{isAr ? 'جارٍ تحميل الملفات...' : 'Loading files...'}</span>
+              </div>
+            ) : !downloadBlobConfigured ? (
+              <div className="space-y-3 py-2 text-xs text-[var(--cmd-muted)] leading-relaxed">
+                <p>
+                  {downloadBlobReason === 'api_unavailable'
+                    ? isAr
+                      ? 'تعذر الوصول إلى مسار ‎/api/blob/list‎ في هذه البيئة. تأكد من نشر ملفات ‎api/blob/*‎ إلى Vercel أو ألصق رابط التحميل مباشرة.'
+                      : 'Could not reach /api/blob/list in this environment. Deploy api/blob/* to Vercel or paste the download URL directly.'
+                    : isAr
+                      ? 'المستودع غير مفعّل في هذه البيئة (بانتظار BLOB_READ_WRITE_TOKEN). يمكنك لصق رابط Blob مباشرة.'
+                      : 'Blob storage is not configured here (missing BLOB_READ_WRITE_TOKEN). You can paste the direct URL instead.'}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDownloadBlobPickerOpen(false);
+                    handleSelectTab('blob');
+                  }}
+                  className="inline-flex min-h-[34px] items-center rounded-lg border border-[var(--cmd-border)] px-3 font-semibold text-[var(--cmd-text)] cursor-pointer"
+                >
+                  {isAr ? 'فتح صفحة المستودع' : 'Open Blob Warehouse'}
+                </button>
+              </div>
+            ) : downloadBlobItems.length === 0 ? (
+              <p className="py-4 text-xs text-[var(--cmd-muted)]">
+                {isAr
+                  ? 'لا توجد حزم تطبيقات أو ملفات مضغوطة في المستودع بعد.'
+                  : 'No packages or archives found in Blob storage.'}
+              </p>
+            ) : (
+              <div className="max-h-72 space-y-2 overflow-y-auto">
+                {downloadBlobItems.map((item) => (
+                  <button
+                    key={item.url}
+                    type="button"
+                    onClick={() => {
+                      setEditingApp((prev) =>
+                        prev ? { ...prev, downloadUrl: item.downloadUrl || item.url } : prev
+                      );
+                      setDownloadBlobPickerOpen(false);
+                      showToast(
+                        isAr ? `تم ربط ${item.fileName} برابط التحميل` : `Linked ${item.fileName}`
+                      );
+                    }}
+                    className="flex w-full items-center justify-between gap-3 rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-bg)] px-3 py-2.5 text-start text-xs hover:border-[var(--cmd-primary)] cursor-pointer"
+                  >
+                    <div className="min-w-0">
+                      <span dir="ltr" className="block truncate font-mono font-semibold">
+                        {item.fileName}
+                      </span>
+                      <span dir="ltr" className="block truncate text-[11px] text-[var(--cmd-muted)]">
+                        {item.pathname}
+                      </span>
+                    </div>
+                    <span className="shrink-0 text-[11px] font-semibold uppercase text-[var(--cmd-primary)]">
+                      {item.extension || item.kind}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
       )}
     </div>
   );

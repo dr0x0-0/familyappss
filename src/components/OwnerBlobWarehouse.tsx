@@ -58,6 +58,7 @@ export const OwnerBlobWarehouse: React.FC<OwnerBlobWarehouseProps> = ({
 
   const [loading, setLoading] = useState(true);
   const [configured, setConfigured] = useState<boolean>(false);
+  const [unconfiguredReason, setUnconfiguredReason] = useState<'missing_token' | 'api_unavailable'>('missing_token');
   const [items, setItems] = useState<BlobWarehouseItem[]>([]);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -75,6 +76,7 @@ export const OwnerBlobWarehouse: React.FC<OwnerBlobWarehouseProps> = ({
     try {
       const data = await listBlobWarehouse({ limit: 150 });
       setConfigured(data.configured);
+      setUnconfiguredReason(data.reason || 'missing_token');
       setItems(data.blobs);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : String(err));
@@ -275,13 +277,30 @@ export const OwnerBlobWarehouse: React.FC<OwnerBlobWarehouseProps> = ({
           <div className="flex items-start gap-3">
             <KeyRound size={20} className="text-[var(--fa-accent)] shrink-0 mt-0.5" />
             <div className="space-y-2">
-              <h2 className="font-display text-lg font-semibold">{copy.missingTokenTitle}</h2>
-              <p className="text-xs text-[var(--fa-muted)] leading-relaxed">{copy.missingTokenBody}</p>
-              <ol className="list-decimal list-inside space-y-1.5 text-xs leading-relaxed pt-1">
-                {copy.missingSteps.map((step, i) => (
-                  <li key={i}>{step}</li>
-                ))}
-              </ol>
+              {unconfiguredReason === 'api_unavailable' ? (
+                <>
+                  <h2 className="font-display text-lg font-semibold">
+                    {lang === 'ar'
+                      ? 'تعذر الوصول إلى مسار الخادم الخاص بالمستودع'
+                      : 'Storage API endpoint is unreachable'}
+                  </h2>
+                  <p className="text-xs text-[var(--fa-muted)] leading-relaxed">
+                    {lang === 'ar'
+                      ? 'أُرجعت استجابة غير صالحة من ‎/api/blob/list‎. تأكد من نشر آخر نسخة تحتوي على ملفات ‎api/blob/*‎ إلى Vercel ثم أعد تحميل الصفحة واضغط تحديث المستودع.'
+                      : 'The request to /api/blob/list did not return JSON. Ensure the latest deployment containing api/blob/* serverless routes is published on Vercel, then refresh.'}
+                  </p>
+                </>
+              ) : (
+                <>
+                  <h2 className="font-display text-lg font-semibold">{copy.missingTokenTitle}</h2>
+                  <p className="text-xs text-[var(--fa-muted)] leading-relaxed">{copy.missingTokenBody}</p>
+                  <ol className="list-decimal list-inside space-y-1.5 text-xs leading-relaxed pt-1">
+                    {copy.missingSteps.map((step, i) => (
+                      <li key={i}>{step}</li>
+                    ))}
+                  </ol>
+                </>
+              )}
             </div>
           </div>
         </div>

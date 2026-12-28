@@ -60,7 +60,9 @@ async function startServer(): Promise<void> {
       res.json({
         configured: false,
         blobs: [],
+        cursor: null,
         hasMore: false,
+        reason: 'missing_token',
       });
       return;
     }

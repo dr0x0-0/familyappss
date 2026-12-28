@@ -5,11 +5,15 @@ import {
   Download,
   ExternalLink,
   FileJson,
+  FolderOpen,
   Plus,
+  RefreshCw,
   Send,
   Trash2,
   Upload,
+  X,
 } from 'lucide-react';
+import { listBlobWarehouse, type BlobWarehouseItem } from '../../services/blobService';
 import type { Language } from '../../types/ecosystem';
 import {
   DEFAULT_WIRD_UPDATE_MANIFEST,
@@ -53,6 +57,28 @@ export const WirdUpdateSettingsPanel: React.FC<WirdUpdateSettingsPanelProps> = (
   const [copiedJson, setCopiedJson] = useState(false);
   const [showImport, setShowImport] = useState(false);
   const [importText, setImportText] = useState('');
+  const [blobPickerOpen, setBlobPickerOpen] = useState(false);
+  const [blobLoading, setBlobLoading] = useState(false);
+  const [blobConfigured, setBlobConfigured] = useState(true);
+  const [blobReason, setBlobReason] = useState<'missing_token' | 'api_unavailable'>('missing_token');
+  const [blobItems, setBlobItems] = useState<BlobWarehouseItem[]>([]);
+  const [blobError, setBlobError] = useState<string | null>(null);
+
+  const openBlobPicker = async () => {
+    setBlobPickerOpen(true);
+    setBlobLoading(true);
+    setBlobError(null);
+    try {
+      const res = await listBlobWarehouse({ limit: 100 });
+      setBlobConfigured(res.configured);
+      setBlobReason(res.reason || 'missing_token');
+      setBlobItems(res.blobs.filter((item) => item.kind === 'package' || item.kind === 'archive'));
+    } catch (err) {
+      setBlobError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBlobLoading(false);
+    }
+  };
 
   useEffect(() => {
     const unsub = subscribeWirdUpdateManifest((remote) => {
@@ -417,9 +443,100 @@ export const WirdUpdateSettingsPanel: React.FC<WirdUpdateSettingsPanelProps> = (
             >
               {isAr ? 'رابط APK المباشر' : 'Direct APK URL'}
             </button>
+            <button
+              type="button"
+              onClick={() => void openBlobPicker()}
+              className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--cmd-accent)] hover:underline cursor-pointer"
+            >
+              <FolderOpen size={12} />
+              <span>{isAr ? 'اختيار من المستودع' : 'Pick from Blob'}</span>
+            </button>
           </div>
         </div>
       </div>
+
+      {blobPickerOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          onClick={() => setBlobPickerOpen(false)}
+        >
+          <div
+            className="w-full max-w-lg rounded-xl border border-[var(--cmd-border)] bg-[var(--cmd-surface)] p-5 space-y-4 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-3">
+              <h3 className="text-sm font-semibold">
+                {isAr ? 'اختيار ملف APK أو حزمة من المستودع' : 'Pick APK or package from Blob'}
+              </h3>
+              <button
+                type="button"
+                aria-label={isAr ? 'إغلاق' : 'Close'}
+                onClick={() => setBlobPickerOpen(false)}
+                className="rounded-lg p-1 text-[var(--cmd-muted)] hover:text-[var(--cmd-text)] cursor-pointer"
+              >
+                <X size={16} />
+              </button>
+            </div>
+            {blobError && (
+              <p className="rounded-lg border border-red-400/50 bg-red-500/10 p-2.5 text-xs text-red-500">
+                {blobError}
+              </p>
+            )}
+            {blobLoading ? (
+              <div className="flex items-center justify-center gap-2 py-8 text-xs text-[var(--cmd-muted)]">
+                <RefreshCw size={15} className="animate-spin" />
+                <span>{isAr ? 'جارٍ تحميل الملفات...' : 'Loading files...'}</span>
+              </div>
+            ) : !blobConfigured ? (
+              <p className="py-4 text-xs leading-relaxed text-[var(--cmd-muted)]">
+                {blobReason === 'api_unavailable'
+                  ? isAr
+                    ? 'تعذر الوصول إلى ‎/api/blob/list‎ في هذه البيئة. يمكنك لصق رابط Blob مباشرة أعلاه.'
+                    : 'Could not reach /api/blob/list in this environment. You can paste the direct Blob URL above.'
+                  : isAr
+                    ? 'المستودع غير مفعّل في هذه البيئة (بانتظار BLOB_READ_WRITE_TOKEN). يمكنك لصق رابط Blob مباشرة.'
+                    : 'Blob store is not configured in this environment (missing BLOB_READ_WRITE_TOKEN). Paste the URL directly.'}
+              </p>
+            ) : blobItems.length === 0 ? (
+              <p className="py-4 text-xs text-[var(--cmd-muted)]">
+                {isAr ? 'لا توجد حزم APK أو ملفات مضغوطة في المستودع بعد.' : 'No packages or archives found in Blob storage.'}
+              </p>
+            ) : (
+              <div className="max-h-72 space-y-2 overflow-y-auto">
+                {blobItems.map((item) => (
+                  <button
+                    key={item.url}
+                    type="button"
+                    onClick={() => {
+                      setDraft((prev) => ({
+                        ...prev,
+                        downloadUrl: item.downloadUrl || item.url,
+                      }));
+                      setBlobPickerOpen(false);
+                      showTempMessage(
+                        isAr ? `تم ربط ${item.fileName} برابط التحميل` : `Linked ${item.fileName}`
+                      );
+                    }}
+                    className="flex w-full items-center justify-between gap-3 rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-bg)] px-3 py-2.5 text-start text-xs hover:border-[var(--cmd-primary)] cursor-pointer"
+                  >
+                    <div className="min-w-0">
+                      <span dir="ltr" className="block truncate font-mono font-semibold">
+                        {item.fileName}
+                      </span>
+                      <span dir="ltr" className="block truncate text-[11px] text-[var(--cmd-muted)]">
+                        {item.pathname}
+                      </span>
+                    </div>
+                    <span className="shrink-0 text-[11px] font-semibold uppercase text-[var(--cmd-primary)]">
+                      {item.extension || item.kind}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Live JSON Output */}
       <div className="space-y-2">

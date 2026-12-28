@@ -8,6 +8,12 @@ export interface BlobListResponse {
   blobs: BlobWarehouseItem[];
   cursor: string | null;
   hasMore: boolean;
+  reason?: 'missing_token' | 'api_unavailable';
+}
+
+export interface BlobStatusResponse {
+  configured: boolean;
+  reason?: 'missing_token' | 'api_unavailable';
 }
 
 async function getOwnerBearerToken(): Promise<string> {
@@ -16,6 +22,31 @@ async function getOwnerBearerToken(): Promise<string> {
     throw new Error('Owner sign-in is required to access the Vercel Blob store.');
   }
   return user.getIdToken();
+}
+
+export async function getBlobWarehouseStatus(): Promise<BlobStatusResponse> {
+  const token = await getOwnerBearerToken();
+  const res = await fetch('/api/blob/status', {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  if (!res.ok) {
+    const errBody = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(errBody.error || `Blob status check failed (${res.status})`);
+  }
+
+  const contentType = res.headers.get('content-type') || '';
+  if (!contentType.includes('application/json')) {
+    return { configured: false, reason: 'api_unavailable' };
+  }
+
+  const data = (await res.json()) as { configured?: boolean };
+  return {
+    configured: Boolean(data.configured),
+    reason: data.configured ? undefined : 'missing_token',
+  };
 }
 
 export async function listBlobWarehouse(params?: {
@@ -48,6 +79,7 @@ export async function listBlobWarehouse(params?: {
       blobs: [],
       cursor: null,
       hasMore: false,
+      reason: 'api_unavailable',
     };
   }
 
