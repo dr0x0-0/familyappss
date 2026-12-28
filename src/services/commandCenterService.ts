@@ -12,7 +12,7 @@ import {
   where,
   type Timestamp,
 } from 'firebase/firestore';
-import { db, handleFirestoreError, OperationType } from '../firebase';
+import { auth, db, handleFirestoreError, OperationType } from '../firebase';
 import type {
   ActivityCategory,
   DeveloperActivityItem,
@@ -193,13 +193,22 @@ function clampNum(value: unknown, min: number, max: number, fallback: number): n
   return Math.max(min, Math.min(max, n));
 }
 
+function stripUndefinedDeep<T>(value: T): T {
+  try {
+    return JSON.parse(JSON.stringify(value)) as T;
+  } catch {
+    return value;
+  }
+}
+
 export async function saveDeveloperPreferences(prefs: DeveloperPreferencesDoc): Promise<void> {
-  const cleanId = BLUEPRINT_CONSTRAINTS.idRegex.test(prefs.ownerId)
-    ? prefs.ownerId
+  const effectiveOwnerUid = auth.currentUser?.uid || prefs.ownerId;
+  const cleanId = BLUEPRINT_CONSTRAINTS.idRegex.test(effectiveOwnerUid)
+    ? effectiveOwnerUid
     : prefs.id;
   const path = `dev_preferences/${cleanId}`;
-  const defaults = createDefaultPreferences(prefs.ownerId, prefs.identity.displayName);
-  cachePreferencesLocally(prefs);
+  const defaults = createDefaultPreferences(effectiveOwnerUid, prefs.identity.displayName);
+  cachePreferencesLocally({ ...prefs, id: cleanId, ownerId: effectiveOwnerUid });
   try {
     const rawHex = String(prefs.appearance.customAccentHex || '').trim();
     const sanitizedHex = /^#[0-9a-fA-F]{6}$/.test(rawHex)
@@ -208,30 +217,37 @@ export async function saveDeveloperPreferences(prefs: DeveloperPreferencesDoc): 
 
     const cleanWidgets = Array.isArray(prefs.layout.widgets)
       ? prefs.layout.widgets
-          .filter((w) => w && typeof w === 'object')
+          .filter((w) => w && typeof w === 'object' && !Array.isArray(w))
           .slice(0, 12)
+          .map((w) => stripUndefinedDeep(w))
       : [];
     const safeWidgets = cleanWidgets.length > 0 ? cleanWidgets : defaults.layout.widgets;
 
     const cleanPinnedTools = Array.isArray(prefs.layout.pinnedTools)
-      ? prefs.layout.pinnedTools.map((t) => String(t)).filter(Boolean).slice(0, 10)
+      ? prefs.layout.pinnedTools
+          .filter((t): t is DeveloperPreferencesDoc['layout']['pinnedTools'][number] =>
+            typeof t === 'string' && t.trim().length > 0
+          )
+          .slice(0, 10)
       : [];
 
     const cleanSavedLayouts = Array.isArray(prefs.layout.savedLayouts)
       ? prefs.layout.savedLayouts
-          .filter((l) => l && typeof l === 'object')
+          .filter((l) => l && typeof l === 'object' && !Array.isArray(l))
           .slice(0, 10)
+          .map((l) => stripUndefinedDeep(l))
       : [];
 
     const cleanCustomProfiles = Array.isArray(prefs.customMotionProfiles)
       ? prefs.customMotionProfiles
-          .filter((p) => p && typeof p === 'object')
+          .filter((p) => p && typeof p === 'object' && !Array.isArray(p))
           .slice(0, 12)
+          .map((p) => stripUndefinedDeep(p))
       : [];
 
     await setDoc(doc(db, 'dev_preferences', cleanId), {
       id: cleanId,
-      ownerId: prefs.ownerId,
+      ownerId: effectiveOwnerUid,
       identity: {
         displayName: sanitizePlainText(prefs.identity.displayName).slice(0, 60) || 'Developer',
         roleTitleEn: sanitizePlainText(prefs.identity.roleTitleEn).slice(0, 80),
