@@ -25,19 +25,19 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://familyappss-familyapps.vercel.app/?page=about</loc>
+    <loc>https://familyappss-familyapps.vercel.app/about</loc>
     <lastmod>2026-12-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://familyappss-familyapps.vercel.app/?page=download</loc>
+    <loc>https://familyappss-familyapps.vercel.app/download</loc>
     <lastmod>2026-12-28</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://familyappss-familyapps.vercel.app/?page=compare</loc>
+    <loc>https://familyappss-familyapps.vercel.app/compare</loc>
     <lastmod>2026-12-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
@@ -79,61 +79,61 @@
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://familyappss-familyapps.vercel.app/?app=motivation-dose</loc>
+    <loc>https://familyappss-familyapps.vercel.app/apps/motivation-dose</loc>
     <lastmod>2026-12-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://familyappss-familyapps.vercel.app/?app=my-stories</loc>
+    <loc>https://familyappss-familyapps.vercel.app/apps/my-stories</loc>
     <lastmod>2026-12-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://familyappss-familyapps.vercel.app/?app=modern-calculator</loc>
+    <loc>https://familyappss-familyapps.vercel.app/apps/modern-calculator</loc>
     <lastmod>2026-12-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://familyappss-familyapps.vercel.app/?app=letter-challenge</loc>
+    <loc>https://familyappss-familyapps.vercel.app/apps/letter-challenge</loc>
     <lastmod>2026-12-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://familyappss-familyapps.vercel.app/?app=flash</loc>
+    <loc>https://familyappss-familyapps.vercel.app/apps/flash</loc>
     <lastmod>2026-12-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://familyappss-familyapps.vercel.app/?app=family-app</loc>
+    <loc>https://familyappss-familyapps.vercel.app/apps/family-app</loc>
     <lastmod>2026-12-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://familyappss-familyapps.vercel.app/?app=tabeeri</loc>
+    <loc>https://familyappss-familyapps.vercel.app/apps/tabeeri</loc>
     <lastmod>2026-12-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://familyappss-familyapps.vercel.app/?app=darna-ai</loc>
+    <loc>https://familyappss-familyapps.vercel.app/apps/darna-ai</loc>
     <lastmod>2026-12-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://familyappss-familyapps.vercel.app/?page=privacy</loc>
+    <loc>https://familyappss-familyapps.vercel.app/privacy</loc>
     <lastmod>2026-12-28</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.4</priority>
   </url>
   <url>
-    <loc>https://familyappss-familyapps.vercel.app/?page=terms</loc>
+    <loc>https://familyappss-familyapps.vercel.app/terms</loc>
     <lastmod>2026-12-28</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.4</priority>

@@ -73,9 +73,9 @@ const SCHEMA_APP_CATEGORY: Record<AppCategory, string> = {
 
 const MAIN_NAV_LINKS = [
   { href: '/', label: 'الرئيسية' },
-  { href: '/?page=about', label: 'عن المنصة' },
-  { href: '/?page=compare', label: 'المقارنة' },
-  { href: '/?page=download', label: 'مركز التحميل' },
+  { href: '/about', label: 'عن المنصة' },
+  { href: '/compare', label: 'المقارنة' },
+  { href: '/download', label: 'مركز التحميل' },
   { href: '/wird', label: 'وِرد WIRD' },
 ];
 
@@ -117,7 +117,7 @@ function listHtml(items: string[]): string {
 }
 
 function appHref(app: ApplicationItem): string {
-  return app.slug === 'wird' ? '/wird' : `/?app=${encodeURIComponent(app.slug)}`;
+  return app.slug === 'wird' ? '/wird' : `/apps/${encodeURIComponent(app.slug)}`;
 }
 
 function mainHeader(): string {
@@ -128,7 +128,7 @@ function mainHeader(): string {
 }
 
 function mainFooter(): string {
-  return `<footer><p>© 2026 Family Apps — منظومة التطبيقات الرقمية المستقلة. <a href="/?page=privacy">سياسة الخصوصية</a> · <a href="/?page=terms">شروط الاستخدام</a> · <a href="/?page=about">عن المنصة</a></p></footer>`;
+  return `<footer><p>© 2026 Family Apps — منظومة التطبيقات الرقمية المستقلة. <a href="/privacy">سياسة الخصوصية</a> · <a href="/terms">شروط الاستخدام</a> · <a href="/about">عن المنصة</a></p></footer>`;
 }
 
 function homeBody(): string {
@@ -155,17 +155,17 @@ function homeBody(): string {
     <h1>Family Apps — منظومة التطبيقات الرقمية المستقلة</h1>
     <p>الموقع الرسمي لمنظومة Family Apps، منصة مستقلة تضم مجموعة من التطبيقات الرقمية الموجهة للاستخدام اليومي والتعليم والإنتاجية، ومن أبرزها تطبيق وِرد (WIRD) للقرآن الكريم ومواقيت الصلاة والأذكار.</p>
     ${intro}
-    <p><a href="/?page=download">مركز التحميل</a> · <a href="/wird">تطبيق وِرد (WIRD)</a> · <a href="/?page=about">عن المنصة</a> · <a href="/?page=compare">مقارنة التطبيقات</a></p>
+    <p><a href="/download">مركز التحميل</a> · <a href="/wird">تطبيق وِرد (WIRD)</a> · <a href="/about">عن المنصة</a> · <a href="/compare">مقارنة التطبيقات</a></p>
     <h2 id="applications">تطبيقات Family Apps</h2>
     ${appCards}
     <h2>صفحات رسمية</h2>
     <ul>
-      <li><a href="/?page=about">عن Family Apps — السجل التاريخي الرسمي</a></li>
-      <li><a href="/?page=compare">مقارنة تطبيقات المنظومة جنباً إلى جنب</a></li>
-      <li><a href="/?page=download">مركز التحميل الرسمي</a></li>
+      <li><a href="/about">عن Family Apps — السجل التاريخي الرسمي</a></li>
+      <li><a href="/compare">مقارنة تطبيقات المنظومة جنباً إلى جنب</a></li>
+      <li><a href="/download">مركز التحميل الرسمي</a></li>
       <li><a href="/wird">المقر الرقمي الرسمي لتطبيق وِرد (WIRD)</a></li>
-      <li><a href="/?page=privacy">سياسة الخصوصية</a></li>
-      <li><a href="/?page=terms">شروط الاستخدام</a></li>
+      <li><a href="/privacy">سياسة الخصوصية</a></li>
+      <li><a href="/terms">شروط الاستخدام</a></li>
     </ul>
   </main>
   ${mainFooter()}`;
@@ -192,7 +192,7 @@ function aboutBody(): string {
     <h2>${escapeHtml(CHAPTER_1.title.ar)} — ${escapeHtml(CHAPTER_1.subtitle.ar)}</h2>
     <p>${escapeHtml(CHAPTER_1.principlesLead.ar)}</p>
     ${listHtml(CHAPTER_1.principles.map((principle) => principle.ar))}
-    <p><a href="/">العودة إلى الرئيسية</a> · <a href="/?page=privacy">سياسة الخصوصية</a> · <a href="/?page=terms">شروط الاستخدام</a></p>
+    <p><a href="/">العودة إلى الرئيسية</a> · <a href="/privacy">سياسة الخصوصية</a> · <a href="/terms">شروط الاستخدام</a></p>
   </main>
   ${mainFooter()}`;
 }
@@ -252,7 +252,7 @@ function privacyBody(): string {
       )
       .join('')}
     <p>«نلتزم في منظومة Family Apps منذ تأسيسها في يناير 2026 بصون خصوصية المستخدم وتقديم وثائق واضحة وشروط شفافة لجميع التطبيقات.» — Mohammed Elsir، المؤسس والمدير التنفيذي.</p>
-    <p><a href="/?page=terms">شروط الاستخدام</a> · <a href="/?page=about">عن المنصة</a> · <a href="/">العودة إلى الرئيسية</a></p>
+    <p><a href="/terms">شروط الاستخدام</a> · <a href="/about">عن المنصة</a> · <a href="/">العودة إلى الرئيسية</a></p>
   </main>
   ${mainFooter()}`;
 }
@@ -295,7 +295,7 @@ function termsBody(): string {
       )
       .join('')}
     <p>أُعدت هذه الشروط واعتُمدت بإشراف مباشر من المؤسس والمدير التنفيذي Mohammed Elsir لضمان استخدام واضح وآمن لكافة مستخدمي المنظومة.</p>
-    <p><a href="/?page=privacy">سياسة الخصوصية</a> · <a href="/?page=about">عن المنصة</a> · <a href="/">العودة إلى الرئيسية</a></p>
+    <p><a href="/privacy">سياسة الخصوصية</a> · <a href="/about">عن المنصة</a> · <a href="/">العودة إلى الرئيسية</a></p>
   </main>
   ${mainFooter()}`;
 }
@@ -320,7 +320,7 @@ function compareBody(): string {
       <thead><tr><th>التطبيق</th><th>الغرض الأساسي</th><th>حالة الإتاحة</th><th>المنصات المدعومة</th><th>الجمهور المستهدف</th></tr></thead>
       <tbody>${rows}</tbody>
     </table>
-    <p><a href="/?page=download">مركز التحميل</a> · <a href="/?page=about">عن المنصة</a> · <a href="/">العودة إلى الرئيسية</a></p>
+    <p><a href="/download">مركز التحميل</a> · <a href="/about">عن المنصة</a> · <a href="/">العودة إلى الرئيسية</a></p>
   </main>
   ${mainFooter()}`;
 }
@@ -346,7 +346,7 @@ function downloadBody(): string {
     <p>حمّل الإصدارات الرسمية لتطبيقات Family Apps من مصادرها المعتمدة. تُنشر روابط التنزيل داخل صفحة كل تطبيق بعد التحقق من سلامة الإصدار ورقم التحديث.</p>
     <p><a href="/wird/download">صفحة تحميل وِرد (WIRD) الرسمية</a></p>
     ${cards}
-    <p><a href="/?page=privacy">سياسة الخصوصية</a> · <a href="/?page=terms">شروط الاستخدام</a> · <a href="/">العودة إلى الرئيسية</a></p>
+    <p><a href="/privacy">سياسة الخصوصية</a> · <a href="/terms">شروط الاستخدام</a> · <a href="/">العودة إلى الرئيسية</a></p>
   </main>
   ${mainFooter()}`;
 }
@@ -436,7 +436,7 @@ function wirdBody(route: Exclude<WirdSubRoute, 'not-found'>): string {
         <h2>تحميل وِرد لأجهزة أندرويد</h2>
         <p>احصل على الإصدار الرسمي من تطبيق وِرد مباشرة من الرابط المعتمد. يُنصح بمراجعة صفحة التحديثات لمتابعة أحدث إصدار.</p>
         ${apkUrl ? `<p><a href="${escapeHtml(apkUrl)}" rel="noopener">تحميل ملف WIRD APK</a></p>` : ''}
-        <p><a href="/wird/updates">أخبار وتحديثات وِرد</a> · <a href="/wird/features">مميزات وِرد</a> · <a href="/?page=download">مركز تحميل Family Apps</a></p>`;
+        <p><a href="/wird/updates">أخبار وتحديثات وِرد</a> · <a href="/wird/features">مميزات وِرد</a> · <a href="/download">مركز تحميل Family Apps</a></p>`;
       break;
     }
     case 'privacy':
@@ -446,7 +446,7 @@ function wirdBody(route: Exclude<WirdSubRoute, 'not-found'>): string {
           (section) =>
             `<article><h3>${escapeHtml(section.titleAr)}</h3><p>${escapeHtml(section.bodyAr)}</p></article>`
         ).join('')}
-        <p><a href="/wird/support">مركز الدعم</a> · <a href="/?page=privacy">ميثاق الخصوصية العام</a></p>`;
+        <p><a href="/wird/support">مركز الدعم</a> · <a href="/privacy">ميثاق الخصوصية العام</a></p>`;
       break;
   }
 
@@ -481,7 +481,7 @@ function appBody(app: ApplicationItem): string {
     ${app.implementedCapabilities?.ar?.length ? `<h2>القدرات المنفذة</h2>${listHtml(app.implementedCapabilities.ar)}` : ''}
     ${app.plannedCapabilities?.ar?.length ? `<h2>قدرات مخطط لها</h2>${listHtml(app.plannedCapabilities.ar)}` : ''}
     ${app.downloadUrl ? `<p><a href="${escapeHtml(app.downloadUrl)}" rel="noopener">تحميل ${escapeHtml(app.name.ar)}</a></p>` : ''}
-    <p><a href="/?page=download">مركز التحميل</a> · <a href="/?page=compare">مقارنة التطبيقات</a> · <a href="/">العودة إلى الرئيسية</a></p>
+    <p><a href="/download">مركز التحميل</a> · <a href="/compare">مقارنة التطبيقات</a> · <a href="/">العودة إلى الرئيسية</a></p>
     <h2>تطبيقات أخرى من Family Apps</h2>
     <ul>${otherApps}</ul>
   </main>

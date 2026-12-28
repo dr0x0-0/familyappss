@@ -27,7 +27,7 @@ export const MAIN_PAGE_META: Record<MainPageKey, MainPageMeta> = {
       'The official website of Family Apps, an independent ecosystem of practical digital apps for daily life, learning, and productivity, featuring WIRD, Motivation Dose, My Stories, and more.',
   },
   about: {
-    path: '/?page=about',
+    path: '/about',
     titleAr: 'عن Family Apps — قصتنا والسجل التاريخي الرسمي',
     titleEn: 'About Family Apps — Our Story & Official Chronicle',
     descAr:
@@ -36,7 +36,7 @@ export const MAIN_PAGE_META: Record<MainPageKey, MainPageMeta> = {
       'Learn about Family Apps: its story since January 2026, the developer letter, core principles, and its diverse digital projects.',
   },
   privacy: {
-    path: '/?page=privacy',
+    path: '/privacy',
     titleAr: 'سياسة الخصوصية — Family Apps',
     titleEn: 'Privacy Policy — Family Apps',
     descAr:
@@ -45,7 +45,7 @@ export const MAIN_PAGE_META: Record<MainPageKey, MainPageMeta> = {
       'Family Apps privacy and data protection charter: no tracking servers, on-device processing, sandboxed isolation, and full protection from ad trackers.',
   },
   terms: {
-    path: '/?page=terms',
+    path: '/terms',
     titleAr: 'شروط الاستخدام — Family Apps',
     titleEn: 'Terms of Service — Family Apps',
     descAr:
@@ -54,7 +54,7 @@ export const MAIN_PAGE_META: Record<MainPageKey, MainPageMeta> = {
       'Terms of service for the Family Apps website and applications: agreement, permissible usage, intellectual property, warranty scope, and updates.',
   },
   compare: {
-    path: '/?page=compare',
+    path: '/compare',
     titleAr: 'مقارنة تطبيقات Family Apps — قارن المنتجات جنباً إلى جنب',
     titleEn: 'Compare Family Apps Products Side by Side',
     descAr:
@@ -63,7 +63,7 @@ export const MAIN_PAGE_META: Record<MainPageKey, MainPageMeta> = {
       'Compare Family Apps products such as WIRD, Motivation Dose, My Stories, and Modern Calculator across purpose, availability stage, verified capabilities, and platforms.',
   },
   download: {
-    path: '/?page=download',
+    path: '/download',
     titleAr: 'مركز التحميل — تطبيقات Family Apps الرسمية',
     titleEn: 'Download Center — Official Family Apps Releases',
     descAr:
@@ -130,7 +130,7 @@ export function getAppSeo(
   return {
     title,
     description: truncateDescription(description),
-    canonicalPath: `/?app=${encodeURIComponent(app.slug)}`,
+    canonicalPath: `/apps/${encodeURIComponent(app.slug)}`,
     ogType: 'website',
   };
 }

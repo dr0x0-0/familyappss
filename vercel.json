@@ -18,71 +18,110 @@
       "headers": [{ "key": "X-Robots-Tag", "value": "index, follow" }]
     }
   ],
-  "rewrites": [
+  "redirects": [
     {
       "source": "/",
       "has": [{ "type": "query", "key": "page", "value": "about" }],
-      "destination": "/seo/about.html"
+      "destination": "/about",
+      "permanent": true
     },
     {
       "source": "/",
       "has": [{ "type": "query", "key": "page", "value": "privacy" }],
-      "destination": "/seo/privacy.html"
+      "destination": "/privacy",
+      "permanent": true
     },
     {
       "source": "/",
       "has": [{ "type": "query", "key": "page", "value": "terms" }],
-      "destination": "/seo/terms.html"
+      "destination": "/terms",
+      "permanent": true
     },
     {
       "source": "/",
       "has": [{ "type": "query", "key": "page", "value": "compare" }],
-      "destination": "/seo/compare.html"
+      "destination": "/compare",
+      "permanent": true
     },
     {
       "source": "/",
       "has": [{ "type": "query", "key": "page", "value": "download" }],
-      "destination": "/seo/download.html"
+      "destination": "/download",
+      "permanent": true
     },
     {
       "source": "/",
       "has": [{ "type": "query", "key": "app", "value": "motivation-dose" }],
-      "destination": "/seo/app-motivation-dose.html"
+      "destination": "/apps/motivation-dose",
+      "permanent": true
     },
     {
       "source": "/",
       "has": [{ "type": "query", "key": "app", "value": "my-stories" }],
-      "destination": "/seo/app-my-stories.html"
+      "destination": "/apps/my-stories",
+      "permanent": true
     },
     {
       "source": "/",
       "has": [{ "type": "query", "key": "app", "value": "letter-challenge" }],
-      "destination": "/seo/app-letter-challenge.html"
+      "destination": "/apps/letter-challenge",
+      "permanent": true
     },
     {
       "source": "/",
       "has": [{ "type": "query", "key": "app", "value": "flash" }],
-      "destination": "/seo/app-flash.html"
+      "destination": "/apps/flash",
+      "permanent": true
     },
     {
       "source": "/",
       "has": [{ "type": "query", "key": "app", "value": "family-app" }],
-      "destination": "/seo/app-family-app.html"
+      "destination": "/apps/family-app",
+      "permanent": true
     },
     {
       "source": "/",
       "has": [{ "type": "query", "key": "app", "value": "tabeeri" }],
-      "destination": "/seo/app-tabeeri.html"
+      "destination": "/apps/tabeeri",
+      "permanent": true
     },
     {
       "source": "/",
       "has": [{ "type": "query", "key": "app", "value": "darna-ai" }],
-      "destination": "/seo/app-darna-ai.html"
+      "destination": "/apps/darna-ai",
+      "permanent": true
     },
     {
       "source": "/",
       "has": [{ "type": "query", "key": "app", "value": "modern-calculator" }],
-      "destination": "/seo/app-modern-calculator.html"
+      "destination": "/apps/modern-calculator",
+      "permanent": true
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/about",
+      "destination": "/seo/about.html"
+    },
+    {
+      "source": "/privacy",
+      "destination": "/seo/privacy.html"
+    },
+    {
+      "source": "/terms",
+      "destination": "/seo/terms.html"
+    },
+    {
+      "source": "/compare",
+      "destination": "/seo/compare.html"
+    },
+    {
+      "source": "/download",
+      "destination": "/seo/download.html"
+    },
+    {
+      "source": "/apps/:slug",
+      "destination": "/seo/app-:slug.html"
     },
     {
       "source": "/wird(/?)",

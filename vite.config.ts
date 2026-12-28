@@ -96,6 +96,7 @@ export default defineConfig(({mode}) => {
             /^\/robots\.txt$/,
             /^\/sitemap\.xml$/,
             /^\/api\//,
+            /^\/(about|privacy|terms|compare|download|apps|seo)(\/|$)/,
           ],
           runtimeCaching: [
             {

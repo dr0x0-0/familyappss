@@ -152,6 +152,27 @@ function getInitialRoute(
     return { route: 'wird', appSlug: 'wird', wirdSubRoute: wirdParsed.subRoute };
   }
 
+  const normalizedPath = pathname.replace(/\/+$/, '').toLowerCase();
+  const pathRouteBySlug: Record<string, SiteRoute> = {
+    '/about': 'about',
+    '/privacy': 'privacy',
+    '/terms': 'terms',
+    '/compare': 'compare',
+    '/download': 'download',
+  };
+  const pathRoute = pathRouteBySlug[normalizedPath];
+  if (pathRoute) {
+    return { route: pathRoute, appSlug: null, wirdSubRoute: 'home' };
+  }
+  const appPathMatch = normalizedPath.match(/^\/apps\/([^/]+)$/);
+  if (appPathMatch) {
+    try {
+      return { route: 'app', appSlug: decodeURIComponent(appPathMatch[1]), wirdSubRoute: 'home' };
+    } catch {
+      return { route: 'home', appSlug: null, wirdSubRoute: 'home' };
+    }
+  }
+
   try {
     const params = new URLSearchParams(search);
     const pageParam = params.get('page')?.trim().toLowerCase();
@@ -762,7 +783,7 @@ export default function App() {
       setActiveAppSlug(app.slug);
       setCurrentRoute('app');
       try {
-        window.history.pushState({}, '', `?app=${encodeURIComponent(app.slug)}`);
+        window.history.pushState({}, '', `/apps/${encodeURIComponent(app.slug)}`);
       } catch {
         // Ignore restricted history API
       }
