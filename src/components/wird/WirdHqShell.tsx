@@ -1,7 +1,9 @@
 import { useEffect } from 'react';
 import type { ApplicationItem, Language } from '../../types/ecosystem';
 import type { WirdUpdateManifest } from '../../utils/wirdUpdate';
-import { WIRD_SEO_META, type WirdSubRoute } from '../../data/wirdHqData';
+import type { WirdSubRoute } from '../../data/wirdHqData';
+import { applyDocumentSeo } from '../../seo/applyDocumentSeo';
+import { getWirdSeo } from '../../seo/siteMeta';
 import { WirdLayout } from './WirdLayout';
 import { WirdHomePage } from './WirdHomePage';
 import {
@@ -42,18 +44,9 @@ export function WirdHqShell({
   onNavigate: (route: WirdSubRoute) => void;
   onBackToFamilyApps: () => void;
 }) {
-  // Sync per-page SEO title & meta description for WIRD HQ routes
+  // Sync per-page SEO title, description, canonical & Open Graph meta for WIRD HQ routes
   useEffect(() => {
-    const meta = WIRD_SEO_META[subRoute];
-    const title = lang === 'ar' ? meta.titleAr : meta.titleEn;
-    const desc = lang === 'ar' ? meta.descAr : meta.descEn;
-    document.title = title;
-    const descMeta = document.querySelector('meta[name="description"]');
-    if (descMeta) descMeta.setAttribute('content', desc);
-    const ogTitle = document.querySelector('meta[property="og:title"]');
-    if (ogTitle) ogTitle.setAttribute('content', title);
-    const ogDesc = document.querySelector('meta[property="og:description"]');
-    if (ogDesc) ogDesc.setAttribute('content', desc);
+    applyDocumentSeo(getWirdSeo(subRoute, lang), lang);
   }, [lang, subRoute]);
 
   const renderPage = () => {

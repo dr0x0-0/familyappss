@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /seo/
+Disallow: /*?portal=
+
+Sitemap: https://familyappss-familyapps.vercel.app/sitemap.xml

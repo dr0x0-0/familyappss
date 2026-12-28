@@ -4,9 +4,91 @@
   "installCommand": "npm install --legacy-peer-deps",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
+      ]
+    }
+  ],
   "rewrites": [
     {
-      "source": "/((?!api/).*)",
+      "source": "/",
+      "has": [{ "type": "query", "key": "page", "value": "about" }],
+      "destination": "/seo/about.html"
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "query", "key": "page", "value": "privacy" }],
+      "destination": "/seo/privacy.html"
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "query", "key": "page", "value": "terms" }],
+      "destination": "/seo/terms.html"
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "query", "key": "page", "value": "compare" }],
+      "destination": "/seo/compare.html"
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "query", "key": "page", "value": "download" }],
+      "destination": "/seo/download.html"
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "query", "key": "app", "value": "motivation-dose" }],
+      "destination": "/seo/app-motivation-dose.html"
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "query", "key": "app", "value": "my-stories" }],
+      "destination": "/seo/app-my-stories.html"
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "query", "key": "app", "value": "letter-challenge" }],
+      "destination": "/seo/app-letter-challenge.html"
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "query", "key": "app", "value": "flash" }],
+      "destination": "/seo/app-flash.html"
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "query", "key": "app", "value": "family-app" }],
+      "destination": "/seo/app-family-app.html"
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "query", "key": "app", "value": "tabeeri" }],
+      "destination": "/seo/app-tabeeri.html"
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "query", "key": "app", "value": "darna-ai" }],
+      "destination": "/seo/app-darna-ai.html"
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "query", "key": "app", "value": "modern-calculator" }],
+      "destination": "/seo/app-modern-calculator.html"
+    },
+    {
+      "source": "/wird(/?)",
+      "destination": "/seo/wird-home.html"
+    },
+    {
+      "source": "/wird/(features|screenshots|rating|reviews|updates|plus|support|download|privacy)(/?)",
+      "destination": "/seo/wird-$1.html"
+    },
+    {
+      "source": "/((?!api/|assets/|robots\\.txt|sitemap\\.xml|seo/|wird/version\\.json).*)",
       "destination": "/index.html"
     }
   ]
