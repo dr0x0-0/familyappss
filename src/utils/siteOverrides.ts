@@ -11,20 +11,17 @@ import { sanitizePlainText } from './validation';
 
 export const DEFAULT_SECTION_ORDER: HomepageSectionId[] = [
   'hero',
-  'promotions',
-  'universe',
   'catalog',
-  'compare',
-  'matchmaker',
-  'arcade',
   'features',
-  'roadmap',
   'ecosystem',
   'contact',
-  'custom_blocks',
 ];
 
-export const VALID_SECTION_IDS: ReadonlySet<HomepageSectionId> = new Set(DEFAULT_SECTION_ORDER);
+export const VALID_SECTION_IDS: ReadonlySet<HomepageSectionId> = new Set([
+  ...DEFAULT_SECTION_ORDER,
+  'promotions',
+  'custom_blocks',
+]);
 
 export const SECTION_LABELS: Record<HomepageSectionId, { en: string; ar: string }> = {
   hero: { en: 'Hero Welcome & Identity', ar: 'واجهة البداية والترحيب' },

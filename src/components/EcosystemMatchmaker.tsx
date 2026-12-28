@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { motion } from 'motion/react';
-import { ArrowLeft, ArrowRight, Compass, Download, Layers, Sparkles } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Compass } from 'lucide-react';
 import type { AppCategory, ApplicationItem, Language, PlatformId } from '../types/ecosystem';
 import { AppIcon } from './AppIcon';
 
@@ -16,8 +16,6 @@ export const EcosystemMatchmaker: React.FC<EcosystemMatchmakerProps> = ({
   lang,
   applications,
   onInspectApp,
-  onLaunchTheater,
-  onNavigateToDownload,
 }) => {
   const isAr = lang === 'ar';
   const [selectedGoal, setSelectedGoal] = useState<AppCategory | 'all'>('all');
@@ -176,31 +174,14 @@ export const EcosystemMatchmaker: React.FC<EcosystemMatchmakerProps> = ({
                   </p>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 pt-4 border-t border-[var(--fa-border)]">
+                <div className="pt-4 border-t border-[var(--fa-border)]">
                   <button
                     type="button"
                     onClick={() => onInspectApp(app)}
-                    className="inline-flex flex-1 min-h-[38px] items-center justify-center gap-1.5 rounded-lg bg-[var(--fa-primary)] px-3 py-2 text-xs font-semibold text-[var(--fa-on-primary)] hover:opacity-95 transition-opacity whitespace-nowrap cursor-pointer"
+                    className="inline-flex w-full min-h-[40px] items-center justify-between gap-2 rounded-lg border border-[var(--fa-border-strong)] bg-[var(--fa-bg)] px-4 py-2 text-xs font-semibold text-[var(--fa-primary)] hover:bg-[var(--fa-primary)] hover:text-[var(--fa-on-primary)] transition-colors whitespace-nowrap cursor-pointer"
                   >
-                    <Sparkles size={13} />
-                    <span>{isAr ? 'استكشاف' : 'Explore'}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onLaunchTheater(app)}
-                    title={isAr ? 'مسرح الإطلاق' : 'Launch Theater'}
-                    className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg border border-[var(--fa-border)] bg-[var(--fa-bg)] px-3 py-2 text-xs font-semibold text-[var(--fa-text)] hover:border-[var(--fa-primary)] transition-colors cursor-pointer"
-                  >
-                    <Layers size={13} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onNavigateToDownload(app)}
-                    title={isAr ? 'بوابة التنزيل' : 'Download Portal'}
-                    className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg border border-[var(--fa-border)] bg-[var(--fa-bg)] px-3 py-2 text-xs font-semibold text-[var(--fa-accent)] hover:border-[var(--fa-accent)] transition-colors cursor-pointer"
-                  >
-                    <Download size={13} />
-                    {isAr ? <ArrowLeft size={12} /> : <ArrowRight size={12} />}
+                    <span>{isAr ? 'عرض التفاصيل' : 'View Details'}</span>
+                    {isAr ? <ArrowLeft size={14} /> : <ArrowRight size={14} />}
                   </button>
                 </div>
               </motion.div>

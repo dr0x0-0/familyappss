@@ -11,8 +11,9 @@ import {
 } from 'lucide-react';
 import type { Language } from '../types/ecosystem';
 import type { MotionConfig } from '../types/studio';
+import { useSiteOverrides } from '../context/SiteLiveContentContext';
+import { pickBilingualOverride } from '../utils/siteOverrides';
 import { GeometricLogo } from './GeometricLogo';
-import { KineticBlock } from './KineticBlock';
 import {
   CHAPTER_1,
   CHAPTER_2,
@@ -54,77 +55,76 @@ const PROJECT_THEME_MAP: Record<
   }
 > = {
   wird: {
-    surface: 'bg-[#ECF5EE] dark:bg-[#0F241B]',
-    border: 'border-[#1E7453]/25 dark:border-[#34D399]/25',
-    accentText: 'text-[#14583D] dark:text-[#6EE7B7]',
-    badgeBg: 'bg-[#174D38]/10 dark:bg-[#34D399]/15',
-    ruleColor: '#1E7453',
+    surface: 'bg-[var(--fa-surface)]',
+    border: 'border-[var(--fa-border-strong)]',
+    accentText: 'text-[var(--fa-primary)]',
+    badgeBg: 'bg-[var(--fa-bg-alt)]/70',
+    ruleColor: '#174D38',
   },
   letters: {
-    surface: 'bg-[#FCF3E7] dark:bg-[#231910]',
-    border: 'border-[#B45309]/22 dark:border-[#F59E0B]/25',
-    accentText: 'text-[#9A3412] dark:text-[#FBBF24]',
-    badgeBg: 'bg-[#B45309]/10 dark:bg-[#F59E0B]/15',
-    ruleColor: '#C2591B',
+    surface: 'bg-[var(--fa-surface)]',
+    border: 'border-[var(--fa-border)]',
+    accentText: 'text-[var(--fa-primary)]',
+    badgeBg: 'bg-[var(--fa-bg-alt)]/60',
+    ruleColor: '#174D38',
   },
   tabeeri: {
-    surface: 'bg-[#EAF6F5] dark:bg-[#0F2323]',
-    border: 'border-[#0F766E]/22 dark:border-[#2DD4BF]/25',
-    accentText: 'text-[#0F5E57] dark:text-[#5EEAD4]',
-    badgeBg: 'bg-[#0F766E]/10 dark:bg-[#2DD4BF]/15',
-    ruleColor: '#0F766E',
+    surface: 'bg-[var(--fa-surface)]',
+    border: 'border-[var(--fa-border)]',
+    accentText: 'text-[var(--fa-primary)]',
+    badgeBg: 'bg-[var(--fa-bg-alt)]/60',
+    ruleColor: '#174D38',
   },
   family: {
-    surface:
-      'bg-gradient-to-br from-[#EAF3EC] via-[#F7F1E3] to-[#EFE5CE] dark:from-[#10261B] dark:via-[#16221A] dark:to-[#1E2318]',
-    border: 'border-[#174D38]/28 dark:border-[#C6A96A]/30',
-    accentText: 'text-[#154B37] dark:text-[#E5C88B]',
-    badgeBg: 'bg-[#174D38]/12 dark:bg-[#C6A96A]/18',
+    surface: 'bg-[var(--fa-bg-alt)]/55',
+    border: 'border-[var(--fa-border-strong)]',
+    accentText: 'text-[var(--fa-primary)]',
+    badgeBg: 'bg-[var(--fa-surface)]',
     ruleColor: '#174D38',
   },
   mystories: {
-    surface: 'bg-[#EDF7F3] dark:bg-[#10221C]',
-    border: 'border-[#059669]/22 dark:border-[#34D399]/25',
-    accentText: 'text-[#065F46] dark:text-[#6EE7B7]',
-    badgeBg: 'bg-[#059669]/10 dark:bg-[#34D399]/15',
-    ruleColor: '#059669',
+    surface: 'bg-[var(--fa-surface)]',
+    border: 'border-[var(--fa-border)]',
+    accentText: 'text-[var(--fa-primary)]',
+    badgeBg: 'bg-[var(--fa-bg-alt)]/60',
+    ruleColor: '#174D38',
   },
   flash: {
-    surface: 'bg-[#EAF2FF] dark:bg-[#0C1D38]',
-    border: 'border-[#1D4ED8]/28 dark:border-[#60A5FA]/30',
-    accentText: 'text-[#1E40AF] dark:text-[#93C5FD]',
-    badgeBg: 'bg-[#1D4ED8]/12 dark:bg-[#60A5FA]/18',
-    ruleColor: '#2563EB',
+    surface: 'bg-[var(--fa-surface)]',
+    border: 'border-[var(--fa-border)]',
+    accentText: 'text-[var(--fa-primary)]',
+    badgeBg: 'bg-[var(--fa-bg-alt)]/60',
+    ruleColor: '#174D38',
   },
   motivation: {
-    surface: 'bg-[#FEF6E4] dark:bg-[#241C0F]',
-    border: 'border-[#A16207]/24 dark:border-[#FBBF24]/25',
-    accentText: 'text-[#854D0E] dark:text-[#FCD34D]',
-    badgeBg: 'bg-[#A16207]/10 dark:bg-[#FBBF24]/15',
-    ruleColor: '#B45309',
+    surface: 'bg-[var(--fa-surface)]',
+    border: 'border-[var(--fa-border)]',
+    accentText: 'text-[var(--fa-primary)]',
+    badgeBg: 'bg-[var(--fa-bg-alt)]/60',
+    ruleColor: '#174D38',
   },
   darna: {
-    surface: 'bg-[#EEF2FB] dark:bg-[#121A2E]',
-    border: 'border-[#3730A3]/22 dark:border-[#818CF8]/25',
-    accentText: 'text-[#312E81] dark:text-[#A5B4FC]',
-    badgeBg: 'bg-[#3730A3]/10 dark:bg-[#818CF8]/15',
-    ruleColor: '#4338CA',
+    surface: 'bg-[var(--fa-surface)]',
+    border: 'border-[var(--fa-border)]',
+    accentText: 'text-[var(--fa-primary)]',
+    badgeBg: 'bg-[var(--fa-bg-alt)]/60',
+    ruleColor: '#174D38',
   },
   calculator: {
-    surface: 'bg-[#F2F1EC] dark:bg-[#1A1D19]',
-    border: 'border-[#44403C]/22 dark:border-[#A8A29E]/25',
-    accentText: 'text-[#292524] dark:text-[#D6D3D1]',
-    badgeBg: 'bg-[#44403C]/10 dark:bg-[#A8A29E]/15',
-    ruleColor: '#57534E',
+    surface: 'bg-[var(--fa-surface)]',
+    border: 'border-[var(--fa-border)]',
+    accentText: 'text-[var(--fa-primary)]',
+    badgeBg: 'bg-[var(--fa-bg-alt)]/60',
+    ruleColor: '#174D38',
   },
 };
 
 const TRACK_ACCENTS = [
-  'bg-[#ECF5EE] dark:bg-[#0F241B] border-[#1E7453]/25 dark:border-[#34D399]/25 text-[#14583D] dark:text-[#6EE7B7]',
-  'bg-[#FEF6E4] dark:bg-[#241C0F] border-[#B45309]/25 dark:border-[#FBBF24]/25 text-[#92400E] dark:text-[#FCD34D]',
-  'bg-[#EAF2FF] dark:bg-[#0C1D38] border-[#1D4ED8]/25 dark:border-[#60A5FA]/25 text-[#1E40AF] dark:text-[#93C5FD]',
-  'bg-[#EAF6F5] dark:bg-[#0F2323] border-[#0F766E]/25 dark:border-[#2DD4BF]/25 text-[#0F5E57] dark:text-[#5EEAD4]',
-  'bg-[#F5EEF8] dark:bg-[#1E1426] border-[#6D28D9]/22 dark:border-[#C084FC]/25 text-[#5B21B6] dark:text-[#D8B4FE]',
+  'bg-[var(--fa-bg)] border-[var(--fa-border)] text-[var(--fa-primary)]',
+  'bg-[var(--fa-bg)] border-[var(--fa-border)] text-[var(--fa-primary)]',
+  'bg-[var(--fa-bg)] border-[var(--fa-border)] text-[var(--fa-primary)]',
+  'bg-[var(--fa-bg)] border-[var(--fa-border)] text-[var(--fa-primary)]',
+  'bg-[var(--fa-bg)] border-[var(--fa-border)] text-[var(--fa-primary)]',
 ];
 
 function renderProjectVisualHeader(item: ProjectChronicleItem, accentText: string) {
@@ -173,16 +173,32 @@ function renderProjectVisualHeader(item: ProjectChronicleItem, accentText: strin
 
 export const AboutEcosystemPage: React.FC<AboutEcosystemPageProps> = ({
   lang,
-  motionConfig,
   reducedMotion,
   onBackToHome,
   onOpenPrivacy,
   onOpenTerms,
 }) => {
   const isAr = lang === 'ar';
+  const overrides = useSiteOverrides();
   const [activeFilter, setActiveFilter] = useState<ProjectFilterKey>('all');
   const [activeSectionId, setActiveSectionId] = useState<string>('developer-letter');
   const [selectedVisionIdx, setSelectedVisionIdx] = useState<number>(0);
+
+  const customAboutTitle = pickBilingualOverride(
+    lang,
+    overrides?.legal.aboutTitleEn,
+    overrides?.legal.aboutTitleAr,
+    ''
+  );
+  const customAboutParagraphs = pickBilingualOverride(
+    lang,
+    overrides?.legal.aboutBodyEn,
+    overrides?.legal.aboutBodyAr,
+    ''
+  )
+    .split(/\n+/)
+    .map((line) => line.trim())
+    .filter(Boolean);
 
   const { scrollYProgress } = useScroll();
   const smoothProgress = useSpring(scrollYProgress, {
@@ -214,9 +230,9 @@ export const AboutEcosystemPage: React.FC<AboutEcosystemPageProps> = ({
   const filterButtons: { key: ProjectFilterKey; label: string }[] = [
     { key: 'all', label: isAr ? `الكل (${CHAPTER_2.projects.length})` : `All (${CHAPTER_2.projects.length})` },
     { key: 'daily', label: isAr ? 'التجارب اليومية' : 'Daily & Spiritual' },
-    { key: 'games_edu', label: isAr ? 'الألعاب والتعلم' : 'Games & Learning' },
+    { key: 'games_edu', label: isAr ? 'الثقافة والتعلم' : 'Culture & Learning' },
     { key: 'utilities', label: isAr ? 'الأدوات العملية' : 'Practical Utilities' },
-    { key: 'ai_family', label: isAr ? 'العائلة والذكاء' : 'Family & AI' },
+    { key: 'ai_family', label: isAr ? 'تنظيم الأسرة' : 'Family & Planning' },
   ];
 
   const filteredProjects = useMemo(() => {
@@ -245,61 +261,46 @@ export const AboutEcosystemPage: React.FC<AboutEcosystemPageProps> = ({
       <header className="sticky top-0 z-40 border-b border-[var(--fa-border)] bg-[var(--fa-bg)]/95 backdrop-blur-md">
         <motion.div
           aria-hidden="true"
-          className="h-[3px] w-full origin-left bg-gradient-to-r from-[#174D38] via-[#C6A96A] to-[#2563EB]"
+          className="h-[2px] w-full origin-left bg-[var(--fa-primary)]"
           style={{ scaleX: reducedMotion ? 1 : smoothProgress }}
         />
-        <div className="mx-auto max-w-[1200px] px-4 h-14 sm:px-6 lg:px-8 flex items-center justify-between gap-6">
+        <div className="mx-auto max-w-[1200px] px-4 h-14 sm:px-6 lg:px-8 flex items-center justify-between gap-3">
           <button
             type="button"
             onClick={onBackToHome}
-            className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--fa-text)] hover:text-[var(--fa-primary)] dark:hover:text-[var(--fa-accent)] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            className="inline-flex min-h-[44px] items-center gap-2 text-xs sm:text-sm font-semibold text-[var(--fa-text)] hover:text-[var(--fa-primary)] transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
             {isAr ? <ArrowRight className="w-4 h-4 shrink-0" /> : <ArrowLeft className="w-4 h-4 shrink-0" />}
-            <span>{isAr ? 'العودة للرئيسية والكتالوج' : 'Back to Home & Catalog'}</span>
+            <span>{isAr ? 'العودة للرئيسية' : 'Back to Home'}</span>
           </button>
 
-          <span className="hidden sm:inline-block font-display text-sm font-bold tracking-wide text-[var(--fa-text)] whitespace-nowrap shrink-0">
-            FAMILY APPS
+          <span className="hidden md:inline-block font-display text-sm font-bold tracking-wide text-[var(--fa-text)] whitespace-nowrap shrink-0">
+            Family Apps
           </span>
 
           <button
             type="button"
             onClick={() => jumpToSection('official-timeline')}
-            className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-[var(--fa-primary)] dark:text-[var(--fa-accent)] hover:underline transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            className="inline-flex min-h-[40px] items-center gap-1.5 text-xs sm:text-sm font-semibold text-[var(--fa-primary)] hover:underline transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
             <Calendar className="w-4 h-4 shrink-0" />
-            <span>{isAr ? 'الخط الزمني' : 'Official Timeline'}</span>
+            <span>{isAr ? 'الخط الزمني' : 'Timeline'}</span>
           </button>
         </div>
       </header>
 
-      {/* Grand Archival Exhibition Hero */}
-      <section className="relative overflow-hidden border-b border-[var(--fa-border)] py-14 sm:py-20 bg-gradient-to-b from-[#FAF6EE] via-[#F7F3E9] to-[#EFE8D7] dark:from-[#0C1914] dark:via-[#0F1F18] dark:to-[#13261E]">
-        {!reducedMotion && (
-          <div className="absolute inset-0 pointer-events-none opacity-30" aria-hidden="true">
-            <motion.div
-              animate={{ scale: [1, 1.08, 1], x: [0, 14, 0] }}
-              transition={{ duration: 11, repeat: Infinity, ease: 'easeInOut' }}
-              className="absolute -top-24 -end-24 w-96 h-96 rounded-full bg-[#C6A96A]/45 blur-3xl"
-            />
-            <motion.div
-              animate={{ scale: [1, 1.12, 1], y: [0, -16, 0] }}
-              transition={{ duration: 13, repeat: Infinity, ease: 'easeInOut' }}
-              className="absolute -bottom-24 -start-24 w-96 h-96 rounded-full bg-[#1E7453]/35 blur-3xl"
-            />
-          </div>
-        )}
-
+      {/* Clean Institutional Hero */}
+      <section className="relative border-b border-[var(--fa-border)] py-10 sm:py-16 bg-[var(--fa-bg-alt)]/50">
         <div className="relative mx-auto max-w-[1200px] px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
             <motion.div
-              initial={reducedMotion ? false : { opacity: 0, y: 18 }}
+              initial={reducedMotion ? false : { opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.45 }}
-              className="lg:col-span-8 space-y-5"
+              transition={{ duration: 0.25 }}
+              className="lg:col-span-8 space-y-4 sm:space-y-5"
             >
               <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm font-medium text-[var(--fa-muted)]">
-                <span className="font-bold text-[var(--fa-primary)] dark:text-[var(--fa-accent)]">
+                <span className="font-bold text-[var(--fa-primary)]">
                   {CHRONICLE_HERO.brand}
                 </span>
                 <span aria-hidden="true">·</span>
@@ -307,48 +308,50 @@ export const AboutEcosystemPage: React.FC<AboutEcosystemPageProps> = ({
               </div>
 
               <h1
-                className="font-display text-3xl sm:text-5xl lg:text-[3.25rem] font-bold tracking-tight leading-[1.2] text-[var(--fa-text)]"
+                className="font-display text-2xl sm:text-4xl lg:text-[3rem] font-bold tracking-tight leading-[1.2] text-[var(--fa-text)]"
                 style={{ textWrap: 'balance' }}
               >
-                {t(CHRONICLE_HERO.mainTitle)}
+                {customAboutTitle || t(CHRONICLE_HERO.mainTitle)}
               </h1>
 
-              <p className="text-xl sm:text-2xl font-medium text-[#174D38] dark:text-[#6EE7B7] leading-snug max-w-2xl">
-                {t(CHRONICLE_HERO.subtitle)}
-              </p>
+              {customAboutParagraphs.length > 0 ? (
+                <div className="space-y-2.5 max-w-2xl text-base sm:text-lg font-medium text-[var(--fa-primary)] leading-relaxed">
+                  {customAboutParagraphs.map((paragraph, idx) => (
+                    <p key={idx}>{paragraph}</p>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-base sm:text-xl font-medium text-[var(--fa-primary)] leading-snug max-w-2xl">
+                  {t(CHRONICLE_HERO.subtitle)}
+                </p>
+              )}
 
-              <div className="pt-4 border-t border-[var(--fa-border)] flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-6">
-                <p className="font-display text-lg font-bold text-[var(--fa-text)]">
+              <div className="pt-4 border-t border-[var(--fa-border)] flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-5">
+                <p className="font-display text-base sm:text-lg font-bold text-[var(--fa-text)]">
                   {CHRONICLE_HERO.sloganAr}
                 </p>
                 <span className="hidden sm:inline text-[var(--fa-muted)]" aria-hidden="true">
                   /
                 </span>
-                <p className="text-sm sm:text-base italic text-[var(--fa-muted)]">
+                <p className="text-xs sm:text-sm text-[var(--fa-muted)]">
                   {CHRONICLE_HERO.sloganEn}
                 </p>
               </div>
             </motion.div>
 
-            <div className="lg:col-span-4 flex justify-center">
-              <KineticBlock
-                motionConfig={motionConfig}
-                reducedMotion={reducedMotion}
-                replaySeed={0}
-                enableTilt
-                className="p-8 rounded-3xl border border-[var(--fa-border-strong)] bg-[var(--fa-surface)] shadow-xl flex flex-col items-center text-center space-y-4 w-full max-w-xs"
-              >
-                <GeometricLogo size={86} animateLogo />
-                <div>
-                  <h2 className="font-display text-xl font-bold text-[var(--fa-text)]">Mohammed Elsir</h2>
-                  <p className="text-xs font-semibold text-[#174D38] dark:text-[#6EE7B7] mt-1">
+            <div className="lg:col-span-4 flex justify-start lg:justify-center">
+              <div className="p-5 sm:p-7 rounded-xl border border-[var(--fa-border-strong)] bg-[var(--fa-surface)] flex flex-row lg:flex-col items-center lg:text-center gap-4 w-full lg:max-w-xs">
+                <GeometricLogo size={56} animateLogo={false} />
+                <div className="space-y-0.5 min-w-0">
+                  <h2 className="font-display text-lg sm:text-xl font-bold text-[var(--fa-text)]">Mohammed Elsir</h2>
+                  <p className="text-xs font-semibold text-[var(--fa-primary)]">
                     {t(DEVELOPER_LETTER.role)}
                   </p>
+                  <p className="text-[11px] font-mono tabular-nums text-[var(--fa-muted)] pt-1">
+                    {t(CHRONICLE_HERO.period)}
+                  </p>
                 </div>
-                <div className="pt-3 border-t border-[var(--fa-border)] w-full text-xs font-mono tabular-nums text-[var(--fa-muted)]">
-                  {t(CHRONICLE_HERO.period)}
-                </div>
-              </KineticBlock>
+              </div>
             </div>
           </div>
         </div>
@@ -359,7 +362,7 @@ export const AboutEcosystemPage: React.FC<AboutEcosystemPageProps> = ({
         aria-label={isAr ? 'فهرس فصول السجل التاريخي' : 'Chronicle chapters index'}
         className="border-b border-[var(--fa-border)] bg-[var(--fa-surface)]"
       >
-        <div className="mx-auto max-w-[1200px] px-4 py-3 sm:px-6 lg:px-8 flex items-center gap-2 overflow-x-auto no-scrollbar">
+        <div className="mx-auto max-w-[1200px] px-4 py-2.5 sm:px-6 lg:px-8 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
           {chapterLinks.map((item) => {
             const isActive = activeSectionId === item.id;
             return (
@@ -367,9 +370,9 @@ export const AboutEcosystemPage: React.FC<AboutEcosystemPageProps> = ({
                 key={item.id}
                 type="button"
                 onClick={() => jumpToSection(item.id)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   isActive
-                    ? 'bg-[#174D38] text-[#F7F3E9] dark:bg-[#C6A96A] dark:text-[#0B1612]'
+                    ? 'bg-[var(--fa-primary)] text-[var(--fa-on-primary)]'
                     : 'text-[var(--fa-muted)] hover:text-[var(--fa-text)] hover:bg-[var(--fa-bg)]'
                 }`}
               >
@@ -383,44 +386,40 @@ export const AboutEcosystemPage: React.FC<AboutEcosystemPageProps> = ({
       {/* 1. Refined Developer Letter Near Top */}
       <section
         id="developer-letter"
-        className="scroll-mt-20 border-b border-[var(--fa-border)] py-14 sm:py-18 bg-[#FBF6EA] dark:bg-[#101F18]"
+        className="scroll-mt-16 border-b border-[var(--fa-border)] py-10 sm:py-16 bg-[var(--fa-bg)]"
       >
-        <div className="mx-auto max-w-[960px] px-4 sm:px-6 lg:px-8 space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="mx-auto max-w-[960px] px-4 sm:px-6 lg:px-8 space-y-5 sm:space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="space-y-1">
-              <p className="text-xs font-semibold text-[#9A6B16] dark:text-[#E5C88B]">
+              <p className="text-xs font-semibold text-[var(--fa-accent)]">
                 {t(DEVELOPER_LETTER.kicker)}
               </p>
               <h2 className="font-display text-2xl sm:text-3xl font-bold text-[var(--fa-text)]">
                 {t(DEVELOPER_LETTER.title)}
               </h2>
             </div>
-            <Feather className="w-6 h-6 text-[#C6A96A]" aria-hidden="true" />
+            <Feather className="w-5 h-5 text-[var(--fa-accent)]" aria-hidden="true" />
           </div>
 
           <motion.article
-            initial={reducedMotion ? false : { opacity: 0, y: 16 }}
+            initial={reducedMotion ? false : { opacity: 0, y: 12 }}
             whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.2 }}
-            transition={{ duration: 0.4 }}
-            className="rounded-2xl border border-[var(--fa-border-strong)] bg-[var(--fa-surface)] p-6 sm:p-10 space-y-5 text-base sm:text-lg leading-relaxed text-[var(--fa-text)] shadow-sm"
+            viewport={{ once: true, amount: 0.15 }}
+            transition={{ duration: 0.28 }}
+            className="rounded-xl border border-[var(--fa-border-strong)] bg-[var(--fa-surface)] p-5 sm:p-8 space-y-4 sm:space-y-5 text-sm sm:text-lg leading-relaxed text-[var(--fa-text)]"
           >
             {DEVELOPER_LETTER.paragraphs.map((para, idx) => (
               <p
                 key={idx}
-                className={
-                  idx === 0
-                    ? 'text-[var(--fa-text)] font-medium first-letter:text-3xl first-letter:font-bold first-letter:text-[#174D38] dark:first-letter:text-[#C6A96A]'
-                    : 'text-[var(--fa-muted)]'
-                }
+                className={idx === 0 ? 'text-[var(--fa-text)] font-medium' : 'text-[var(--fa-muted)]'}
               >
                 {t(para)}
               </p>
             ))}
 
-            <div className="pt-5 border-t border-[var(--fa-border)] flex flex-wrap items-center justify-between gap-4">
+            <div className="pt-4 border-t border-[var(--fa-border)] flex flex-wrap items-center justify-between gap-3">
               <div>
-                <p className="font-display text-xl font-bold text-[#174D38] dark:text-[#C6A96A]">
+                <p className="font-display text-lg sm:text-xl font-bold text-[var(--fa-primary)]">
                   {DEVELOPER_LETTER.author}
                 </p>
                 <p className="text-xs text-[var(--fa-muted)]">{t(DEVELOPER_LETTER.role)}</p>
@@ -433,22 +432,16 @@ export const AboutEcosystemPage: React.FC<AboutEcosystemPageProps> = ({
         </div>
       </section>
 
-      {/* 2. Verbatim Introductory Statement (كلمة تعريفية) */}
+      {/* 2. Verbatim Introductory Statement */}
       <section
         id="intro-statement"
-        className="scroll-mt-20 border-b border-[var(--fa-border)] py-16 sm:py-20 bg-[var(--fa-surface)]"
+        className="scroll-mt-16 border-b border-[var(--fa-border)] py-10 sm:py-16 bg-[var(--fa-surface)]"
       >
-        <div className="mx-auto max-w-[1200px] px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 items-stretch">
-          <motion.div
-            initial={reducedMotion ? false : { opacity: 0, scale: 0.98 }}
-            whileInView={{ opacity: 1, scale: 1 }}
-            viewport={{ once: true, amount: 0.2 }}
-            transition={{ duration: 0.42 }}
-            className="lg:col-span-5 rounded-3xl bg-[#144532] text-[#FBF7EE] p-8 sm:p-10 flex flex-col justify-between space-y-8 shadow-md"
-          >
+        <div className="mx-auto max-w-[1200px] px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-10 items-stretch">
+          <div className="lg:col-span-5 rounded-xl bg-[var(--fa-primary)] text-[var(--fa-on-primary)] p-6 sm:p-9 flex flex-col justify-between space-y-6">
             <div className="space-y-3">
-              <BookOpen className="w-7 h-7 text-[#E5C88B]" aria-hidden="true" />
-              <h2 className="font-display text-3xl sm:text-4xl font-bold leading-tight">
+              <BookOpen className="w-6 h-6 text-[#E5C88B]" aria-hidden="true" />
+              <h2 className="font-display text-2xl sm:text-3xl font-bold leading-tight">
                 {t(INTRO_STATEMENT.title)}
               </h2>
             </div>
@@ -459,7 +452,7 @@ export const AboutEcosystemPage: React.FC<AboutEcosystemPageProps> = ({
               </p>
               <p className="text-sm italic text-[#C6A96A]">{CHRONICLE_HERO.sloganEn}</p>
             </div>
-          </motion.div>
+          </div>
 
           <div className="lg:col-span-7 flex flex-col justify-center space-y-5 max-w-2xl">
             {INTRO_STATEMENT.paragraphs.map((para, idx) => (
@@ -511,23 +504,19 @@ export const AboutEcosystemPage: React.FC<AboutEcosystemPageProps> = ({
 
             <div className="lg:col-span-7 space-y-4">
               <p className="text-base font-bold text-[var(--fa-text)]">{t(CHAPTER_1.principlesLead)}</p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
                 {CHAPTER_1.principles.map((principle, idx) => (
-                  <KineticBlock
+                  <div
                     key={idx}
-                    motionConfig={motionConfig}
-                    reducedMotion={reducedMotion}
-                    index={idx}
-                    enableTilt
-                    className="rounded-2xl border border-[#174D38]/15 dark:border-[#6EE7B7]/20 bg-[var(--fa-surface)] p-5 space-y-2 shadow-xs"
+                    className="rounded-xl border border-[var(--fa-border)] bg-[var(--fa-surface)] p-4 sm:p-5 space-y-2"
                   >
-                    <span className="block font-mono text-xs font-bold tabular-nums text-[#174D38] dark:text-[#C6A96A]">
+                    <span className="block font-mono text-xs font-bold tabular-nums text-[var(--fa-primary)]">
                       0{idx + 1}
                     </span>
                     <p className="text-sm sm:text-base font-medium leading-relaxed text-[var(--fa-text)]">
                       {t(principle)}
                     </p>
-                  </KineticBlock>
+                  </div>
                 ))}
               </div>
             </div>
@@ -558,11 +547,11 @@ export const AboutEcosystemPage: React.FC<AboutEcosystemPageProps> = ({
               </div>
             </div>
 
-            {/* Interactive Category Filter Bar */}
+            {/* Interactive Category Filter Bar (scrollable on mobile) */}
             <div
               role="group"
               aria-label={isAr ? 'تصفية المشاريع' : 'Filter projects'}
-              className="flex flex-wrap items-center gap-1.5 p-1.5 rounded-xl bg-[var(--fa-surface)] border border-[var(--fa-border)] shrink-0"
+              className="flex flex-nowrap overflow-x-auto no-scrollbar sm:flex-wrap items-center gap-1.5 p-1.5 rounded-xl bg-[var(--fa-surface)] border border-[var(--fa-border)] shrink-0"
             >
               {filterButtons.map((btn) => {
                 const selected = activeFilter === btn.key;
@@ -571,9 +560,9 @@ export const AboutEcosystemPage: React.FC<AboutEcosystemPageProps> = ({
                     key={btn.key}
                     type="button"
                     onClick={() => setActiveFilter(btn.key)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    className={`min-h-[40px] sm:min-h-[34px] px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                       selected
-                        ? 'bg-[#174D38] text-[#F7F3E9] dark:bg-[#C6A96A] dark:text-[#0B1612]'
+                        ? 'bg-[var(--fa-primary)] text-[var(--fa-on-primary)]'
                         : 'text-[var(--fa-muted)] hover:text-[var(--fa-text)]'
                     }`}
                   >
@@ -599,7 +588,7 @@ export const AboutEcosystemPage: React.FC<AboutEcosystemPageProps> = ({
                     animate={{ opacity: 1, y: 0 }}
                     exit={reducedMotion ? undefined : { opacity: 0, scale: 0.97 }}
                     transition={{ duration: 0.34, delay: Math.min(idx * 0.04, 0.2) }}
-                    className={`rounded-3xl border ${theme.border} ${theme.surface} p-6 sm:p-8 flex flex-col justify-between space-y-6 shadow-xs ${
+                    className={`rounded-xl border ${theme.border} ${theme.surface} p-4 sm:p-7 flex flex-col justify-between space-y-5 ${
                       isWideLead && activeFilter === 'all' ? 'lg:col-span-2' : ''
                     }`}
                   >
@@ -708,34 +697,23 @@ export const AboutEcosystemPage: React.FC<AboutEcosystemPageProps> = ({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {CHAPTER_3.concepts.map((concept, idx) => {
-              const cardTints = [
-                'bg-[#FDFBF7] dark:bg-[#14201A] border-[#174D38]/20 dark:border-[#34D399]/25',
-                'bg-[#FEF6E8] dark:bg-[#231B11] border-[#B45309]/20 dark:border-[#FBBF24]/25',
-                'bg-[#EFF5FC] dark:bg-[#111B2D] border-[#1D4ED8]/20 dark:border-[#60A5FA]/25',
-              ];
-              return (
-                <KineticBlock
-                  key={concept.id}
-                  motionConfig={motionConfig}
-                  reducedMotion={reducedMotion}
-                  index={idx}
-                  enableTilt
-                  className={`rounded-2xl border p-6 sm:p-7 space-y-4 ${cardTints[idx % cardTints.length]}`}
-                >
-                  <span className="block font-mono text-xs font-bold tabular-nums text-[var(--fa-muted)]">
-                    0{idx + 1}
-                  </span>
-                  <h3 className="font-display text-xl font-bold text-[var(--fa-text)]">
-                    {t(concept.title)}
-                  </h3>
-                  <p className="text-sm sm:text-base leading-relaxed text-[var(--fa-muted)]">
-                    {t(concept.description)}
-                  </p>
-                </KineticBlock>
-              );
-            })}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
+            {CHAPTER_3.concepts.map((concept, idx) => (
+              <div
+                key={concept.id}
+                className="rounded-xl border border-[var(--fa-border)] bg-[var(--fa-surface)] p-5 sm:p-6 space-y-3"
+              >
+                <span className="block font-mono text-xs font-bold tabular-nums text-[var(--fa-muted)]">
+                  0{idx + 1}
+                </span>
+                <h3 className="font-display text-lg sm:text-xl font-bold text-[var(--fa-text)]">
+                  {t(concept.title)}
+                </h3>
+                <p className="text-sm sm:text-base leading-relaxed text-[var(--fa-muted)]">
+                  {t(concept.description)}
+                </p>
+              </div>
+            ))}
           </div>
 
           <div className="max-w-3xl space-y-3 pt-4 border-t border-[var(--fa-border)]">
@@ -822,28 +800,24 @@ export const AboutEcosystemPage: React.FC<AboutEcosystemPageProps> = ({
 
           <div className="space-y-4">
             <p className="text-base font-bold text-[var(--fa-text)]">{t(CHAPTER_5.tracksLead)}</p>
-            <div className="grid grid-cols-1 md:grid-cols-6 gap-5">
+            <div className="grid grid-cols-1 md:grid-cols-6 gap-4 sm:gap-5">
               {CHAPTER_5.tracks.map((track, idx) => (
-                <KineticBlock
+                <div
                   key={idx}
-                  motionConfig={motionConfig}
-                  reducedMotion={reducedMotion}
-                  index={idx}
-                  enableTilt
-                  className={`rounded-2xl border p-6 space-y-2.5 ${TRACK_ACCENTS[idx % TRACK_ACCENTS.length]} ${
+                  className={`rounded-xl border p-5 sm:p-6 space-y-2.5 ${TRACK_ACCENTS[idx % TRACK_ACCENTS.length]} ${
                     idx < 2 ? 'md:col-span-3' : 'md:col-span-2'
                   }`}
                 >
                   <p className="text-xs font-bold tracking-wide">
                     {t(track.order)}
                   </p>
-                  <h3 className="font-display text-xl font-bold text-[var(--fa-text)]">
+                  <h3 className="font-display text-lg sm:text-xl font-bold text-[var(--fa-text)]">
                     {t(track.title)}
                   </h3>
-                  <p className="text-sm sm:text-base leading-relaxed text-[var(--fa-text)] opacity-90">
+                  <p className="text-sm sm:text-base leading-relaxed text-[var(--fa-muted)]">
                     {t(track.description)}
                   </p>
-                </KineticBlock>
+                </div>
               ))}
             </div>
           </div>
@@ -925,29 +899,20 @@ export const AboutEcosystemPage: React.FC<AboutEcosystemPageProps> = ({
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {CHAPTER_7.stats.map((stat, idx) => {
-              const statColors = [
-                'bg-[#174D38] text-[#F7F3E9]',
-                'bg-[#9A6B16] text-[#FFFDF8]',
-                'bg-[#1E40AF] text-[#F8FAFC]',
-              ];
-              return (
-                <motion.div
-                  key={idx}
-                  initial={reducedMotion ? false : { opacity: 0, scale: 0.94 }}
-                  whileInView={{ opacity: 1, scale: 1 }}
-                  viewport={{ once: true, amount: 0.3 }}
-                  transition={{ duration: 0.38, delay: idx * 0.08 }}
-                  className={`rounded-3xl p-8 space-y-3 shadow-sm ${statColors[idx % statColors.length]}`}
-                >
-                  <p className="font-display text-5xl sm:text-6xl font-bold tabular-nums leading-none">
-                    {stat.count}
-                  </p>
-                  <p className="text-lg font-semibold leading-snug">{t(stat.label)}</p>
-                </motion.div>
-              );
-            })}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
+            {CHAPTER_7.stats.map((stat, idx) => (
+              <div
+                key={idx}
+                className="rounded-xl border border-[var(--fa-border-strong)] bg-[var(--fa-surface)] p-5 sm:p-7 space-y-2"
+              >
+                <p className="font-display text-3xl sm:text-5xl font-bold tabular-nums leading-none text-[var(--fa-primary)]">
+                  {stat.count}
+                </p>
+                <p className="text-sm sm:text-base font-semibold leading-snug text-[var(--fa-text)]">
+                  {t(stat.label)}
+                </p>
+              </div>
+            ))}
           </div>
 
           <div className="max-w-3xl space-y-3 pt-4 border-t border-[var(--fa-border)]">
@@ -967,12 +932,12 @@ export const AboutEcosystemPage: React.FC<AboutEcosystemPageProps> = ({
       >
         <div className="mx-auto max-w-[1100px] px-4 sm:px-6 lg:px-8 space-y-16">
           {/* Chapter 8 Narrative */}
-          <div className="rounded-3xl border border-[var(--fa-border-strong)] bg-[#FAF6EE] dark:bg-[#13221B] p-8 sm:p-10 space-y-5">
-            <div className="space-y-2">
-              <p className="text-xs font-semibold text-[#9A6B16] dark:text-[#E5C88B]">
+          <div className="rounded-xl border border-[var(--fa-border-strong)] bg-[var(--fa-bg)] p-5 sm:p-8 space-y-4">
+            <div className="space-y-1.5">
+              <p className="text-xs font-semibold text-[var(--fa-accent)]">
                 {t(CHAPTER_8.chapterLabel)} · {t(CHAPTER_8.subtitle)}
               </p>
-              <h2 className="font-display text-3xl sm:text-4xl font-bold text-[var(--fa-text)]">
+              <h2 className="font-display text-2xl sm:text-3xl font-bold text-[var(--fa-text)]">
                 {t(CHAPTER_8.title)}
               </h2>
             </div>
@@ -1080,18 +1045,12 @@ export const AboutEcosystemPage: React.FC<AboutEcosystemPageProps> = ({
           </div>
 
           {/* Conclusion Finale */}
-          <motion.article
-            initial={reducedMotion ? false : { opacity: 0, y: 18 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.2 }}
-            transition={{ duration: 0.42 }}
-            className="rounded-3xl border border-[var(--fa-border-strong)] bg-[var(--fa-surface)] p-8 sm:p-12 space-y-6 shadow-sm"
-          >
+          <div className="rounded-xl border border-[var(--fa-border-strong)] bg-[var(--fa-surface)] p-5 sm:p-10 space-y-5">
             <div className="flex items-center justify-between gap-4">
-              <h2 className="font-display text-3xl font-bold text-[var(--fa-text)]">
+              <h2 className="font-display text-2xl sm:text-3xl font-bold text-[var(--fa-text)]">
                 {t(CHRONICLE_CONCLUSION.title)}
               </h2>
-              <Layers className="w-6 h-6 text-[#C6A96A]" aria-hidden="true" />
+              <Layers className="w-5 h-5 text-[var(--fa-accent)] shrink-0" aria-hidden="true" />
             </div>
 
             <div className="space-y-4 text-base sm:text-lg leading-relaxed text-[var(--fa-muted)] max-w-3xl">
@@ -1117,7 +1076,7 @@ export const AboutEcosystemPage: React.FC<AboutEcosystemPageProps> = ({
               <span>{CHRONICLE_CONCLUSION.developerCredit}</span>
               <span className="tabular-nums">{CHRONICLE_CONCLUSION.copyright}</span>
             </div>
-          </motion.article>
+          </div>
 
           {/* Quiet Governance Bottom Navigation */}
           <div className="flex flex-wrap items-center justify-between gap-6 border-t border-[var(--fa-border)] pt-8">

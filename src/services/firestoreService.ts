@@ -192,13 +192,13 @@ export async function publishSiteConfig(
       surface: sanitizeSurfaceConfig(payload.surface),
       motion: sanitizeMotionConfig(payload.motion),
       announcementEnabled: Boolean(payload.announcementEnabled),
-      announcementEn: sanitizePlainText(payload.announcementEn).slice(0, BLUEPRINT_CONSTRAINTS.announcementMax),
-      announcementAr: sanitizePlainText(payload.announcementAr).slice(0, BLUEPRINT_CONSTRAINTS.announcementMax),
+      announcementEn: sanitizePlainText(String(payload.announcementEn || '')).slice(0, BLUEPRINT_CONSTRAINTS.announcementMax),
+      announcementAr: sanitizePlainText(String(payload.announcementAr || '')).slice(0, BLUEPRINT_CONSTRAINTS.announcementMax),
       sponsorshipEnabled: Boolean(payload.sponsorshipEnabled),
-      sponsorshipLabelEn: sanitizePlainText(payload.sponsorshipLabelEn).slice(0, 120),
-      sponsorshipLabelAr: sanitizePlainText(payload.sponsorshipLabelAr).slice(0, 120),
-      sponsorshipPartnerName: sanitizePlainText(payload.sponsorshipPartnerName).slice(0, BLUEPRINT_CONSTRAINTS.partnerNameMax),
-      sponsorshipPartnerUrl: payload.sponsorshipPartnerUrl.trim().slice(0, 300),
+      sponsorshipLabelEn: sanitizePlainText(String(payload.sponsorshipLabelEn || '')).slice(0, 120),
+      sponsorshipLabelAr: sanitizePlainText(String(payload.sponsorshipLabelAr || '')).slice(0, 120),
+      sponsorshipPartnerName: sanitizePlainText(String(payload.sponsorshipPartnerName || '')).slice(0, BLUEPRINT_CONSTRAINTS.partnerNameMax),
+      sponsorshipPartnerUrl: String(payload.sponsorshipPartnerUrl || '').trim().slice(0, 300),
       updatedBy: ownerUid,
       updatedAt: serverTimestamp(),
     };
@@ -211,10 +211,10 @@ export async function publishSiteConfig(
         size: nb.size,
         iconStyle: nb.iconStyle,
         showHash: nb.showHash,
-        customTextEn: sanitizePlainText(nb.customTextEn).slice(0, 80),
-        customTextAr: sanitizePlainText(nb.customTextAr).slice(0, 80),
-        subLabelEn: sanitizePlainText(nb.subLabelEn).slice(0, 80),
-        subLabelAr: sanitizePlainText(nb.subLabelAr).slice(0, 80),
+        customTextEn: sanitizePlainText(String(nb.customTextEn || '')).slice(0, 80),
+        customTextAr: sanitizePlainText(String(nb.customTextAr || '')).slice(0, 80),
+        subLabelEn: sanitizePlainText(String(nb.subLabelEn || '')).slice(0, 80),
+        subLabelAr: sanitizePlainText(String(nb.subLabelAr || '')).slice(0, 80),
         countdownEnabled: nb.countdownEnabled,
         countdownSeconds: nb.countdownSeconds,
         timerStyle: nb.timerStyle,
@@ -223,25 +223,25 @@ export async function publishSiteConfig(
         showAssuranceCards: nb.showAssuranceCards,
         showSnakeGame: nb.showSnakeGame,
         autoStartDownload: nb.autoStartDownload,
-        screenTitleEn: sanitizePlainText(nb.screenTitleEn).slice(0, 140),
-        screenTitleAr: sanitizePlainText(nb.screenTitleAr).slice(0, 140),
-        screenSubtitleEn: sanitizePlainText(nb.screenSubtitleEn).slice(0, 300),
-        screenSubtitleAr: sanitizePlainText(nb.screenSubtitleAr).slice(0, 300),
-        readyMessageEn: sanitizePlainText(nb.readyMessageEn).slice(0, 240),
-        readyMessageAr: sanitizePlainText(nb.readyMessageAr).slice(0, 240),
+        screenTitleEn: sanitizePlainText(String(nb.screenTitleEn || '')).slice(0, 140),
+        screenTitleAr: sanitizePlainText(String(nb.screenTitleAr || '')).slice(0, 140),
+        screenSubtitleEn: sanitizePlainText(String(nb.screenSubtitleEn || '')).slice(0, 300),
+        screenSubtitleAr: sanitizePlainText(String(nb.screenSubtitleAr || '')).slice(0, 300),
+        readyMessageEn: sanitizePlainText(String(nb.readyMessageEn || '')).slice(0, 240),
+        readyMessageAr: sanitizePlainText(String(nb.readyMessageAr || '')).slice(0, 240),
       };
     }
-    if (payload.heroImageUrl !== undefined) {
-      docPayload.heroImageUrl = payload.heroImageUrl.trim().slice(0, 500);
+    if (payload.heroImageUrl !== undefined && payload.heroImageUrl !== null) {
+      docPayload.heroImageUrl = String(payload.heroImageUrl).trim().slice(0, 500);
     }
-    if (payload.heroVideoUrl !== undefined) {
-      docPayload.heroVideoUrl = payload.heroVideoUrl.trim().slice(0, 500);
+    if (payload.heroVideoUrl !== undefined && payload.heroVideoUrl !== null) {
+      docPayload.heroVideoUrl = String(payload.heroVideoUrl).trim().slice(0, 500);
     }
-    if (payload.heroSloganEn !== undefined) {
-      docPayload.heroSloganEn = sanitizePlainText(payload.heroSloganEn).slice(0, 160);
+    if (payload.heroSloganEn !== undefined && payload.heroSloganEn !== null) {
+      docPayload.heroSloganEn = sanitizePlainText(String(payload.heroSloganEn)).slice(0, 160);
     }
-    if (payload.heroSloganAr !== undefined) {
-      docPayload.heroSloganAr = sanitizePlainText(payload.heroSloganAr).slice(0, 160);
+    if (payload.heroSloganAr !== undefined && payload.heroSloganAr !== null) {
+      docPayload.heroSloganAr = sanitizePlainText(String(payload.heroSloganAr)).slice(0, 160);
     }
     await setDoc(doc(db, 'site_config', 'published'), docPayload);
   } catch (error) {
@@ -491,6 +491,34 @@ export async function deleteInquiryRecord(id: string): Promise<void> {
 // ---------------------------------------------------------------------------
 // 4. Real Daily Analytics Telemetry (Bounded Writes, Owner-Only Reads)
 // ---------------------------------------------------------------------------
+export function formatCloudError(error: unknown, isAr: boolean): string {
+  const err = error as { code?: string; message?: string } | null;
+  const rawCode = String(err?.code || '').trim();
+  const rawMessage = String(err?.message || '').trim();
+  if (rawCode === 'permission-denied' || rawMessage.includes('permission-denied')) {
+    return isAr
+      ? 'تم رفض الصلاحية (permission-denied) — تحقق من تسجيل الدخول بحساب المالك وقواعد قاعدة البيانات.'
+      : 'Permission denied — verify you are signed in with the owner account and rules are deployed.';
+  }
+  if (rawCode === 'unavailable' || rawMessage.toLowerCase().includes('offline')) {
+    return isAr
+      ? 'لا يوجد اتصال بقاعدة البيانات حالياً — تحقق من الشبكة ثم أعد المحاولة.'
+      : 'Database unavailable — check your network connection and retry.';
+  }
+  if (rawCode === 'failed-precondition' || rawMessage.toLowerCase().includes('index')) {
+    return isAr
+      ? 'يتطلب هذا الاستعلام فهرساً غير متوفر في قاعدة البيانات (failed-precondition).'
+      : 'This query requires a missing Firestore index (failed-precondition).';
+  }
+  if (rawCode) {
+    return isAr ? `خطأ في قاعدة البيانات (${rawCode}).` : `Database error (${rawCode}).`;
+  }
+  if (rawMessage) {
+    return rawMessage.slice(0, 180);
+  }
+  return isAr ? 'تعذر إتمام العملية الآن.' : 'Operation failed.';
+}
+
 export async function trackDailyEngagement(
   kind: 'pageView' | 'appView' | 'gamePlay' | 'inquiry',
   meta?: { lang?: Language; isDark?: boolean }
@@ -527,7 +555,9 @@ export async function trackDailyEngagement(
     await updateDoc(ref, updatePayload);
   } catch (err) {
     const code = (err as { code?: string } | null)?.code;
-    if (code === 'not-found') {
+    // Note: Because allow get on analytics_daily is strictly owner-only, non-owner visitors
+    // receive 'permission-denied' when calling updateDoc on a document that does not yet exist.
+    if (code === 'not-found' || code === 'permission-denied') {
       try {
         await setDoc(ref, {
           dateKey,
@@ -540,9 +570,11 @@ export async function trackDailyEngagement(
           nightViews: kind === 'pageView' && meta?.isDark ? 1 : 0,
           updatedAt: serverTimestamp(),
         });
-      } catch {
-        // Silent failure for passive telemetry so visitor UX is never disrupted
+      } catch (createErr) {
+        console.warn('[analytics_daily] create fallback failed:', createErr);
       }
+    } else {
+      console.warn('[analytics_daily] update failed:', err);
     }
   }
 }

@@ -38,9 +38,9 @@ export const TopNav: React.FC<TopNavProps> = ({
 
   const navItems = [
     { href: '#top', label: t.nav.home },
-    { href: '#explore', label: t.nav.explore },
     { href: '#applications', label: t.nav.applications },
-    { href: '#/about', label: lang === 'ar' ? 'عن المنظومة' : 'About' },
+    { href: '#/about', label: lang === 'ar' ? 'عن المنصة' : 'About' },
+    { href: '#/privacy', label: lang === 'ar' ? 'الخصوصية' : 'Privacy' },
     { href: '#contact', label: t.nav.contact },
   ];
 
@@ -74,17 +74,17 @@ export const TopNav: React.FC<TopNavProps> = ({
       className="sticky top-0 z-40 border-b border-[var(--fa-border)] bg-[var(--fa-surface-glass)] text-[var(--fa-text)] transition-colors duration-300"
       style={{ backdropFilter: 'blur(var(--fa-blur, 8px))' }}
     >
-      <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between gap-4 sm:gap-8 px-4 sm:px-6 lg:px-8">
-        {/* Zone 1: Single-line Brand Wordmark + Geometric F Mark with 7x Easter egg */}
+      <div className="mx-auto flex h-14 md:h-16 max-w-[1200px] items-center justify-between gap-2 sm:gap-6 px-3.5 sm:px-6 lg:px-8">
+        {/* Zone 1: Single-line Brand Wordmark + Geometric F Mark */}
         <a
           href="#top"
           onClick={handleBrandClick}
-          className="flex items-center gap-2.5 whitespace-nowrap shrink-0 font-display text-lg font-semibold tracking-tight text-[var(--fa-text)] cursor-pointer select-none"
+          className="flex min-h-[44px] items-center gap-2 sm:gap-2.5 whitespace-nowrap shrink-0 font-display text-base sm:text-lg font-semibold tracking-tight text-[var(--fa-text)] cursor-pointer select-none"
           aria-label={t.brandName}
-          title={lang === 'ar' ? 'منظومة Family Apps (اضغط 7 مرات لفتح لوحة المطور)' : 'Family Apps Ecosystem (Click 7x for Owner Portal)'}
+          title={t.brandName}
         >
           <GeometricLogo
-            size={28}
+            size={26}
             darkSurface={sanctuaryMode}
             animateLogo={animateLogo}
             label={t.logoPlaceholderNote}
@@ -110,16 +110,16 @@ export const TopNav: React.FC<TopNavProps> = ({
         </nav>
 
         {/* Zone 3: Theme Toggle + Language Switcher + Mobile Menu */}
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <motion.button
             type="button"
             data-testid="theme-toggle-nav"
             onClick={onToggleSanctuary}
-            whileTap={{ scale: 0.92 }}
+            whileTap={{ scale: 0.94 }}
             aria-pressed={sanctuaryMode}
             aria-label={sanctuaryMode ? t.nav.themeToDay : t.nav.themeToNight}
             title={sanctuaryMode ? t.nav.themeToDay : t.nav.themeToNight}
-            className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg border border-[var(--fa-border-strong)] bg-[var(--fa-bg-alt)] text-[var(--fa-primary)] hover:bg-[var(--fa-primary)] hover:text-[var(--fa-on-primary)] transition-colors duration-150 cursor-pointer shrink-0"
+            className="inline-flex min-h-[44px] min-w-[44px] md:min-h-[40px] md:min-w-[40px] items-center justify-center rounded-lg border border-[var(--fa-border-strong)] bg-[var(--fa-bg-alt)] text-[var(--fa-primary)] hover:bg-[var(--fa-primary)] hover:text-[var(--fa-on-primary)] transition-colors duration-150 cursor-pointer shrink-0"
           >
             {sanctuaryMode ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
           </motion.button>
@@ -131,7 +131,7 @@ export const TopNav: React.FC<TopNavProps> = ({
               onToggleLanguage();
             }}
             aria-label={t.nav.langSwitchAria}
-            className="min-h-[40px] px-4 py-2 text-xs font-semibold rounded-lg border border-[var(--fa-primary)] bg-[var(--fa-primary)] text-[var(--fa-on-primary)] hover:bg-[var(--fa-primary-deep)] transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer"
+            className="min-h-[44px] md:min-h-[40px] px-3 sm:px-4 text-xs font-semibold rounded-lg border border-[var(--fa-primary)] bg-[var(--fa-primary)] text-[var(--fa-on-primary)] hover:bg-[var(--fa-primary-deep)] transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer"
           >
             {t.nav.langSwitch}
           </button>
@@ -155,9 +155,9 @@ export const TopNav: React.FC<TopNavProps> = ({
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.22 }}
+            transition={{ duration: 0.2 }}
             aria-label={lang === 'ar' ? 'قائمة الجوال' : 'Mobile navigation'}
-            className="md:hidden overflow-hidden border-t border-[var(--fa-border)] bg-[var(--fa-surface)] px-4 py-3 text-[var(--fa-text)]"
+            className="md:hidden overflow-hidden border-t border-[var(--fa-border)] bg-[var(--fa-surface)] px-3.5 py-2.5 text-[var(--fa-text)]"
           >
             <ul className="flex flex-col gap-1">
               {navItems.map((item) => (
@@ -165,7 +165,7 @@ export const TopNav: React.FC<TopNavProps> = ({
                   <a
                     href={item.href}
                     onClick={(e) => handleNavClick(e, item.href)}
-                    className="flex items-center min-h-[44px] px-3 rounded-lg text-sm font-medium text-[var(--fa-text)] hover:bg-[var(--fa-bg-alt)] transition-colors"
+                    className="flex items-center min-h-[46px] px-3.5 rounded-lg text-sm font-medium text-[var(--fa-text)] hover:bg-[var(--fa-bg-alt)] transition-colors"
                   >
                     {item.label}
                   </a>

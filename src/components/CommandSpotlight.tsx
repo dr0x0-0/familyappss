@@ -4,16 +4,13 @@ import {
   ArrowLeft,
   ArrowRight,
   Compass,
-  Download,
   FileText,
-  Gamepad2,
   Globe,
   Info,
   Layers,
   Moon,
   Search,
   ShieldCheck,
-  Sparkles,
   Sun,
   X,
 } from 'lucide-react';
@@ -30,7 +27,7 @@ interface CommandSpotlightProps {
   onInspectApp: (app: ApplicationItem) => void;
   onLaunchTheater: (app: ApplicationItem) => void;
   onNavigateToDownload: (app: ApplicationItem) => void;
-  onNavigateRoute: (route: 'universe' | 'about' | 'privacy' | 'terms' | 'compare' | 'games') => void;
+  onNavigateRoute: (route: 'about' | 'privacy' | 'terms' | 'compare') => void;
 }
 
 interface SpotlightItem {
@@ -52,8 +49,6 @@ export const CommandSpotlight: React.FC<CommandSpotlightProps> = ({
   onToggleLanguage,
   onToggleSanctuary,
   onInspectApp,
-  onLaunchTheater,
-  onNavigateToDownload,
   onNavigateRoute,
 }) => {
   const isAr = lang === 'ar';
@@ -72,29 +67,11 @@ export const CommandSpotlight: React.FC<CommandSpotlightProps> = ({
   const items = useMemo<SpotlightItem[]>(() => {
     const list: SpotlightItem[] = [
       {
-        id: 'nav-universe',
-        group: isAr ? 'التجارب التفاعلية' : 'Interactive Worlds',
-        title: isAr ? 'كون Family Apps التفاعلي' : 'Family Apps Universe',
-        subtitle: isAr ? 'استكشاف جميع التطبيقات كعوالم رقمية مترابطة' : 'Explore every application inside the living universe',
-        keywords: 'universe كون عالم استكشاف',
-        icon: Compass,
-        action: () => onNavigateRoute('universe'),
-      },
-      {
-        id: 'nav-games',
-        group: isAr ? 'التجارب التفاعلية' : 'Interactive Worlds',
-        title: isAr ? 'صالة الألعاب المصغرة (2048، سرعة البديهة، XO، الثعبان)' : 'Interactive Arcade (2048, Reflex, XO, Snake)',
-        subtitle: isAr ? '8 ألعاب تفاعلية مدمجة في المتصفح مع حفظ النقاط' : 'Eight playable browser mini-games with local scores',
-        keywords: 'games arcade snake 2048 reflex tictactoe xo ثعبان لعب العاب سرعة',
-        icon: Gamepad2,
-        action: () => onNavigateRoute('games'),
-      },
-      {
         id: 'nav-compare',
-        group: isAr ? 'التجارب التفاعلية' : 'Interactive Worlds',
-        title: isAr ? 'مصفوفة مقارنة التطبيقات' : 'Product Comparison Matrix',
-        subtitle: isAr ? 'مقارنة شاملة بين خصائص ومنصات التطبيقات' : 'Compare capabilities and platforms side-by-side',
-        keywords: 'compare matrix مقارنة تطبيقات',
+        group: isAr ? 'التنقل' : 'Navigation',
+        title: isAr ? 'مقارنة التطبيقات' : 'Compare Applications',
+        subtitle: isAr ? 'مقارنة مواصفات ومنصات التطبيقات' : 'Compare specifications and platforms',
+        keywords: 'compare مقارنة تطبيقات',
         icon: Layers,
         action: () => onNavigateRoute('compare'),
       },
@@ -154,30 +131,12 @@ export const CommandSpotlight: React.FC<CommandSpotlightProps> = ({
     applications.forEach((app) => {
       list.push({
         id: `app-inspect-${app.id}`,
-        group: isAr ? 'تطبيقات المنظومة' : 'Applications',
+        group: isAr ? 'تطبيقات المنصة' : 'Applications',
         title: app.name[lang],
         subtitle: app.tagline[lang],
         keywords: `${app.name.ar} ${app.name.en} ${app.slug} ${app.category}`,
-        icon: Sparkles,
+        icon: Compass,
         action: () => onInspectApp(app),
-      });
-      list.push({
-        id: `app-theater-${app.id}`,
-        group: isAr ? 'مسرح الإطلاق' : 'Launch Theater',
-        title: isAr ? `مسرح العرض: ${app.name.ar}` : `Launch Theater: ${app.name.en}`,
-        subtitle: isAr ? 'عرض سينمائي تفاعلي للمنتج' : 'Cinematic interactive product stage',
-        keywords: `theater عرض مسرح ${app.name.ar} ${app.name.en}`,
-        icon: Layers,
-        action: () => onLaunchTheater(app),
-      });
-      list.push({
-        id: `app-download-${app.id}`,
-        group: isAr ? 'بوابة التنزيل الآمنة (45 ثانية)' : '45s Secure Download Portal',
-        title: isAr ? `تنزيل: ${app.name.ar}` : `Download: ${app.name.en}`,
-        subtitle: isAr ? 'بوابة التحقق الأمني 45 ثانية + لعبة الثعبان' : '45-second security verification gate + Snake',
-        keywords: `download تحميل تنزيل ${app.name.ar} ${app.name.en}`,
-        icon: Download,
-        action: () => onNavigateToDownload(app),
       });
     });
 
@@ -191,8 +150,6 @@ export const CommandSpotlight: React.FC<CommandSpotlightProps> = ({
     onToggleSanctuary,
     onToggleLanguage,
     onInspectApp,
-    onLaunchTheater,
-    onNavigateToDownload,
   ]);
 
   const filtered = useMemo(() => {
@@ -264,8 +221,8 @@ export const CommandSpotlight: React.FC<CommandSpotlightProps> = ({
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={
                   isAr
-                    ? 'ابحث عن تطبيق، لعبة، صفحة تنزيل، أو إجراء سريع...'
-                    : 'Search an app, game, download gate, or instant action...'
+                    ? 'ابحث عن تطبيق أو صفحة رسمية...'
+                    : 'Search an application or official page...'
                 }
                 className="w-full bg-transparent text-sm text-[var(--fa-text)] placeholder:text-[var(--fa-muted)] focus:outline-none"
               />

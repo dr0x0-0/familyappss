@@ -32,6 +32,7 @@
     font-family: 'Plus Jakarta Sans', 'IBM Plex Sans Arabic', system-ui, -apple-system, sans-serif;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
+    overflow-x: clip;
     transition: background-color 280ms ease, color 280ms ease;
   }
 
@@ -42,6 +43,8 @@
   body {
     background-color: var(--fa-bg);
     color: var(--fa-text);
+    overflow-x: clip;
+    -webkit-tap-highlight-color: transparent;
     transition: background-color 280ms ease, color 280ms ease;
   }
 
@@ -82,6 +85,19 @@
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.pb-safe {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
 }
 
 @keyframes fa-shimmer {
@@ -225,3 +241,107 @@
   filter: saturate(0.84);
 }
 
+/* ========================================================================= */
+/* WIRD | وِرد — OFFICIAL DIGITAL HEADQUARTERS (SCOPED UPPER-FLOOR SYSTEM)   */
+/* ========================================================================= */
+.wird-hq {
+  --wird-bg: #f6f2e8;
+  --wird-bg-soft: #eee7d7;
+  --wird-surface: #fcfaf4;
+  --wird-surface-elevated: #ffffff;
+  --wird-emerald: #134a36;
+  --wird-emerald-deep: #0c3325;
+  --wird-emerald-soft: rgba(19, 74, 54, 0.08);
+  --wird-gold: #b89550;
+  --wird-gold-soft: rgba(184, 149, 80, 0.14);
+  --wird-ink: #16241d;
+  --wird-muted: #4f5e56;
+  --wird-border: rgba(19, 74, 54, 0.13);
+  --wird-border-gold: rgba(184, 149, 80, 0.34);
+  --wird-nav-glass: rgba(246, 242, 232, 0.94);
+  --wird-on-emerald: #f6f2e8;
+  --wird-shadow: 0 8px 24px -18px rgba(12, 51, 37, 0.18);
+  background-color: var(--wird-bg);
+  color: var(--wird-ink);
+  font-family: 'IBM Plex Sans Arabic', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+}
+
+.dark .wird-hq {
+  --wird-bg: #0c1813;
+  --wird-bg-soft: #11221b;
+  --wird-surface: #13251e;
+  --wird-surface-elevated: #172e25;
+  --wird-emerald: #1f6b4e;
+  --wird-emerald-deep: #08120e;
+  --wird-emerald-soft: rgba(110, 191, 154, 0.12);
+  --wird-gold: #d2b26e;
+  --wird-gold-soft: rgba(210, 178, 110, 0.14);
+  --wird-ink: #f2ede1;
+  --wird-muted: #a6b7ae;
+  --wird-border: rgba(210, 178, 110, 0.18);
+  --wird-border-gold: rgba(210, 178, 110, 0.38);
+  --wird-nav-glass: rgba(12, 24, 19, 0.94);
+  --wird-on-emerald: #f6f2e8;
+  --wird-shadow: 0 10px 28px -18px rgba(0, 0, 0, 0.42);
+}
+
+.wird-hq-hero-bg {
+  background-image:
+    radial-gradient(62% 58% at 18% 12%, rgba(19, 74, 54, 0.12), transparent 68%),
+    radial-gradient(48% 48% at 84% 20%, rgba(184, 149, 80, 0.18), transparent 64%),
+    radial-gradient(60% 50% at 50% 100%, rgba(19, 74, 54, 0.08), transparent 72%);
+}
+
+.dark .wird-hq-hero-bg {
+  background-image:
+    radial-gradient(62% 58% at 18% 12%, rgba(31, 107, 78, 0.28), transparent 68%),
+    radial-gradient(48% 48% at 84% 20%, rgba(210, 178, 110, 0.16), transparent 64%),
+    radial-gradient(60% 50% at 50% 100%, rgba(19, 74, 54, 0.22), transparent 72%);
+}
+
+@keyframes wirdGentleFloat {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -8px, 0);
+  }
+}
+
+@keyframes wirdSoftGlow {
+  0%, 100% {
+    opacity: 0.45;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.78;
+    transform: scale(1.04);
+  }
+}
+
+@keyframes wirdStripGlide {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.wird-float,
+.wird-glow-aura {
+  animation: none;
+}
+
+.wird-strip-track {
+  display: flex;
+  width: max-content;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wird-float,
+  .wird-glow-aura,
+  .wird-strip-track {
+    animation: none !important;
+  }
+}

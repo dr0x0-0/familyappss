@@ -156,39 +156,38 @@ export const DownloadPortal: React.FC<DownloadPortalProps> = ({
       </AnimatePresence>
 
       {/* Top Sticky Header */}
-      <header className="sticky top-0 z-30 border-b border-[var(--fa-border)] bg-[var(--fa-bg)]/90 backdrop-blur-md">
-        <div className="mx-auto max-w-[1000px] px-4 py-4 sm:px-6 flex items-center justify-between gap-4">
+      <header className="sticky top-0 z-30 border-b border-[var(--fa-border)] bg-[var(--fa-bg)]/95 backdrop-blur-md">
+        <div className="mx-auto flex h-14 max-w-[1000px] items-center justify-between gap-3 px-4 sm:px-6">
           <button
             type="button"
             onClick={onBackToHome}
-            className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--fa-muted)] hover:text-[var(--fa-text)] transition-colors cursor-pointer"
+            className="inline-flex min-h-[44px] items-center gap-2 text-xs sm:text-sm font-semibold text-[var(--fa-muted)] hover:text-[var(--fa-text)] transition-colors cursor-pointer whitespace-nowrap"
           >
             {isAr ? <ArrowRight className="w-4 h-4" /> : <ArrowLeft className="w-4 h-4" />}
             <span>{isAr ? 'العودة للرئيسية' : 'Back to Home'}</span>
           </button>
 
-          <div className="flex items-center gap-2.5 text-xs font-mono text-[var(--fa-muted)]">
-            <ShieldCheck className="w-4 h-4 text-emerald-500" />
-            <span className="font-semibold text-[var(--fa-text)]">
-              {isAr ? 'صفحة التنزيل المباشر' : 'Direct Download Portal'}
+          <div className="flex items-center gap-1.5 sm:gap-2 text-xs text-[var(--fa-muted)] min-w-0">
+            <ShieldCheck className="w-4 h-4 text-[var(--fa-primary)] shrink-0" />
+            <span className="font-semibold text-[var(--fa-text)] truncate">
+              {isAr ? 'صفحة التنزيل المباشر' : 'Download Portal'}
             </span>
           </div>
         </div>
       </header>
 
-      <main className="relative mx-auto max-w-[900px] px-4 py-12 sm:px-6 space-y-8">
+      <main className="relative mx-auto max-w-[900px] px-4 py-6 sm:px-6 sm:py-12 space-y-6 sm:space-y-8">
         {/* Focused Download Container for Target App */}
         <motion.div
-          initial={{ opacity: 0, y: 16 }}
+          initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4 }}
-          style={{ borderRadius: 'var(--fa-radius)' }}
-          className="border border-[var(--fa-border-strong)] bg-[var(--fa-surface)] p-6 sm:p-10 space-y-8 shadow-2xl relative overflow-hidden"
+          transition={{ duration: 0.25 }}
+          className="rounded-xl border border-[var(--fa-border-strong)] bg-[var(--fa-surface)] p-4 sm:p-8 space-y-6 sm:space-y-8 relative overflow-hidden"
         >
           {/* App Header */}
-          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6 pb-6 border-b border-[var(--fa-border)]">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-6 pb-5 sm:pb-6 border-b border-[var(--fa-border)]">
             {targetApp && (
-              <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl overflow-hidden border border-[var(--fa-border)] shrink-0 bg-[var(--fa-bg)] shadow-md">
+              <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-xl overflow-hidden border border-[var(--fa-border)] shrink-0 bg-[var(--fa-bg)]">
                 <AppArtwork
                   app={targetApp}
                   lang={lang}
@@ -222,10 +221,10 @@ export const DownloadPortal: React.FC<DownloadPortalProps> = ({
                   <span>{isAr ? 'حزمة معتمدة' : 'Verified Package'}</span>
                 </span>
               </div>
-              <h1 className="font-display text-3xl sm:text-4xl font-bold text-[var(--fa-text)]">
+              <h1 className="font-display text-2xl sm:text-4xl font-bold text-[var(--fa-text)]">
                 {targetApp ? targetApp.name[lang] : 'Family Application'}
               </h1>
-              <p className="text-base text-[var(--fa-muted)] leading-relaxed max-w-xl">
+              <p className="text-sm sm:text-base text-[var(--fa-muted)] leading-relaxed max-w-xl">
                 {targetApp ? targetApp.tagline[lang] : ''}
               </p>
             </div>
@@ -233,23 +232,23 @@ export const DownloadPortal: React.FC<DownloadPortalProps> = ({
 
           {/* Optional Timer & Gate */}
           {totalSeconds > 0 && (
-            <div className="space-y-6 p-6 rounded-2xl bg-[var(--fa-bg)] border border-[var(--fa-border)]">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-5 p-4 sm:p-6 rounded-xl bg-[var(--fa-bg)] border border-[var(--fa-border)]">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="space-y-1">
-                  <span className="text-xs font-semibold text-[var(--fa-accent)] uppercase tracking-wider block">
+                  <span className="text-xs font-semibold text-[var(--fa-accent)] block">
                     {isAr ? `فحص الأمان المؤقت (${totalSeconds} ثانية)` : `${totalSeconds}-Second Security Check`}
                   </span>
-                  <h3 className="font-display text-xl font-bold">
+                  <h3 className="font-display text-lg sm:text-xl font-bold">
                     {isUnlocked ? (isAr ? 'اكتمل الفحص بنجاح' : 'Verification Complete') : customScreenTitle}
                   </h3>
                 </div>
-                <Clock className="w-6 h-6 text-[var(--fa-accent)] shrink-0" />
+                <Clock className="w-5 h-5 text-[var(--fa-accent)] shrink-0 hidden sm:block" />
               </div>
 
               {/* Ring Timer */}
-              <div className="flex flex-col items-center justify-center py-2">
-                <div className="relative w-36 h-36 flex items-center justify-center">
-                  <svg className="w-36 h-36 -rotate-90" viewBox="0 0 128 128" aria-hidden="true">
+              <div className="flex flex-col items-center justify-center py-1">
+                <div className="relative w-32 h-32 sm:w-36 sm:h-36 flex items-center justify-center">
+                  <svg className="w-32 h-32 sm:w-36 sm:h-36 -rotate-90" viewBox="0 0 128 128" aria-hidden="true">
                     <circle
                       cx="64"
                       cy="64"

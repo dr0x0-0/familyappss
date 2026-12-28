@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowLeft, ArrowRight, Check, Scale, Sparkles } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Scale } from 'lucide-react';
 import type { ApplicationItem, Language } from '../types/ecosystem';
 import { getCopy } from '../data/translations';
 import { AppIcon } from './AppIcon';
@@ -96,7 +96,7 @@ export const ProductComparison: React.FC<ProductComparisonProps> = ({
             )}
           </div>
 
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-nowrap overflow-x-auto no-scrollbar sm:flex-wrap gap-2 pb-0.5 sm:pb-0">
             {applications.map((item) => {
               const active = selectedIds.includes(item.id);
               return (
@@ -106,7 +106,7 @@ export const ProductComparison: React.FC<ProductComparisonProps> = ({
                   data-testid={`compare-toggle-${item.slug}`}
                   onClick={() => toggleSelect(item.id)}
                   aria-pressed={active}
-                  className={`inline-flex min-h-[38px] items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                  className={`inline-flex min-h-[42px] sm:min-h-[38px] items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                     active
                       ? 'border-[var(--fa-primary)] bg-[var(--fa-primary)] text-[var(--fa-on-primary)]'
                       : 'border-[var(--fa-border)] bg-[var(--fa-surface)] text-[var(--fa-text)] hover:border-[var(--fa-accent)]'
@@ -121,10 +121,87 @@ export const ProductComparison: React.FC<ProductComparisonProps> = ({
           </div>
         </div>
 
-        {/* Side-by-Side Comparison Matrix */}
+        {/* Mobile Stacked Comparison Cards (< md) */}
+        <div className="space-y-4 md:hidden">
+          {selectedApps.map((app) => (
+            <div
+              key={app.id}
+              className="rounded-xl border border-[var(--fa-border-strong)] bg-[var(--fa-surface)] p-4 space-y-4"
+            >
+              <div className="flex items-center justify-between gap-3 border-b border-[var(--fa-border)] pb-3">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <AppIcon app={app} size={36} />
+                  <div className="min-w-0">
+                    <button
+                      type="button"
+                      onClick={() => onInspectApp(app)}
+                      className="font-display text-base font-semibold text-[var(--fa-text)] text-start block truncate"
+                    >
+                      {app.name[lang]}
+                    </button>
+                    <p className="text-[11px] font-medium text-[var(--fa-accent)]">
+                      {t.catalog.categoryLabels[app.category]}
+                    </p>
+                  </div>
+                </div>
+                <span className="text-[11px] font-semibold text-[var(--fa-primary)] shrink-0">
+                  {t.catalog.statusLabels[app.status]}
+                </span>
+              </div>
+
+              <dl className="space-y-3 text-xs">
+                <div>
+                  <dt className="font-semibold text-[var(--fa-muted)] mb-0.5">{t.compare.fields.purpose}</dt>
+                  <dd className="leading-relaxed text-[var(--fa-text)]">{app.tagline[lang]}</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold text-[var(--fa-muted)] mb-0.5">{t.compare.fields.audience}</dt>
+                  <dd className="leading-relaxed text-[var(--fa-muted)]">
+                    {app.intendedAudience?.[lang] || t.catalog.categoryLabels[app.category]}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="font-semibold text-[var(--fa-muted)] mb-1">{t.compare.fields.features}</dt>
+                  <dd>
+                    <ul className="space-y-1">
+                      {app.features[lang].map((feat, idx) => (
+                        <li key={idx} className="flex items-start gap-1.5 text-[var(--fa-text)]">
+                          <span className="text-[var(--fa-accent)] font-bold">·</span>
+                          <span>{feat}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </dd>
+                </div>
+                <div className="flex flex-wrap justify-between gap-3 border-t border-[var(--fa-border)] pt-3">
+                  <div>
+                    <dt className="font-semibold text-[var(--fa-muted)]">{t.compare.fields.platforms}</dt>
+                    <dd className="font-medium text-[var(--fa-text)]">
+                      {app.platforms.map((p) => t.catalog.platformLabels[p]).join(' · ')}
+                    </dd>
+                  </div>
+                  <div className="text-end">
+                    <dt className="font-semibold text-[var(--fa-muted)]">{t.compare.fields.version}</dt>
+                    <dd className="text-[var(--fa-text)]">{app.versionLabel || t.compare.unversioned}</dd>
+                  </div>
+                </div>
+              </dl>
+
+              <button
+                type="button"
+                onClick={() => onInspectApp(app)}
+                className="inline-flex min-h-[44px] w-full items-center justify-center rounded-lg border border-[var(--fa-border-strong)] bg-[var(--fa-bg)] px-4 text-xs font-semibold text-[var(--fa-primary)] cursor-pointer"
+              >
+                {t.catalog.inspectBtn}
+              </button>
+            </div>
+          ))}
+        </div>
+
+        {/* Desktop Side-by-Side Comparison Matrix (md+) */}
         <div
           style={{ borderRadius: 'var(--fa-radius)' }}
-          className="overflow-x-auto border border-[var(--fa-border-strong)] bg-[var(--fa-surface)]"
+          className="hidden md:block overflow-x-auto border border-[var(--fa-border-strong)] bg-[var(--fa-surface)]"
         >
           <table className="w-full min-w-[680px] border-collapse text-start text-xs sm:text-sm">
             <thead>
@@ -155,7 +232,7 @@ export const ProductComparison: React.FC<ProductComparisonProps> = ({
                         onClick={() => onLaunchTheater(app)}
                         className="inline-flex items-center gap-1 rounded-lg border border-[var(--fa-border-strong)] bg-[var(--fa-bg)] px-2.5 py-1 text-[11px] font-semibold text-[var(--fa-primary)] hover:bg-[var(--fa-primary)] hover:text-[var(--fa-on-primary)] transition-colors cursor-pointer"
                       >
-                        <Sparkles size={12} />
+                        <Check size={12} />
                         <span>{t.universe.inspector.launchTheaterBtn}</span>
                       </button>
                     </div>

@@ -80,7 +80,6 @@ import { FamilyUniverse } from './components/FamilyUniverse';
 import { ProductLaunchTheater } from './components/ProductLaunchTheater';
 import { ProductComparison } from './components/ProductComparison';
 import { ApplicationShowcase } from './components/ApplicationShowcase';
-import { PlayArcade, type ArcadeTab } from './components/PlayArcade';
 import { ApplicationPage } from './components/ApplicationPage';
 import { EcosystemSection } from './components/EcosystemSection';
 import { EcosystemFeaturesGrid } from './components/EcosystemFeaturesGrid';
@@ -98,6 +97,12 @@ import { AboutEcosystemPage } from './components/AboutEcosystemPage';
 import { PrivacySecurityPage } from './components/PrivacySecurityPage';
 import { TermsOfServicePage } from './components/TermsOfServicePage';
 import { DownloadPortal } from './components/DownloadPortal';
+import { WirdHqShell } from './components/wird/WirdHqShell';
+import {
+  parseWirdSubRoute,
+  WIRD_ROUTES,
+  type WirdSubRoute,
+} from './data/wirdHqData';
 
 const THEME_STORAGE_KEY = 'fa_sanctuary_mode';
 const STUDIO_PALETTE_KEY = 'fa_studio_palettes_v1';
@@ -125,6 +130,7 @@ function readJsonStorage<T>(key: string, fallback: T): T {
 export type SiteRoute =
   | 'home'
   | 'app'
+  | 'wird'
   | 'universe'
   | 'theater'
   | 'exhibition'
@@ -138,66 +144,66 @@ function getInitialRoute(
   search: string,
   hash: string,
   pathname = ''
-): { route: SiteRoute; appSlug: string | null } {
-  const normalizedPath = pathname.trim().toLowerCase().replace(/\/+$/, '');
-  if (normalizedPath === '/wird/download' || normalizedPath.endsWith('/wird/download')) {
-    return { route: 'download', appSlug: 'wird' };
-  }
-  if (normalizedPath === '/wird' || normalizedPath.endsWith('/wird')) {
-    return { route: 'app', appSlug: 'wird' };
+): { route: SiteRoute; appSlug: string | null; wirdSubRoute: WirdSubRoute } {
+  const wirdParsed = parseWirdSubRoute(pathname, hash, search);
+  if (wirdParsed.isWird) {
+    return { route: 'wird', appSlug: 'wird', wirdSubRoute: wirdParsed.subRoute };
   }
 
   try {
     const params = new URLSearchParams(search);
     const pageParam = params.get('page')?.trim().toLowerCase();
-    if (pageParam === 'universe') return { route: 'universe', appSlug: null };
-    if (pageParam === 'exhibition') return { route: 'exhibition', appSlug: params.get('app')?.trim() || null };
-    if (pageParam === 'theater') return { route: 'theater', appSlug: params.get('app')?.trim() || null };
-    if (pageParam === 'compare') return { route: 'compare', appSlug: null };
-    if (pageParam === 'about') return { route: 'about', appSlug: null };
-    if (pageParam === 'privacy') return { route: 'privacy', appSlug: null };
-    if (pageParam === 'terms') return { route: 'terms', appSlug: null };
-    if (pageParam === 'download') return { route: 'download', appSlug: params.get('app')?.trim() || null };
-    if (params.get('app')?.trim()) return { route: 'app', appSlug: params.get('app')?.trim() || null };
+    if (pageParam === 'universe') return { route: 'universe', appSlug: null, wirdSubRoute: 'home' };
+    if (pageParam === 'exhibition') return { route: 'exhibition', appSlug: params.get('app')?.trim() || null, wirdSubRoute: 'home' };
+    if (pageParam === 'theater') return { route: 'theater', appSlug: params.get('app')?.trim() || null, wirdSubRoute: 'home' };
+    if (pageParam === 'compare') return { route: 'compare', appSlug: null, wirdSubRoute: 'home' };
+    if (pageParam === 'about') return { route: 'about', appSlug: null, wirdSubRoute: 'home' };
+    if (pageParam === 'privacy') return { route: 'privacy', appSlug: null, wirdSubRoute: 'home' };
+    if (pageParam === 'terms') return { route: 'terms', appSlug: null, wirdSubRoute: 'home' };
+    if (pageParam === 'download') return { route: 'download', appSlug: params.get('app')?.trim() || null, wirdSubRoute: 'home' };
+    if (params.get('app')?.trim()) return { route: 'app', appSlug: params.get('app')?.trim() || null, wirdSubRoute: 'home' };
   } catch {
     // Ignore malformed query string
   }
 
   const normalizedHash = hash.trim().toLowerCase();
   if (normalizedHash === '#/universe' || normalizedHash === '#universe') {
-    return { route: 'universe', appSlug: null };
+    return { route: 'universe', appSlug: null, wirdSubRoute: 'home' };
   }
   if (normalizedHash === '#/compare' || normalizedHash === '#compare-page') {
-    return { route: 'compare', appSlug: null };
+    return { route: 'compare', appSlug: null, wirdSubRoute: 'home' };
   }
   if (normalizedHash.startsWith('#/exhibition') || normalizedHash.startsWith('#exhibition')) {
     const raw = hash.trim();
     const slug = raw.replace(/^#\/?exhibition\/?/, '').split('?')[0]?.trim();
-    return { route: 'exhibition', appSlug: slug ? decodeURIComponent(slug) : null };
+    return { route: 'exhibition', appSlug: slug ? decodeURIComponent(slug) : null, wirdSubRoute: 'home' };
   }
   if (normalizedHash.startsWith('#/theater') || normalizedHash.startsWith('#theater')) {
     const raw = hash.trim();
     const slug = raw.replace(/^#\/?theater\/?/, '').split('?')[0]?.trim();
-    return { route: 'theater', appSlug: slug ? decodeURIComponent(slug) : null };
+    return { route: 'theater', appSlug: slug ? decodeURIComponent(slug) : null, wirdSubRoute: 'home' };
   }
-  if (normalizedHash === '#/about' || normalizedHash === '#about') return { route: 'about', appSlug: null };
-  if (normalizedHash === '#/privacy' || normalizedHash === '#privacy') return { route: 'privacy', appSlug: null };
-  if (normalizedHash === '#/terms' || normalizedHash === '#terms') return { route: 'terms', appSlug: null };
+  if (normalizedHash === '#/about' || normalizedHash === '#about') return { route: 'about', appSlug: null, wirdSubRoute: 'home' };
+  if (normalizedHash === '#/privacy' || normalizedHash === '#privacy') return { route: 'privacy', appSlug: null, wirdSubRoute: 'home' };
+  if (normalizedHash === '#/terms' || normalizedHash === '#terms') return { route: 'terms', appSlug: null, wirdSubRoute: 'home' };
   if (normalizedHash.startsWith('#/download') || normalizedHash.startsWith('#download')) {
     const raw = hash.trim();
     const slug = raw.replace(/^#\/?download\/?/, '').split('?')[0]?.trim();
-    return { route: 'download', appSlug: slug ? decodeURIComponent(slug) : null };
+    return { route: 'download', appSlug: slug ? decodeURIComponent(slug) : null, wirdSubRoute: 'home' };
   }
   if (normalizedHash.startsWith('#/app/')) {
     const raw = hash.trim();
     const slug = raw.slice('#/app/'.length).split('?')[0]?.trim();
-    if (slug) return { route: 'app', appSlug: decodeURIComponent(slug) };
+    if (slug) return { route: 'app', appSlug: decodeURIComponent(slug), wirdSubRoute: 'home' };
   }
-  return { route: 'home', appSlug: null };
+  return { route: 'home', appSlug: null, wirdSubRoute: 'home' };
 }
 
 export default function App() {
-  const [lang, setLang] = useState<Language>('en');
+  const [initialRouteData] = useState(() =>
+    getInitialRoute(window.location.search, window.location.hash, window.location.pathname)
+  );
+  const [lang, setLang] = useState<Language>('ar');
   const [sanctuaryMode, setSanctuaryMode] = useState<boolean>(readInitialTheme);
   const [reducedMotion, setReducedMotion] = useState(false);
 
@@ -234,7 +240,7 @@ export default function App() {
   );
 
   const [motionConfig, setMotionConfig] = useState<MotionConfig>(() =>
-    readJsonStorage(STUDIO_MOTION_KEY, MOTION_PRESETS.high)
+    readJsonStorage(STUDIO_MOTION_KEY, MOTION_PRESETS.calm)
   );
 
   const [savedProfiles, setSavedProfiles] = useState<SavedStudioProfile[]>(() =>
@@ -243,18 +249,15 @@ export default function App() {
 
   const [studioOpen, setStudioOpen] = useState(false);
   const [spotlightOpen, setSpotlightOpen] = useState(false);
-  const [arcadeTabRequest, setArcadeTabRequest] = useState<{ tab: ArcadeTab; nonce: number } | null>(null);
   const [replaySeed, setReplaySeed] = useState(0);
 
   const [selectedCategory, setSelectedCategory] = useState<AppCategory | 'all'>('all');
   const [selectedStatus, setSelectedStatus] = useState<AppStatus | 'all'>('all');
   const [searchQuery, setSearchQuery] = useState('');
 
-  const [initialRouteData] = useState(() =>
-    getInitialRoute(window.location.search, window.location.hash, window.location.pathname)
-  );
   const [currentRoute, setCurrentRoute] = useState<SiteRoute>(initialRouteData.route);
   const [activeAppSlug, setActiveAppSlug] = useState<string | null>(initialRouteData.appSlug);
+  const [wirdSubRoute, setWirdSubRoute] = useState<WirdSubRoute>(initialRouteData.wirdSubRoute);
   const [wirdUpdate, setWirdUpdate] = useState<WirdUpdateManifest>(DEFAULT_WIRD_UPDATE_MANIFEST);
 
   const [downloadButtonSettings, setDownloadButtonSettings] = useState<DownloadButtonSettings>(() =>
@@ -264,7 +267,6 @@ export default function App() {
   );
 
   const [activeLegal, setActiveLegal] = useState<LegalTopic | null>(null);
-  const [blueprintGridActive, setBlueprintGridActive] = useState(false);
 
   const appliedInitialCloudThemeRef = useRef(false);
 
@@ -401,10 +403,13 @@ export default function App() {
     };
   }, []);
 
-  // Passive real session page-view telemetry (skipped when directly entering private owner portal)
+  // Passive real session page-view & direct app-view telemetry (skipped when directly entering private owner portal)
   useEffect(() => {
     if (!portalOpen) {
       void trackDailyEngagement('pageView', { lang, isDark: sanctuaryMode });
+      if (currentRoute === 'wird' || currentRoute === 'app') {
+        void trackDailyEngagement('appView', { lang });
+      }
     }
     // Intentionally recorded once per initial public load
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -421,6 +426,7 @@ export default function App() {
       );
       setCurrentRoute(parsed.route);
       setActiveAppSlug(parsed.appSlug);
+      setWirdSubRoute(parsed.wirdSubRoute);
     };
 
     const onKeyDown = (e: KeyboardEvent) => {
@@ -499,7 +505,9 @@ export default function App() {
   }, [lang]);
 
   // Dynamically sync browser tab <title> & SEO meta description from live cloud overrides
+  // (skipped on /wird/* routes because WirdHqShell manages WIRD-specific SEO meta)
   useEffect(() => {
+    if (currentRoute === 'wird') return;
     const defaultTitle =
       lang === 'ar'
         ? 'Family Apps — منظومة التطبيقات الرقمية'
@@ -527,7 +535,7 @@ export default function App() {
     if (ogTitle) ogTitle.setAttribute('content', nextTitle);
     const ogDesc = document.querySelector('meta[property="og:description"]');
     if (ogDesc) ogDesc.setAttribute('content', nextDesc);
-  }, [lang, siteOverrides]);
+  }, [currentRoute, lang, siteOverrides]);
 
   // Respect operating system reduced-motion preference
   useEffect(() => {
@@ -604,7 +612,7 @@ export default function App() {
       night: DEFAULT_NIGHT_PALETTE,
     });
     setSurface(DEFAULT_SURFACE_CONFIG);
-    setMotionConfig(MOTION_PRESETS.high);
+    setMotionConfig(MOTION_PRESETS.calm);
     setReplaySeed((s) => s + 1);
   };
 
@@ -716,8 +724,29 @@ export default function App() {
     }
   };
 
+  const handleNavigateWird = useCallback(
+    (sub: WirdSubRoute) => {
+      const targetSub = sub === 'not-found' ? 'home' : sub;
+      setActiveAppSlug('wird');
+      setCurrentRoute('wird');
+      setWirdSubRoute(targetSub);
+      try {
+        window.history.pushState({}, '', WIRD_ROUTES[targetSub]);
+      } catch {
+        // Ignore restricted history API
+      }
+      window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
+      void trackDailyEngagement('appView', { lang });
+    },
+    [lang, reducedMotion]
+  );
+
   const handleInspectApp = useCallback(
     (app: ApplicationItem) => {
+      if (app.slug === 'wird' || app.id === 'wird') {
+        handleNavigateWird('home');
+        return;
+      }
       setActiveAppSlug(app.slug);
       setCurrentRoute('app');
       try {
@@ -728,7 +757,7 @@ export default function App() {
       window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
       void trackDailyEngagement('appView', { lang });
     },
-    [lang, reducedMotion]
+    [handleNavigateWird, lang, reducedMotion]
   );
 
   const handleCloseAppPage = useCallback(() => {
@@ -858,10 +887,6 @@ export default function App() {
     ]
   );
 
-  const handleTrackGameStart = useCallback(() => {
-    void trackDailyEngagement('gamePlay', { lang });
-  }, [lang]);
-
   const activeAnnouncement = publishedConfig?.announcementEnabled
     ? {
         enabled: true,
@@ -937,12 +962,53 @@ export default function App() {
               setStudioOpen(true);
             }}
             onOpenLiveEditOnSite={() => {
+              setActiveAppSlug(null);
+              setCurrentRoute('home');
+              setWirdSubRoute('home');
               exitOwnerPortal();
               setLiveEditMode(true);
+              window.requestAnimationFrame(() => {
+                window.scrollTo({ top: 0, behavior: 'auto' });
+              });
             }}
             onViewPublicSite={exitOwnerPortal}
             onApplyCloudProfile={handleApplyProfile}
           />
+        </FramerMotionConfig>
+      </SiteLiveContentProvider>
+    );
+  }
+
+  // Render Independent Upper Floor: WIRD | وِرد Official Digital Headquarters
+  if (currentRoute === 'wird') {
+    const wirdApp =
+      activeApplications.find((a) => a.slug === 'wird' || a.id === 'wird') ?? null;
+    return (
+      <SiteLiveContentProvider overrides={siteOverrides}>
+        <FramerMotionConfig reducedMotion="user">
+          <WirdHqShell
+            subRoute={wirdSubRoute}
+            lang={lang}
+            sanctuaryMode={sanctuaryMode}
+            wirdUpdate={wirdUpdate}
+            wirdApp={wirdApp}
+            reducedMotion={reducedMotion}
+            onToggleLanguage={toggleLanguage}
+            onToggleSanctuary={toggleSanctuary}
+            onNavigate={handleNavigateWird}
+            onBackToFamilyApps={() => {
+              setActiveAppSlug(null);
+              setCurrentRoute('home');
+              setWirdSubRoute('home');
+              try {
+                window.history.pushState({}, '', import.meta.env.BASE_URL || '/');
+              } catch {
+                // Ignore restricted history API
+              }
+              window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
+            }}
+          />
+          <OfflineIndicator lang={lang} />
         </FramerMotionConfig>
       </SiteLiveContentProvider>
     );
@@ -1260,6 +1326,7 @@ export default function App() {
                             applications={activeApplications}
                             onInspectApp={handleInspectApp}
                             onOpenSpotlight={() => setSpotlightOpen(true)}
+                            onNavigateSection={handleNavigateSection}
                           />
                           <CustomBlocksSection
                             lang={lang}
@@ -1333,7 +1400,6 @@ export default function App() {
                             window.location.hash = `#/download/${app.slug}`;
                           }}
                           downloadSettings={downloadButtonSettings}
-                          blueprintGridActive={blueprintGridActive}
                         />
                       );
                       break;
@@ -1363,21 +1429,6 @@ export default function App() {
                         />
                       );
                       break;
-                    case 'arcade':
-                      sectionNode = (
-                        <PlayArcade
-                          lang={lang}
-                          sanctuaryMode={sanctuaryMode}
-                          motionConfig={motionConfig}
-                          replaySeed={replaySeed}
-                          reducedMotion={reducedMotion}
-                          blueprintGridActive={blueprintGridActive}
-                          onToggleBlueprintGrid={() => setBlueprintGridActive((prev) => !prev)}
-                          onTrackGameStart={handleTrackGameStart}
-                          activeTabRequest={arcadeTabRequest}
-                        />
-                      );
-                      break;
                     case 'features':
                       sectionNode = (
                         <EcosystemFeaturesGrid
@@ -1391,19 +1442,10 @@ export default function App() {
                               window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
                             }
                           }}
-                          onOpenUniverse={handleOpenUniversePage}
-                          onOpenTheater={() => {
-                            const target =
-                              activeApplications.find((a) => a.featured) ?? activeApplications[0];
-                            if (target) handleLaunchTheater(target, 'theater');
-                          }}
-                          onOpenGames={(tab = 'snake') => {
-                            setArcadeTabRequest({ tab, nonce: Date.now() });
-                            handleNavigateSection('#games');
-                          }}
                           onOpenPrivacy={() => handleNavigateSection('#/privacy')}
+                          onOpenTerms={() => handleNavigateSection('#/terms')}
                           onOpenAbout={() => handleNavigateSection('#/about')}
-                          onOpenSpotlight={() => setSpotlightOpen(true)}
+                          onOpenContact={() => handleNavigateSection('#contact')}
                         />
                       );
                       break;
@@ -1564,9 +1606,7 @@ export default function App() {
             window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
           }}
           onNavigateRoute={(route) => {
-            if (route === 'universe') handleOpenUniversePage();
-            else if (route === 'compare') handleOpenComparePage();
-            else if (route === 'games') handleNavigateSection('#games');
+            if (route === 'compare') handleOpenComparePage();
             else handleNavigateSection(`#/${route}`);
           }}
         />

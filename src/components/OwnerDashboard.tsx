@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { signOut, type User } from 'firebase/auth';
 import {
   Activity,
+  AlertTriangle,
   AppWindow,
   BarChart3,
   BookOpen,
@@ -33,7 +34,6 @@ import {
   Settings2,
   Shield,
   ShieldCheck,
-  Sparkles,
   StickyNote,
   Sun,
   Terminal,
@@ -81,6 +81,7 @@ import {
   fetchDailyAnalytics,
   fetchOwnerInquiries,
   fetchOwnerProfiles,
+  formatCloudError,
   publishSiteConfig,
   saveApplicationRecord,
   syncStarterCatalogToFirestore,
@@ -156,6 +157,7 @@ import type {
   CreativeWorkspaceProfile,
   DesignExperimentItem,
   FavoriteKind,
+  FullColorTokens,
 } from '../types/creativeStudio';
 import {
   createDefaultCreativeStudio,
@@ -359,6 +361,9 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
   });
   const [promotionsList, setPromotionsList] = useState<PromotionBoardItem[]>([]);
   const [publishingHero, setPublishingHero] = useState(false);
+  const [publishingPalette, setPublishingPalette] = useState(false);
+  const [loadErrors, setLoadErrors] = useState<string[]>([]);
+  const configDirtyRef = useRef(false);
 
   const [publishing, setPublishing] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
@@ -366,8 +371,33 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
 
   const showToast = useCallback((msg: string) => {
     setToastMsg(msg);
-    window.setTimeout(() => setToastMsg(null), 3200);
+    window.setTimeout(() => setToastMsg(null), 4200);
   }, []);
+
+  // Keep settings form synchronized with live Firestore publishedConfig when user has no unsaved edits
+  useEffect(() => {
+    if (!publishedConfig || configDirtyRef.current) return;
+    setAnnouncementEnabled(Boolean(publishedConfig.announcementEnabled));
+    setAnnouncementEn(publishedConfig.announcementEn ?? '');
+    setAnnouncementAr(publishedConfig.announcementAr ?? '');
+    setSponsorshipEnabled(Boolean(publishedConfig.sponsorshipEnabled));
+    setSponsorshipPartnerName(publishedConfig.sponsorshipPartnerName ?? '');
+    setSponsorshipPartnerUrl(publishedConfig.sponsorshipPartnerUrl ?? '');
+    setSponsorshipLabelEn(publishedConfig.sponsorshipLabelEn ?? '');
+    setSponsorshipLabelAr(publishedConfig.sponsorshipLabelAr ?? '');
+    setDefaultDarkMode(Boolean(publishedConfig.defaultDarkMode));
+    if (publishedConfig.downloadButton || downloadSettings) {
+      setBtnSettings(
+        normalizeDownloadButtonSettings(downloadSettings ?? publishedConfig.downloadButton)
+      );
+    }
+    setHeroMediaConfig({
+      imageUrl: publishedConfig.heroImageUrl ?? '',
+      videoUrl: publishedConfig.heroVideoUrl ?? '',
+      sloganEn: publishedConfig.heroSloganEn ?? '',
+      sloganAr: publishedConfig.heroSloganAr ?? '',
+    });
+  }, [publishedConfig, downloadSettings]);
 
   // OS Media Listeners
   useEffect(() => {
@@ -426,24 +456,31 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
   );
 
   // Debounced/immediate persist helper for Command Center preferences
-  const commitPrefs = useCallback((next: DeveloperPreferencesDoc) => {
-    const stamped = { ...next, updatedAtMs: Date.now() };
-    setPrefs(stamped);
-    void saveDeveloperPreferences(stamped).catch(() => {
-      // Cache is already saved synchronously; silent retry on next mutation
-    });
-  }, []);
+  const commitPrefs = useCallback(
+    (next: DeveloperPreferencesDoc) => {
+      const stamped = { ...next, updatedAtMs: Date.now() };
+      setPrefs(stamped);
+      void saveDeveloperPreferences(stamped).catch((err) => {
+        showToast(formatCloudError(err, isAr));
+      });
+    },
+    [isAr, showToast]
+  );
 
   // Persist Creative Studio document cleanly with Undo/Redo & debounced cloud sync
-  const persistStudioNow = useCallback(async (docToSave: CreativeStudioDocument) => {
-    setSaveState('saving');
-    try {
-      await saveCreativeStudio(docToSave);
-      setSaveState('saved');
-    } catch {
-      setSaveState('error');
-    }
-  }, []);
+  const persistStudioNow = useCallback(
+    async (docToSave: CreativeStudioDocument) => {
+      setSaveState('saving');
+      try {
+        await saveCreativeStudio(docToSave);
+        setSaveState('saved');
+      } catch (err) {
+        setSaveState('error');
+        showToast(formatCloudError(err, isAr));
+      }
+    },
+    [isAr, showToast]
+  );
 
   const commitStudio = useCallback(
     (next: CreativeStudioDocument, note?: string, pushHistory = true) => {
@@ -578,58 +615,97 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
 
   // Load CMS
   const reloadCms = useCallback(async () => {
-    const [revs, arts] = await Promise.all([
-      fetchAllReviews().catch(() => []),
-      fetchAllArticles().catch(() => []),
+    const [revsRes, artsRes] = await Promise.allSettled([
+      fetchAllReviews(),
+      fetchAllArticles(),
     ]);
-    setReviews(revs);
-    setArticles(arts);
-  }, []);
+    const cmsErrs: string[] = [];
+    if (revsRes.status === 'fulfilled') setReviews(revsRes.value);
+    else cmsErrs.push(`${isAr ? 'التقييمات' : 'Reviews'}: ${formatCloudError(revsRes.reason, isAr)}`);
+    if (artsRes.status === 'fulfilled') setArticles(artsRes.value);
+    else cmsErrs.push(`${isAr ? 'المقالات' : 'Articles'}: ${formatCloudError(artsRes.reason, isAr)}`);
+    if (cmsErrs.length > 0) setLoadErrors(cmsErrs);
+  }, [isAr]);
 
-  // Initial Dashboard Hydration (Parallel Firestore Loads)
+  // Initial Dashboard Hydration (Parallel Firestore Loads with honest error reporting)
   const loadDashboardData = useCallback(async () => {
     setLoadingAnalytics(true);
     setLoadingInquiries(true);
     setLoadingNotes(true);
     setLoadingActivities(true);
+    setLoadErrors([]);
 
     try {
-      const [
-        rows,
-        inqs,
-        profs,
-        revs,
-        arts,
-        fetchedPrefs,
-        fetchedStudio,
-        fetchedNotes,
-        fetchedActivity,
-        fetchedPromos,
-      ] = await Promise.all([
-        fetchDailyAnalytics(30).catch(() => []),
-        fetchOwnerInquiries().catch(() => []),
-        fetchOwnerProfiles(user.uid).catch(() => []),
-        fetchAllReviews().catch(() => []),
-        fetchAllArticles().catch(() => []),
-        fetchDeveloperPreferences(user.uid, user.displayName).catch(() =>
-          readCachedPreferences(user.uid, user.displayName)
-        ),
-        fetchCreativeStudio(user.uid).catch(() => readCachedCreativeStudio(user.uid)),
-        fetchDeveloperNotes(user.uid).catch(() => []),
-        fetchDeveloperActivity(user.uid).catch(() => []),
-        fetchPromotionsBoard().catch(() => []),
+      const results = await Promise.allSettled([
+        fetchDailyAnalytics(30),
+        fetchOwnerInquiries(),
+        fetchOwnerProfiles(user.uid),
+        fetchAllReviews(),
+        fetchAllArticles(),
+        fetchDeveloperPreferences(user.uid, user.displayName),
+        fetchCreativeStudio(user.uid),
+        fetchDeveloperNotes(user.uid),
+        fetchDeveloperActivity(user.uid),
+        fetchPromotionsBoard(),
       ]);
 
-      setAnalyticsRows(rows);
-      setInquiries(inqs);
-      setCloudProfiles(profs);
-      setReviews(revs);
-      setArticles(arts);
+      const nextErrors: string[] = [];
+      const [
+        rowsRes,
+        inqsRes,
+        profsRes,
+        revsRes,
+        artsRes,
+        prefsRes,
+        studioRes,
+        notesRes,
+        activityRes,
+        promosRes,
+      ] = results;
+
+      if (rowsRes.status === 'fulfilled') setAnalyticsRows(rowsRes.value);
+      else nextErrors.push(`${isAr ? 'الإحصائيات' : 'Analytics'}: ${formatCloudError(rowsRes.reason, isAr)}`);
+
+      if (inqsRes.status === 'fulfilled') setInquiries(inqsRes.value);
+      else nextErrors.push(`${isAr ? 'الرسائل' : 'Inquiries'}: ${formatCloudError(inqsRes.reason, isAr)}`);
+
+      if (profsRes.status === 'fulfilled') setCloudProfiles(profsRes.value);
+      else nextErrors.push(`${isAr ? 'الملفات المحفوظة' : 'Saved Profiles'}: ${formatCloudError(profsRes.reason, isAr)}`);
+
+      if (revsRes.status === 'fulfilled') setReviews(revsRes.value);
+      else nextErrors.push(`${isAr ? 'التقييمات' : 'Reviews'}: ${formatCloudError(revsRes.reason, isAr)}`);
+
+      if (artsRes.status === 'fulfilled') setArticles(artsRes.value);
+      else nextErrors.push(`${isAr ? 'المقالات' : 'Articles'}: ${formatCloudError(artsRes.reason, isAr)}`);
+
+      const fetchedPrefs =
+        prefsRes.status === 'fulfilled'
+          ? prefsRes.value
+          : readCachedPreferences(user.uid, user.displayName);
       setPrefs(fetchedPrefs);
-      setStudio(fetchedStudio);
-      setNotes(fetchedNotes);
-      setActivities(fetchedActivity);
-      setPromotionsList(fetchedPromos);
+      if (prefsRes.status === 'rejected') {
+        nextErrors.push(`${isAr ? 'تفضيلات لوحة المطور' : 'Preferences'}: ${formatCloudError(prefsRes.reason, isAr)}`);
+      }
+
+      if (studioRes.status === 'fulfilled') {
+        setStudio(studioRes.value);
+      } else {
+        setStudio(readCachedCreativeStudio(user.uid));
+        nextErrors.push(`${isAr ? 'الاستوديو البصري' : 'Creative Studio'}: ${formatCloudError(studioRes.reason, isAr)}`);
+      }
+
+      if (notesRes.status === 'fulfilled') setNotes(notesRes.value);
+      else nextErrors.push(`${isAr ? 'الملاحظات' : 'Notes'}: ${formatCloudError(notesRes.reason, isAr)}`);
+
+      if (activityRes.status === 'fulfilled') setActivities(activityRes.value);
+      else nextErrors.push(`${isAr ? 'سجل النشاط' : 'Activity'}: ${formatCloudError(activityRes.reason, isAr)}`);
+
+      if (promosRes.status === 'fulfilled') setPromotionsList(promosRes.value);
+      else nextErrors.push(`${isAr ? 'الإعلانات' : 'Promotions'}: ${formatCloudError(promosRes.reason, isAr)}`);
+
+      if (nextErrors.length > 0) {
+        setLoadErrors(nextErrors);
+      }
 
       // Evaluate Dynamic Welcome Overlay strictly per cadence rules (never re-triggering on reloads)
       const todayKey = getTodayDateKey();
@@ -664,7 +740,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
       setLoadingNotes(false);
       setLoadingActivities(false);
     }
-  }, [user.displayName, user.uid]);
+  }, [isAr, user.displayName, user.uid]);
 
   useEffect(() => {
     void loadDashboardData();
@@ -858,7 +934,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
   const stats = useMemo(() => summarizeAnalytics(analyticsRows), [analyticsRows]);
   const last14 = useMemo(() => analyticsRows.slice(-14), [analyticsRows]);
   const maxBar = useMemo(
-    () => Math.max(1, ...last14.map((r) => r.pageViews + r.appViews + r.gamePlays)),
+    () => Math.max(1, ...last14.map((r) => Math.max(r.pageViews, r.appViews))),
     [last14]
   );
 
@@ -903,17 +979,25 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
     [commitPrefs, prefs]
   );
 
-  // Operational Handlers wired with Real Activity Audit Logs
+  // Operational Handlers wired with Real Activity Audit Logs & honest error reporting
   const handleInquiryStatus = async (id: string, status: InquiryStatus) => {
-    await updateInquiryStatus(id, status);
-    setInquiries((prev) => prev.map((item) => (item.id === id ? { ...item, status } : item)));
-    void recordRealAction('inquiries', `Marked inquiry ${status}`, id, id);
+    try {
+      await updateInquiryStatus(id, status);
+      setInquiries((prev) => prev.map((item) => (item.id === id ? { ...item, status } : item)));
+      void recordRealAction('inquiries', `Marked inquiry ${status}`, id, id);
+    } catch (err) {
+      showToast(formatCloudError(err, isAr));
+    }
   };
 
   const handleDeleteInquiry = async (id: string) => {
-    await deleteInquiryRecord(id);
-    setInquiries((prev) => prev.filter((item) => item.id !== id));
-    void recordRealAction('inquiries', 'Deleted inquiry', id, id);
+    try {
+      await deleteInquiryRecord(id);
+      setInquiries((prev) => prev.filter((item) => item.id !== id));
+      void recordRealAction('inquiries', 'Deleted inquiry', id, id);
+    } catch (err) {
+      showToast(formatCloudError(err, isAr));
+    }
   };
 
   const handleSaveApplication = async (e: React.FormEvent) => {
@@ -938,32 +1022,44 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
       );
       setEditingApp(null);
       showToast(isAr ? 'تم حفظ التطبيق وتحديث الموقع مباشرة' : 'Application saved live');
+    } catch (err) {
+      const msg = formatCloudError(err, isAr);
+      setAppFormError(msg);
+      showToast(msg);
     } finally {
       setSavingApp(false);
     }
   };
 
   const handleDeleteApp = async (app: ApplicationItem) => {
-    await deleteApplicationRecord(app.id);
-    await onRefreshPublicData();
-    void recordRealAction(
-      'catalog',
-      isAr ? 'حذف تطبيق من الدليل' : 'Deleted application',
-      app.name[lang],
-      app.id
-    );
-    showToast(isAr ? 'تم حذف التطبيق من السحابة' : 'Application deleted');
+    try {
+      await deleteApplicationRecord(app.id);
+      await onRefreshPublicData();
+      void recordRealAction(
+        'catalog',
+        isAr ? 'حذف تطبيق من الدليل' : 'Deleted application',
+        app.name[lang],
+        app.id
+      );
+      showToast(isAr ? 'تم حذف التطبيق من السحابة' : 'Application deleted');
+    } catch (err) {
+      showToast(formatCloudError(err, isAr));
+    }
   };
 
   const handleSyncStarterCatalog = async () => {
-    await syncStarterCatalogToFirestore(user.uid);
-    await onRefreshPublicData();
-    void recordRealAction(
-      'catalog',
-      isAr ? 'استيراد الكتالوج الأساسي للسحابة' : 'Synced starter catalog to Firestore',
-      'starter-catalog'
-    );
-    showToast(isAr ? 'تم استيراد التطبيقات الأساسية بنجاح' : 'Starter catalog synced');
+    try {
+      await syncStarterCatalogToFirestore(user.uid);
+      await onRefreshPublicData();
+      void recordRealAction(
+        'catalog',
+        isAr ? 'استيراد الكتالوج الأساسي للسحابة' : 'Synced starter catalog to Firestore',
+        'starter-catalog'
+      );
+      showToast(isAr ? 'تم استيراد التطبيقات الأساسية بنجاح' : 'Starter catalog synced');
+    } catch (err) {
+      showToast(formatCloudError(err, isAr));
+    }
   };
 
   const handlePublishGlobalConfig = async () => {
@@ -992,6 +1088,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
         },
         user.uid
       );
+      configDirtyRef.current = false;
       await onRefreshPublicData();
       void recordRealAction(
         'design',
@@ -1000,14 +1097,71 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
         'published'
       );
       showToast(copy.publishedToast);
-    } catch {
-      showToast(
-        isAr
-          ? 'تعذر نشر الإعدادات الآن — تحقق من الاتصال أو الصلاحيات'
-          : 'Failed to publish site config — please check connection'
-      );
+    } catch (err) {
+      showToast(formatCloudError(err, isAr));
     } finally {
       setPublishing(false);
+    }
+  };
+
+  const handlePublishColorLabToSite = async (tokens: FullColorTokens, targetDark: boolean) => {
+    setPublishingPalette(true);
+    try {
+      const mappedPalette: ThemePaletteTokens = {
+        bg: tokens.background,
+        bgAlt: tokens.navigation || tokens.card || tokens.surface,
+        surface: tokens.surface,
+        surfaceElevated: tokens.surfaceElevated || tokens.surface,
+        primary: tokens.primary,
+        accent: tokens.accent,
+        text: tokens.text,
+        footerBg: tokens.sidebar || tokens.surfaceElevated || tokens.background,
+      };
+      await publishSiteConfig(
+        {
+          defaultDarkMode,
+          dayPalette: targetDark ? dayPalette : mappedPalette,
+          nightPalette: targetDark ? mappedPalette : nightPalette,
+          surface,
+          motion: motionConfig,
+          announcementEnabled,
+          announcementEn,
+          announcementAr,
+          sponsorshipEnabled,
+          sponsorshipLabelEn,
+          sponsorshipLabelAr,
+          sponsorshipPartnerName,
+          sponsorshipPartnerUrl,
+          downloadButton: btnSettings,
+          heroImageUrl: heroMediaConfig.imageUrl,
+          heroVideoUrl: heroMediaConfig.videoUrl,
+          heroSloganEn: heroMediaConfig.sloganEn,
+          heroSloganAr: heroMediaConfig.sloganAr,
+        },
+        user.uid
+      );
+      await onRefreshPublicData();
+      void recordRealAction(
+        'design',
+        isAr
+          ? `نشر ألوان مختبر الألوان (${targetDark ? 'الوضع الليلي' : 'الوضع النهاري'}) للموقع العام`
+          : `Published Color Lab palette (${targetDark ? 'Dark' : 'Light'}) to public site`,
+        'site_config/published',
+        'published'
+      );
+      showToast(
+        isAr
+          ? targetDark
+            ? 'تم نشر الألوان على الوضع الليلي في الموقع العام بنجاح'
+            : 'تم نشر الألوان على الوضع النهاري في الموقع العام بنجاح'
+          : targetDark
+          ? 'Dark palette published to public site'
+          : 'Light palette published to public site'
+      );
+    } catch (err) {
+      showToast(formatCloudError(err, isAr));
+    } finally {
+      setPublishingPalette(false);
     }
   };
 
@@ -1038,6 +1192,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
         },
         user.uid
       );
+      configDirtyRef.current = false;
       await onRefreshPublicData();
       void recordRealAction(
         'design',
@@ -1045,51 +1200,63 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
         'hero-showcase'
       );
       showToast(isAr ? 'تم نشر واجهة البداية للزوار' : 'Hero visual & slogan published');
-    } catch {
-      showToast(isAr ? 'تعذر حفظ واجهة البداية' : 'Failed to publish hero media');
+    } catch (err) {
+      showToast(formatCloudError(err, isAr));
     } finally {
       setPublishingHero(false);
     }
   };
 
   const handleSavePromotion = async (draft: PromotionDraftInput) => {
-    await savePromotionItem(draft, user.uid);
-    const updated = await fetchPromotionsBoard().catch(() => []);
-    setPromotionsList(updated);
-    await onRefreshPublicData();
-    void recordRealAction(
-      'cms',
-      isAr ? 'حفظ إعلان / تحديث في اللوحة' : 'Saved promotion board entry',
-      isAr ? draft.titleAr : draft.titleEn,
-      draft.id
-    );
-    showToast(isAr ? 'تم حفظ الإعلان ونشره في الصفحة الرئيسية' : 'Promotion entry published');
+    try {
+      await savePromotionItem(draft, user.uid);
+      const updated = await fetchPromotionsBoard();
+      setPromotionsList(updated);
+      await onRefreshPublicData();
+      void recordRealAction(
+        'cms',
+        isAr ? 'حفظ إعلان / تحديث في اللوحة' : 'Saved promotion board entry',
+        isAr ? draft.titleAr : draft.titleEn,
+        draft.id
+      );
+      showToast(isAr ? 'تم حفظ الإعلان ونشره في الصفحة الرئيسية' : 'Promotion entry published');
+    } catch (err) {
+      showToast(formatCloudError(err, isAr));
+    }
   };
 
   const handleDeletePromotion = async (promoId: string) => {
-    await deletePromotionItem(promoId);
-    setPromotionsList((prev) => prev.filter((p) => p.id !== promoId));
-    await onRefreshPublicData();
-    void recordRealAction(
-      'cms',
-      isAr ? 'حذف عنصر من لوحة الإعلانات' : 'Deleted promotion entry',
-      promoId,
-      promoId
-    );
-    showToast(isAr ? 'تم حذف العنصر' : 'Promotion deleted');
+    try {
+      await deletePromotionItem(promoId);
+      setPromotionsList((prev) => prev.filter((p) => p.id !== promoId));
+      await onRefreshPublicData();
+      void recordRealAction(
+        'cms',
+        isAr ? 'حذف عنصر من لوحة الإعلانات' : 'Deleted promotion entry',
+        promoId,
+        promoId
+      );
+      showToast(isAr ? 'تم حذف العنصر' : 'Promotion deleted');
+    } catch (err) {
+      showToast(formatCloudError(err, isAr));
+    }
   };
 
   const handleSyncStarterPromotions = async () => {
-    await syncStarterPromotionsToFirestore(user.uid);
-    const updated = await fetchPromotionsBoard().catch(() => []);
-    setPromotionsList(updated);
-    await onRefreshPublicData();
-    void recordRealAction(
-      'cms',
-      isAr ? 'استيراد حملات الإعلانات الجاهزة للسحابة' : 'Synced starter promotion campaigns',
-      'promotions_board'
-    );
-    showToast(isAr ? 'تم استيراد جميع الحملات الجاهزة إلى السحابة' : 'Starter campaigns synced');
+    try {
+      await syncStarterPromotionsToFirestore(user.uid);
+      const updated = await fetchPromotionsBoard();
+      setPromotionsList(updated);
+      await onRefreshPublicData();
+      void recordRealAction(
+        'cms',
+        isAr ? 'استيراد حملات الإعلانات الجاهزة للسحابة' : 'Synced starter promotion campaigns',
+        'promotions_board'
+      );
+      showToast(isAr ? 'تم استيراد جميع الحملات الجاهزة إلى السحابة' : 'Starter campaigns synced');
+    } catch (err) {
+      showToast(formatCloudError(err, isAr));
+    }
   };
 
   const handleSaveNote = async (
@@ -1098,39 +1265,47 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
       isNew?: boolean;
     }
   ) => {
-    const saved = await saveDeveloperNote(draft);
-    setNotes((prev) => {
-      const filtered = prev.filter((n) => n.id !== saved.id);
-      return [saved, ...filtered].sort((a, b) => {
-        if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
-        return b.updatedAtMs - a.updatedAtMs;
+    try {
+      const saved = await saveDeveloperNote(draft);
+      setNotes((prev) => {
+        const filtered = prev.filter((n) => n.id !== saved.id);
+        return [saved, ...filtered].sort((a, b) => {
+          if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
+          return b.updatedAtMs - a.updatedAtMs;
+        });
       });
-    });
-    void recordRealAction(
-      'notes',
-      draft.isNew
-        ? isAr
-          ? 'إضافة ملاحظة مطور'
-          : 'Created developer note'
-        : isAr
-        ? 'تحديث ملاحظة مطور'
-        : 'Updated developer note',
-      saved.title,
-      saved.id
-    );
-    showToast(isAr ? 'تم حفظ الملاحظة' : 'Developer note saved');
+      void recordRealAction(
+        'notes',
+        draft.isNew
+          ? isAr
+            ? 'إضافة ملاحظة مطور'
+            : 'Created developer note'
+          : isAr
+          ? 'تحديث ملاحظة مطور'
+          : 'Updated developer note',
+        saved.title,
+        saved.id
+      );
+      showToast(isAr ? 'تم حفظ الملاحظة' : 'Developer note saved');
+    } catch (err) {
+      showToast(formatCloudError(err, isAr));
+    }
   };
 
   const handleDeleteNote = async (id: string) => {
     const existing = notes.find((n) => n.id === id);
-    await deleteDeveloperNote(id);
-    setNotes((prev) => prev.filter((n) => n.id !== id));
-    void recordRealAction(
-      'notes',
-      isAr ? 'حذف ملاحظة مطور' : 'Deleted developer note',
-      existing?.title || id,
-      id
-    );
+    try {
+      await deleteDeveloperNote(id);
+      setNotes((prev) => prev.filter((n) => n.id !== id));
+      void recordRealAction(
+        'notes',
+        isAr ? 'حذف ملاحظة مطور' : 'Deleted developer note',
+        existing?.title || id,
+        id
+      );
+    } catch (err) {
+      showToast(formatCloudError(err, isAr));
+    }
   };
 
   const handleCopyPrivateUrl = async () => {
@@ -1168,7 +1343,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
     { id: 'site_editor', label: isAr ? 'تحرير الموقع بعد النشر' : 'Live Site Editor', Icon: Globe },
     { id: 'visual_studio', label: isAr ? 'الاستوديو البصري' : 'Visual Studio', Icon: LayoutTemplate },
     { id: 'color_lab', label: isAr ? 'مختبر الألوان' : 'Color Lab', Icon: Palette },
-    { id: 'motion', label: isAr ? 'مختبر الحركة' : 'Motion Lab', Icon: Sparkles },
+    { id: 'motion', label: isAr ? 'مختبر الحركة' : 'Motion Lab', Icon: Wind },
     { id: 'appearance', label: isAr ? 'المظهر والتخطيط' : 'Appearance', Icon: LayoutGrid },
     { id: 'profiles_hub', label: isAr ? 'الملفات والتجارب' : 'Profiles & Lab', Icon: Layers },
     { id: 'catalog', label: isAr ? 'التطبيقات' : 'Apps', Icon: AppWindow, badge: cloudApplications.length },
@@ -1703,6 +1878,37 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
           style={{ backgroundImage: resolvedActivePage.gradientCss || undefined }}
           className={`${activeTransitionClass} min-w-0 space-y-6`}
         >
+          {loadErrors.length > 0 && (
+            <div
+              role="alert"
+              className="rounded-[var(--cmd-radius)] border border-red-500/40 bg-red-500/10 p-4 text-xs text-red-700 dark:text-red-300 space-y-2"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 font-semibold">
+                  <AlertTriangle size={15} className="shrink-0" />
+                  <span>
+                    {isAr
+                      ? 'تعذر تحميل بعض البيانات الفعلية من قاعدة البيانات:'
+                      : 'Some real-time database queries failed:'}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void loadDashboardData()}
+                  className="inline-flex min-h-[32px] items-center gap-1.5 rounded-lg border border-red-500/40 bg-[var(--cmd-surface)] px-3 font-semibold text-[var(--cmd-text)] cursor-pointer"
+                >
+                  <RefreshCw size={12} />
+                  <span>{isAr ? 'إعادة المحاولة' : 'Retry'}</span>
+                </button>
+              </div>
+              <ul className="list-disc ps-5 space-y-0.5">
+                {loadErrors.map((errText, idx) => (
+                  <li key={idx}>{errText}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+
           {/* ============================================================== */}
           {/* TAB 1: COMMAND HOME                                            */}
           {/* ============================================================== */}
@@ -1790,10 +1996,12 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
               lang={lang}
               colorLab={effectiveStudio.colorLab}
               isDark={resolvedDark}
+              publishingToSite={publishingPalette}
               onUpdateColorLab={(nextLab, note) =>
                 commitStudio({ ...studio, colorLab: nextLab }, note)
               }
               onFavoritePalette={(name, tokens) => handleAddFavorite('palette', name, tokens)}
+              onPublishToPublicSite={handlePublishColorLabToSite}
             />
           )}
 
@@ -2532,7 +2740,10 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                 {[
                   { label: copy.analytics.kpis.visits, val: stats.totalPageViews },
                   { label: copy.analytics.kpis.appViews, val: stats.totalAppViews },
-                  { label: copy.analytics.kpis.gamePlays, val: stats.totalGamePlays },
+                  {
+                    label: copy.analytics.kpis.gamePlays,
+                    val: cloudApplications.filter((a) => a.status === 'published').length,
+                  },
                   { label: copy.analytics.kpis.inquiries, val: inquiries.length },
                 ].map((kpi) => (
                   <div
@@ -2578,9 +2789,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                     <div className="h-52 flex items-end gap-2 pt-4">
                       {last14.map((row) => {
                         const visitsH = Math.round((row.pageViews / maxBar) * 100);
-                        const engH = Math.round(
-                          ((row.appViews + row.gamePlays) / maxBar) * 100
-                        );
+                        const engH = Math.round((row.appViews / maxBar) * 100);
                         return (
                           <div
                             key={row.dateKey}
@@ -2940,7 +3149,10 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                   <div className="grid grid-cols-2 gap-2 text-xs">
                     <button
                       type="button"
-                      onClick={() => setDefaultDarkMode(false)}
+                      onClick={() => {
+                        configDirtyRef.current = true;
+                        setDefaultDarkMode(false);
+                      }}
                       className={`min-h-[36px] rounded-lg border font-semibold cursor-pointer ${
                         !defaultDarkMode
                           ? 'border-[var(--cmd-primary)] bg-[var(--cmd-primary)] text-[var(--cmd-on-primary)]'
@@ -2951,7 +3163,10 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                     </button>
                     <button
                       type="button"
-                      onClick={() => setDefaultDarkMode(true)}
+                      onClick={() => {
+                        configDirtyRef.current = true;
+                        setDefaultDarkMode(true);
+                      }}
                       className={`min-h-[36px] rounded-lg border font-semibold cursor-pointer ${
                         defaultDarkMode
                           ? 'border-[var(--cmd-primary)] bg-[var(--cmd-primary)] text-[var(--cmd-on-primary)]'
@@ -2967,7 +3182,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                     onClick={onOpenVisualStudioOnSite}
                     className="w-full flex min-h-[38px] items-center justify-center gap-2 rounded-lg bg-[var(--cmd-accent)] text-[#0B1612] px-4 text-xs font-semibold cursor-pointer"
                   >
-                    <Sparkles size={14} />
+                    <Palette size={14} />
                     <span>{copy.design.openStudioBtn}</span>
                   </button>
                 </div>
@@ -3012,6 +3227,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                 settings={btnSettings}
                 publishing={publishing}
                 onChange={(updated) => {
+                  configDirtyRef.current = true;
                   setBtnSettings(updated);
                   try {
                     window.localStorage.setItem(
@@ -3074,7 +3290,10 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                     <input
                       type="checkbox"
                       checked={announcementEnabled}
-                      onChange={(e) => setAnnouncementEnabled(e.target.checked)}
+                      onChange={(e) => {
+                        configDirtyRef.current = true;
+                        setAnnouncementEnabled(e.target.checked);
+                      }}
                     />
                     <span className="font-medium">{copy.settings.announcementEnable}</span>
                   </label>
@@ -3083,7 +3302,10 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                     type="text"
                     maxLength={180}
                     value={announcementEn}
-                    onChange={(e) => setAnnouncementEn(e.target.value)}
+                    onChange={(e) => {
+                      configDirtyRef.current = true;
+                      setAnnouncementEn(e.target.value);
+                    }}
                     placeholder={copy.settings.announcementEn}
                     className="min-h-[38px] w-full rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-bg)] px-3"
                   />
@@ -3092,7 +3314,10 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                     type="text"
                     maxLength={180}
                     value={announcementAr}
-                    onChange={(e) => setAnnouncementAr(e.target.value)}
+                    onChange={(e) => {
+                      configDirtyRef.current = true;
+                      setAnnouncementAr(e.target.value);
+                    }}
                     placeholder={copy.settings.announcementAr}
                     className="min-h-[38px] w-full rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-bg)] px-3"
                   />
@@ -3106,7 +3331,10 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                     <input
                       type="checkbox"
                       checked={sponsorshipEnabled}
-                      onChange={(e) => setSponsorshipEnabled(e.target.checked)}
+                      onChange={(e) => {
+                        configDirtyRef.current = true;
+                        setSponsorshipEnabled(e.target.checked);
+                      }}
                     />
                     <span className="font-medium">{copy.settings.sponsorshipEnable}</span>
                   </label>
@@ -3114,7 +3342,10 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                     type="text"
                     maxLength={80}
                     value={sponsorshipPartnerName}
-                    onChange={(e) => setSponsorshipPartnerName(e.target.value)}
+                    onChange={(e) => {
+                      configDirtyRef.current = true;
+                      setSponsorshipPartnerName(e.target.value);
+                    }}
                     placeholder={copy.settings.sponsorshipPartnerName}
                     className="min-h-[38px] w-full rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-bg)] px-3"
                   />
@@ -3123,7 +3354,10 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                     type="url"
                     maxLength={300}
                     value={sponsorshipPartnerUrl}
-                    onChange={(e) => setSponsorshipPartnerUrl(e.target.value)}
+                    onChange={(e) => {
+                      configDirtyRef.current = true;
+                      setSponsorshipPartnerUrl(e.target.value);
+                    }}
                     placeholder={copy.settings.sponsorshipPartnerUrl}
                     className="min-h-[38px] w-full rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-bg)] px-3 font-mono"
                   />
@@ -3132,7 +3366,10 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                       dir="ltr"
                       type="text"
                       value={sponsorshipLabelEn}
-                      onChange={(e) => setSponsorshipLabelEn(e.target.value)}
+                      onChange={(e) => {
+                        configDirtyRef.current = true;
+                        setSponsorshipLabelEn(e.target.value);
+                      }}
                       placeholder={copy.settings.sponsorshipLabelEn}
                       className="min-h-[36px] rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-bg)] px-3"
                     />
@@ -3140,7 +3377,10 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                       dir="rtl"
                       type="text"
                       value={sponsorshipLabelAr}
-                      onChange={(e) => setSponsorshipLabelAr(e.target.value)}
+                      onChange={(e) => {
+                        configDirtyRef.current = true;
+                        setSponsorshipLabelAr(e.target.value);
+                      }}
                       placeholder={copy.settings.sponsorshipLabelAr}
                       className="min-h-[36px] rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-bg)] px-3"
                     />
@@ -3183,7 +3423,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
               { id: 'home' as CommandTabId, label: isAr ? 'الرئيسية' : 'Home', Icon: Home },
               { id: 'catalog' as CommandTabId, label: isAr ? 'التطبيقات' : 'Apps', Icon: AppWindow },
               { id: 'notes' as CommandTabId, label: isAr ? 'الملاحظات' : 'Notes', Icon: StickyNote },
-              { id: 'motion' as CommandTabId, label: isAr ? 'الحركة' : 'Motion', Icon: Sparkles },
+              { id: 'motion' as CommandTabId, label: isAr ? 'الحركة' : 'Motion', Icon: Wind },
             ]
           ).map(({ id, label, Icon }) => (
             <button

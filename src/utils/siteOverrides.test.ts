@@ -22,15 +22,26 @@ test('normalizeSectionOrder preserves valid IDs and appends missing sections wit
   assert.ok(!normalized.includes('invalid_id' as never));
 });
 
+test('normalizeSectionOrder retains active non-game sections and excludes arcade', () => {
+  const custom = ['hero', 'promotions', 'arcade', 'custom_blocks', 'catalog'];
+  const normalized = normalizeSectionOrder(custom);
+
+  assert.ok(normalized.includes('promotions'));
+  assert.ok(normalized.includes('custom_blocks'));
+  assert.ok(!normalized.includes('arcade'));
+  assert.equal(normalized[1], 'promotions');
+  assert.equal(normalized[2], 'custom_blocks');
+});
+
 test('moveSectionInOrder shifts sections up and down safely at boundaries', () => {
   const movedDown = moveSectionInOrder(DEFAULT_SECTION_ORDER, 'hero', 'down');
-  assert.equal(movedDown[0], 'promotions');
+  assert.equal(movedDown[0], 'catalog');
   assert.equal(movedDown[1], 'hero');
 
   const unchangedTop = moveSectionInOrder(DEFAULT_SECTION_ORDER, 'hero', 'up');
   assert.deepEqual(unchangedTop, DEFAULT_SECTION_ORDER);
 
-  const unchangedBottom = moveSectionInOrder(DEFAULT_SECTION_ORDER, 'custom_blocks', 'down');
+  const unchangedBottom = moveSectionInOrder(DEFAULT_SECTION_ORDER, 'contact', 'down');
   assert.deepEqual(unchangedBottom, DEFAULT_SECTION_ORDER);
 });
 
@@ -38,11 +49,11 @@ test('toggleSectionVisibility protects hero and toggles optional sections cleanl
   const afterHero = toggleSectionVisibility([], 'hero');
   assert.deepEqual(afterHero, []);
 
-  const afterHide = toggleSectionVisibility([], 'arcade');
-  assert.deepEqual(afterHide, ['arcade']);
+  const afterHide = toggleSectionVisibility([], 'ecosystem');
+  assert.deepEqual(afterHide, ['ecosystem']);
 
-  const afterShow = toggleSectionVisibility(['arcade', 'roadmap'], 'arcade');
-  assert.deepEqual(afterShow, ['roadmap']);
+  const afterShow = toggleSectionVisibility(['ecosystem', 'features'], 'ecosystem');
+  assert.deepEqual(afterShow, ['features']);
 });
 
 test('sanitizeSiteOverrides enforces blueprint limits and strips unsafe markup', () => {

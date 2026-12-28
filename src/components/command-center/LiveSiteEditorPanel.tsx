@@ -36,6 +36,7 @@ import {
   publishLiveSiteOverrides,
   resetLiveSiteOverrides,
 } from '../../services/siteOverridesService';
+import { formatCloudError } from '../../services/firestoreService';
 import type { CommandTabId } from '../../types/commandCenter';
 
 type EditorSubTab = 'brand' | 'texts' | 'sections' | 'blocks' | 'legal';
@@ -82,23 +83,30 @@ export const LiveSiteEditorPanel: React.FC<LiveSiteEditorPanelProps> = ({
 }) => {
   const isAr = lang === 'ar';
   const [subTab, setSubTab] = useState<EditorSubTab>('brand');
-  const [draft, setDraft] = useState<SiteOverridesDoc>(() =>
+  const [draft, setDraftState] = useState<SiteOverridesDoc>(() =>
     initialOverrides ? structuredClone(initialOverrides) : createDefaultSiteOverrides()
   );
+  const [isDirty, setIsDirty] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [resetting, setResetting] = useState(false);
   const [editingBlock, setEditingBlock] = useState<CustomLiveBlock | null>(null);
 
+  const setDraft = (next: SiteOverridesDoc) => {
+    setIsDirty(true);
+    setDraftState(next);
+  };
+
   useEffect(() => {
-    if (initialOverrides) {
-      setDraft(structuredClone(initialOverrides));
+    if (initialOverrides && !isDirty) {
+      setDraftState(structuredClone(initialOverrides));
     }
-  }, [initialOverrides]);
+  }, [initialOverrides, isDirty]);
 
   const handlePublishAll = async () => {
     setPublishing(true);
     try {
       await publishLiveSiteOverrides(draft, ownerUid);
+      setIsDirty(false);
       await onRefreshPublicData();
       onRecordAction(
         isAr ? 'نشر تحديثات الموقع المباشرة' : 'Published live site content overrides',
@@ -109,10 +117,8 @@ export const LiveSiteEditorPanel: React.FC<LiveSiteEditorPanelProps> = ({
           ? 'تم نشر كافة التعديلات على الموقع المباشر لجميع الزوار!'
           : 'All live site updates published to visitors!'
       );
-    } catch {
-      onNotify(
-        isAr ? 'تعذر حفظ التحديثات، تحقق من الاتصال' : 'Failed to publish site updates'
-      );
+    } catch (err) {
+      onNotify(formatCloudError(err, isAr));
     } finally {
       setPublishing(false);
     }
@@ -123,7 +129,8 @@ export const LiveSiteEditorPanel: React.FC<LiveSiteEditorPanelProps> = ({
     try {
       await resetLiveSiteOverrides();
       const fresh = createDefaultSiteOverrides();
-      setDraft(fresh);
+      setIsDirty(false);
+      setDraftState(fresh);
       await onRefreshPublicData();
       onRecordAction(
         isAr ? 'استعادة النصوص والترتيب الافتراضي' : 'Reset live site overrides to defaults',
@@ -132,8 +139,8 @@ export const LiveSiteEditorPanel: React.FC<LiveSiteEditorPanelProps> = ({
       onNotify(
         isAr ? 'تمت استعادة الإعدادات الافتراضية للموقع' : 'Default website content restored'
       );
-    } catch {
-      onNotify(isAr ? 'تعذر الاستعادة' : 'Reset failed');
+    } catch (err) {
+      onNotify(formatCloudError(err, isAr));
     } finally {
       setResetting(false);
     }
@@ -432,15 +439,6 @@ export const LiveSiteEditorPanel: React.FC<LiveSiteEditorPanelProps> = ({
               onEn={(v) => setDraft({ ...draft, hero: { ...draft.hero, secondaryCtaEn: v } })}
               onAr={(v) => setDraft({ ...draft, hero: { ...draft.hero, secondaryCtaAr: v } })}
             />
-            <BilingualRow
-              isAr={isAr}
-              labelEn="Games Quick CTA"
-              labelAr="نص زر الألعاب السريع"
-              valEn={draft.hero.gamesCtaEn}
-              valAr={draft.hero.gamesCtaAr}
-              onEn={(v) => setDraft({ ...draft, hero: { ...draft.hero, gamesCtaEn: v } })}
-              onAr={(v) => setDraft({ ...draft, hero: { ...draft.hero, gamesCtaAr: v } })}
-            />
           </div>
 
           <div className="rounded-[var(--cmd-radius)] border border-[var(--cmd-border)] bg-[var(--cmd-surface)] p-5 space-y-4">
@@ -503,25 +501,6 @@ export const LiveSiteEditorPanel: React.FC<LiveSiteEditorPanelProps> = ({
                 setDraft({
                   ...draft,
                   sectionsMeta: { ...draft.sectionsMeta, universeTitleAr: v },
-                })
-              }
-            />
-            <BilingualRow
-              isAr={isAr}
-              labelEn="Mini-Games Section Title"
-              labelAr="عنوان ركن الألعاب"
-              valEn={draft.sectionsMeta.arcadeTitleEn}
-              valAr={draft.sectionsMeta.arcadeTitleAr}
-              onEn={(v) =>
-                setDraft({
-                  ...draft,
-                  sectionsMeta: { ...draft.sectionsMeta, arcadeTitleEn: v },
-                })
-              }
-              onAr={(v) =>
-                setDraft({
-                  ...draft,
-                  sectionsMeta: { ...draft.sectionsMeta, arcadeTitleAr: v },
                 })
               }
             />

@@ -10,8 +10,7 @@ import type {
   UniverseNodeLayout,
 } from '../types/universe';
 
-export const UNIVERSE_BACKDROP_IMAGE =
-  '/src/assets/images/family_universe_backdrop_1797237299098.jpg';
+export const UNIVERSE_BACKDROP_IMAGE = '';
 
 const CANONICAL_NODE_POSITIONS: Record<
   string,

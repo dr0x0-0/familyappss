@@ -9,7 +9,7 @@ import {
   Pause,
   Play,
   RotateCcw,
-  Sparkles,
+  BookOpen,
   Users,
 } from 'lucide-react';
 import type { ApplicationItem, Language } from '../types/ecosystem';
@@ -824,15 +824,15 @@ export const ProductMotionPreview: React.FC<ProductMotionPreviewProps> = ({
                       </div>
                       <div className="rounded-xl border border-[#C6A96A]/45 bg-[var(--fa-surface)] p-3 space-y-1.5 text-xs">
                         <div className="flex items-center gap-1.5 text-[10px] font-semibold text-[var(--fa-accent)]">
-                          <Sparkles size={12} />
+                          <BookOpen size={12} />
                           <span>
                             {darnaTrack === 'defined'
                               ? isAr
                                 ? 'هيكلة واجهة الدروس'
                                 : 'Lesson UI Concept'
                               : isAr
-                              ? 'شرح ذكي متدرج (قريباً)'
-                              : 'Guided Study AI (Planned)'}
+                              ? 'شرح منظم متدرج (قريباً)'
+                              : 'Guided Study (Planned)'}
                           </span>
                         </div>
                         <p className="text-[11px] leading-relaxed text-[var(--fa-muted)]">

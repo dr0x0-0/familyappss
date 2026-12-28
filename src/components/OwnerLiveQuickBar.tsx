@@ -12,7 +12,7 @@ import {
   RotateCcw,
   Send,
   ShieldCheck,
-  Sparkles,
+  SlidersHorizontal,
   X,
 } from 'lucide-react';
 import type { Language } from '../types/ecosystem';
@@ -24,6 +24,7 @@ import {
   toggleSectionVisibility,
 } from '../utils/siteOverrides';
 import { publishLiveSiteOverrides } from '../services/siteOverridesService';
+import { formatCloudError } from '../services/firestoreService';
 
 interface OwnerLiveQuickBarProps {
   lang: Language;
@@ -60,8 +61,10 @@ export const OwnerLiveQuickBar: React.FC<OwnerLiveQuickBarProps> = ({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
-    setDraft(overrides ? structuredClone(overrides) : createDefaultSiteOverrides());
-  }, [overrides]);
+    if (!editingSection) {
+      setDraft(overrides ? structuredClone(overrides) : createDefaultSiteOverrides());
+    }
+  }, [overrides, editingSection]);
 
   const handleSaveDraft = async (nextDraft: SiteOverridesDoc) => {
     setSaving(true);
@@ -71,8 +74,8 @@ export const OwnerLiveQuickBar: React.FC<OwnerLiveQuickBarProps> = ({
       onOverridesSaved(nextDraft);
       setSavedNotice(true);
       window.setTimeout(() => setSavedNotice(false), 2400);
-    } catch {
-      setErrorMsg(isAr ? 'تعذر حفظ التعديلات الآن' : 'Failed to publish live changes');
+    } catch (err) {
+      setErrorMsg(formatCloudError(err, isAr));
     } finally {
       setSaving(false);
     }
@@ -170,7 +173,7 @@ export const OwnerLiveQuickBar: React.FC<OwnerLiveQuickBarProps> = ({
           >
             <div className="flex items-center justify-between border-b border-[var(--fa-border)] px-5 py-4">
               <div className="flex items-center gap-2">
-                <Sparkles size={16} className="text-[var(--fa-accent)]" />
+                <SlidersHorizontal size={16} className="text-[var(--fa-accent)]" />
                 <div>
                   <h2 className="font-display text-base font-semibold">
                     {isAr ? SECTION_LABELS[editingSection].ar : SECTION_LABELS[editingSection].en}
@@ -398,68 +401,6 @@ export const OwnerLiveQuickBar: React.FC<OwnerLiveQuickBarProps> = ({
                 </>
               )}
 
-              {editingSection === 'arcade' && (
-                <>
-                  <BilingualFieldPair
-                    isAr={isAr}
-                    labelEn="Arcade Kicker"
-                    labelAr="عنوان مصغر للألعاب"
-                    valEn={draft.sectionsMeta.arcadeKickerEn}
-                    valAr={draft.sectionsMeta.arcadeKickerAr}
-                    onChangeEn={(v) =>
-                      setDraft({
-                        ...draft,
-                        sectionsMeta: { ...draft.sectionsMeta, arcadeKickerEn: v },
-                      })
-                    }
-                    onChangeAr={(v) =>
-                      setDraft({
-                        ...draft,
-                        sectionsMeta: { ...draft.sectionsMeta, arcadeKickerAr: v },
-                      })
-                    }
-                  />
-                  <BilingualFieldPair
-                    isAr={isAr}
-                    labelEn="Arcade Title"
-                    labelAr="عنوان ركن الألعاب"
-                    valEn={draft.sectionsMeta.arcadeTitleEn}
-                    valAr={draft.sectionsMeta.arcadeTitleAr}
-                    onChangeEn={(v) =>
-                      setDraft({
-                        ...draft,
-                        sectionsMeta: { ...draft.sectionsMeta, arcadeTitleEn: v },
-                      })
-                    }
-                    onChangeAr={(v) =>
-                      setDraft({
-                        ...draft,
-                        sectionsMeta: { ...draft.sectionsMeta, arcadeTitleAr: v },
-                      })
-                    }
-                  />
-                  <BilingualFieldPair
-                    isAr={isAr}
-                    textarea
-                    labelEn="Arcade Subtitle"
-                    labelAr="وصف ركن الألعاب"
-                    valEn={draft.sectionsMeta.arcadeSubtitleEn}
-                    valAr={draft.sectionsMeta.arcadeSubtitleAr}
-                    onChangeEn={(v) =>
-                      setDraft({
-                        ...draft,
-                        sectionsMeta: { ...draft.sectionsMeta, arcadeSubtitleEn: v },
-                      })
-                    }
-                    onChangeAr={(v) =>
-                      setDraft({
-                        ...draft,
-                        sectionsMeta: { ...draft.sectionsMeta, arcadeSubtitleAr: v },
-                      })
-                    }
-                  />
-                </>
-              )}
 
               {editingSection === 'roadmap' && (
                 <>
@@ -831,6 +772,7 @@ export const SectionLiveEditWrapper: React.FC<SectionLiveEditWrapperProps> = ({
 }) => {
   const isAr = lang === 'ar';
   const [busy, setBusy] = useState(false);
+  const [inlineError, setInlineError] = useState<string | null>(null);
 
   if (!active) {
     return <>{children}</>;
@@ -840,9 +782,12 @@ export const SectionLiveEditWrapper: React.FC<SectionLiveEditWrapperProps> = ({
 
   const applyAndPublish = async (next: SiteOverridesDoc) => {
     setBusy(true);
+    setInlineError(null);
     try {
       await publishLiveSiteOverrides(next, ownerUid);
       onOverridesUpdated(next);
+    } catch (err) {
+      setInlineError(formatCloudError(err, isAr));
     } finally {
       setBusy(false);
     }
@@ -850,11 +795,21 @@ export const SectionLiveEditWrapper: React.FC<SectionLiveEditWrapperProps> = ({
 
   return (
     <div className={`relative group border-y border-dashed border-[var(--fa-accent)]/60 ${isHidden ? 'opacity-55' : ''}`}>
-      <div className="sticky top-16 z-20 mx-auto max-w-[1200px] px-4 pt-2 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+      <div className="sticky top-14 md:top-16 z-20 mx-auto max-w-[1200px] px-4 pt-2 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
         <div className="pointer-events-auto inline-flex flex-wrap items-center gap-1 rounded-xl border border-[var(--fa-border-strong)] bg-[var(--fa-surface)]/95 backdrop-blur px-2.5 py-1.5 text-[11px] font-semibold shadow-lg">
           <span className="text-[var(--fa-primary)] px-1.5">
             {isAr ? SECTION_LABELS[sectionId].ar : SECTION_LABELS[sectionId].en}
           </span>
+          {isHidden && (
+            <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-amber-600 dark:text-amber-400">
+              {isAr ? 'مخفي عن الزوار' : 'Hidden'}
+            </span>
+          )}
+          {inlineError && (
+            <span className="rounded bg-red-500/15 px-2 py-0.5 text-[10px] font-semibold text-red-600 dark:text-red-400">
+              {inlineError}
+            </span>
+          )}
           <button
             type="button"
             disabled={busy || index === 0}

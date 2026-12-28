@@ -40,7 +40,12 @@ export const WirdUpdateSettingsPanel: React.FC<WirdUpdateSettingsPanelProps> = (
   onSaved,
 }) => {
   const isAr = lang === 'ar';
-  const [draft, setDraft] = useState<WirdUpdateManifest>(DEFAULT_WIRD_UPDATE_MANIFEST);
+  const [draft, setDraftRaw] = useState<WirdUpdateManifest>(DEFAULT_WIRD_UPDATE_MANIFEST);
+  const dirtyRef = React.useRef(false);
+  const setDraft: React.Dispatch<React.SetStateAction<WirdUpdateManifest>> = (value) => {
+    dirtyRef.current = true;
+    setDraftRaw(value);
+  };
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -51,7 +56,9 @@ export const WirdUpdateSettingsPanel: React.FC<WirdUpdateSettingsPanelProps> = (
 
   useEffect(() => {
     const unsub = subscribeWirdUpdateManifest((remote) => {
-      setDraft(remote);
+      if (!dirtyRef.current) {
+        setDraftRaw(remote);
+      }
     });
     return () => unsub();
   }, []);
@@ -116,7 +123,8 @@ export const WirdUpdateSettingsPanel: React.FC<WirdUpdateSettingsPanelProps> = (
     setErrorMsg(null);
     try {
       const clean = await saveWirdUpdateManifest(normalizeWirdUpdateManifest(draft), ownerUid);
-      setDraft(clean);
+      dirtyRef.current = false;
+      setDraftRaw(clean);
       onSaved?.(clean);
       showTempMessage(
         isAr

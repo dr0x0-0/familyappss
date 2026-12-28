@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowUpLeft, ArrowUpRight, Sparkles } from 'lucide-react';
+import { ArrowUpLeft, ArrowUpRight } from 'lucide-react';
 import type { Language } from '../types/ecosystem';
 import type { CustomBlockPlacement, CustomLiveBlock } from '../types/siteOverrides';
 import { isSafeExternalUrl } from '../utils/validation';
@@ -82,7 +82,6 @@ export const CustomBlocksSection: React.FC<CustomBlocksSectionProps> = ({
                   )}
                   {badge && (
                     <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--fa-accent)]">
-                      <Sparkles size={12} aria-hidden="true" />
                       {badge}
                     </span>
                   )}

@@ -33,10 +33,10 @@ test('deriveThemeVariables produces complete CSS tokens with safe contrast compe
     DEFAULT_SURFACE_CONFIG,
     MOTION_PRESETS.high
   );
-  assert.equal(vars['--fa-bg'], '#F7F3E9');
+  assert.equal(vars['--fa-bg'], '#FAF9F6');
   // Contrast guard automatically flips light ink back to dark ink on light canvas
   assert.ok(getContrastRatio(vars['--fa-bg'], vars['--fa-text']) >= 4.5);
-  assert.equal(vars['--fa-radius'], '16px');
+  assert.equal(vars['--fa-radius'], '10px');
 });
 
 test('generateHarmoniousPalette builds distinct accessible light and dark palettes', () => {
@@ -56,7 +56,7 @@ test('parseImportedProfileJson validates and normalizes imported JSON configs', 
   });
   const ok = parseImportedProfileJson(validPayload);
   assert.equal(ok.valid, true);
-  assert.equal(ok.palette?.primary, '#34D399');
+  assert.equal(ok.palette?.primary, '#4FB08B');
   assert.equal(ok.motion?.speed, 1.5);
 
   const bad = parseImportedProfileJson('{"palette":{"bg":"nope"}}');
@@ -71,5 +71,5 @@ test('formatCssVariablesExport outputs clean :root CSS block', () => {
   );
   const css = formatCssVariablesExport(vars);
   assert.ok(css.startsWith(':root {'));
-  assert.ok(css.includes('--fa-primary: #34D399;'));
+  assert.ok(css.includes('--fa-primary: #4FB08B;'));
 });

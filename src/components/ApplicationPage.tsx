@@ -4,9 +4,9 @@ import {
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
+  Download,
   FileText,
   Layers,
-  Sparkles,
   Star,
 } from 'lucide-react';
 import type {
@@ -14,7 +14,6 @@ import type {
   DownloadButtonSettings,
   Language,
 } from '../types/ecosystem';
-import { DEFAULT_DOWNLOAD_BUTTON_SETTINGS } from '../types/ecosystem';
 import type { MotionConfig } from '../types/studio';
 import type { AppReviewItem } from '../types/cms';
 import { fetchAllReviews } from '../services/cmsService';
@@ -23,10 +22,7 @@ import { isSafeExternalUrl } from '../utils/validation';
 import { AppArtwork } from './AppArtwork';
 import { AppIcon } from './AppIcon';
 import { AppMediaGallery } from './AppMediaGallery';
-import { KineticBlock } from './KineticBlock';
-import { ProductMotionPreview } from './ProductMotionPreview';
 import { ProductTimelineReleases } from './ProductTimelineReleases';
-import { StyledDownloadButton } from './StyledDownloadButton';
 import type { WirdUpdateManifest } from '../utils/wirdUpdate';
 
 interface ApplicationPageProps {
@@ -51,14 +47,11 @@ export const ApplicationPage: React.FC<ApplicationPageProps> = ({
   lang,
   sanctuaryMode,
   motionConfig,
-  replaySeed,
   reducedMotion,
-  downloadSettings = DEFAULT_DOWNLOAD_BUTTON_SETTINGS,
   releaseUpdate = null,
   onSelectApp,
   onBackToCatalog,
   onNavigateToDownload,
-  onEnterLaunchTheater,
 }) => {
   const t = getCopy(lang);
   const isRtl = lang === 'ar';
@@ -78,10 +71,8 @@ export const ApplicationPage: React.FC<ApplicationPageProps> = ({
   );
 
   const [appReviews, setAppReviews] = useState<AppReviewItem[]>([]);
-  const [showUnlinkedNotice, setShowUnlinkedNotice] = useState(false);
 
   useEffect(() => {
-    setShowUnlinkedNotice(false);
     window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
   }, [app.id, reducedMotion]);
 
@@ -105,9 +96,7 @@ export const ApplicationPage: React.FC<ApplicationPageProps> = ({
   const handleInstallAction = () => {
     if (hasOfficialPackage && onNavigateToDownload) {
       onNavigateToDownload(app);
-      return;
     }
-    setShowUnlinkedNotice((prev) => !prev);
   };
 
   const implementedList = app.implementedCapabilities?.[lang] ?? app.features[lang];
@@ -128,34 +117,23 @@ export const ApplicationPage: React.FC<ApplicationPageProps> = ({
     >
       {/* Breadcrumb & Prev/Next Application Navigation Strip */}
       <div className="border-b border-[var(--fa-border)] bg-[var(--fa-bg-alt)]/70">
-        <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6 lg:px-8">
+        <div className="mx-auto flex max-w-[1200px] flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between px-4 py-3 sm:px-6 lg:px-8">
           <button
             type="button"
             data-testid="app-page-back-btn"
             onClick={onBackToCatalog}
-            className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-[var(--fa-border)] bg-[var(--fa-surface)] px-4 py-1.5 text-xs font-semibold text-[var(--fa-text)] hover:border-[var(--fa-accent)] cursor-pointer transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex min-h-[44px] sm:min-h-[40px] self-start items-center gap-2 rounded-xl border border-[var(--fa-border)] bg-[var(--fa-surface)] px-4 py-1.5 text-xs font-semibold text-[var(--fa-text)] hover:border-[var(--fa-accent)] cursor-pointer transition-colors whitespace-nowrap shrink-0"
           >
             {isRtl ? <ArrowRight size={14} aria-hidden="true" /> : <ArrowLeft size={14} aria-hidden="true" />}
             <span>{t.appPage.backToCatalog}</span>
           </button>
 
-          <div className="flex flex-wrap items-center gap-2">
-            {onEnterLaunchTheater && (
-              <button
-                type="button"
-                data-testid={`open-theater-from-page-${app.slug}`}
-                onClick={() => onEnterLaunchTheater(app)}
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[var(--fa-accent)] bg-[var(--fa-accent)]/12 px-3.5 text-xs font-semibold text-[var(--fa-accent)] hover:bg-[var(--fa-accent)] hover:text-[var(--fa-on-accent)] cursor-pointer transition-colors whitespace-nowrap"
-              >
-                <Sparkles size={13} />
-                <span>{t.universe.inspector.launchTheaterBtn}</span>
-              </button>
-            )}
+          <div className="flex flex-nowrap overflow-x-auto no-scrollbar items-center gap-2 pb-0.5 sm:pb-0">
             {prevApp && (
               <button
                 type="button"
                 onClick={() => onSelectApp(prevApp)}
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[var(--fa-border)] bg-[var(--fa-surface)] px-3 text-xs font-semibold text-[var(--fa-text)] hover:border-[var(--fa-accent)] cursor-pointer whitespace-nowrap"
+                className="inline-flex min-h-[40px] sm:min-h-[38px] items-center gap-1.5 rounded-lg border border-[var(--fa-border)] bg-[var(--fa-surface)] px-3 text-xs font-semibold text-[var(--fa-text)] hover:border-[var(--fa-accent)] cursor-pointer whitespace-nowrap shrink-0"
               >
                 {isRtl ? <ArrowRight size={13} /> : <ArrowLeft size={13} />}
                 <span>{prevApp.name[lang]}</span>
@@ -165,7 +143,7 @@ export const ApplicationPage: React.FC<ApplicationPageProps> = ({
               <button
                 type="button"
                 onClick={() => onSelectApp(nextApp)}
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[var(--fa-border)] bg-[var(--fa-surface)] px-3 text-xs font-semibold text-[var(--fa-text)] hover:border-[var(--fa-accent)] cursor-pointer whitespace-nowrap"
+                className="inline-flex min-h-[40px] sm:min-h-[38px] items-center gap-1.5 rounded-lg border border-[var(--fa-border)] bg-[var(--fa-surface)] px-3 text-xs font-semibold text-[var(--fa-text)] hover:border-[var(--fa-accent)] cursor-pointer whitespace-nowrap shrink-0"
               >
                 <span>{nextApp.name[lang]}</span>
                 {isRtl ? <ArrowLeft size={13} /> : <ArrowRight size={13} />}
@@ -177,9 +155,9 @@ export const ApplicationPage: React.FC<ApplicationPageProps> = ({
 
       {/* Dedicated Application Hero */}
       <section className="border-b border-[var(--fa-border)] bg-[var(--fa-bg)]">
-        <div className="mx-auto max-w-[1200px] px-4 py-12 sm:px-6 lg:px-8 lg:py-20">
-          <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-center">
-            <div className="space-y-5 lg:col-span-6">
+        <div className="mx-auto max-w-[1200px] px-4 py-8 sm:px-6 sm:py-12 lg:px-8 lg:py-20">
+          <div className="grid grid-cols-1 gap-7 lg:grid-cols-12 lg:items-center lg:gap-10">
+            <div className="space-y-4 sm:space-y-5 lg:col-span-6">
               <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--fa-muted)]">
                 <span className="font-semibold text-[var(--fa-accent)]">
                   {t.catalog.categoryLabels[app.category]}
@@ -190,73 +168,33 @@ export const ApplicationPage: React.FC<ApplicationPageProps> = ({
                 <span>{platformsText}</span>
               </div>
 
-              <div className="flex items-center gap-4">
-                <AppIcon app={app} size={64} />
+              <div className="flex items-center gap-3.5 sm:gap-4">
+                <AppIcon app={app} size={52} />
                 <h1
-                  className="font-display font-semibold leading-[1.12] tracking-tight"
-                  style={{ fontSize: 'clamp(2.1rem, 3.8vw, 3.3rem)', textWrap: 'balance' }}
+                  className="font-display font-semibold leading-[1.16] tracking-tight"
+                  style={{ fontSize: 'clamp(1.75rem, 3.8vw, 3.2rem)', textWrap: 'balance' }}
                 >
                   {app.name[lang]}
                 </h1>
               </div>
 
-              <p className="text-lg font-medium text-[var(--fa-primary)]">{app.tagline[lang]}</p>
+              <p className="text-base sm:text-lg font-medium text-[var(--fa-primary)]">{app.tagline[lang]}</p>
 
-              <p className="text-base leading-relaxed text-[var(--fa-muted)]">{app.description[lang]}</p>
+              <p className="text-sm sm:text-base leading-relaxed text-[var(--fa-muted)]">{app.description[lang]}</p>
 
-              {/* Safe Installation & Release Action */}
-              <div className="pt-3 space-y-3 border-t border-[var(--fa-border)]">
+              {/* Plain Status Note (No install button in hero — download lives calmly at page bottom when published) */}
+              <div className="pt-3 border-t border-[var(--fa-border)]">
                 <p className="text-xs leading-relaxed text-[var(--fa-muted)]">
                   {hasOfficialPackage
                     ? isRtl
-                      ? 'الحزمة الرسمية المعتمدة لهذا التطبيق جاهزة الآن للتنزيل المباشر.'
-                      : 'The verified official release package is ready for direct download.'
+                      ? 'الحالة: إصدار رسمي معتمد. تتوفر تفاصيل التنزيل أسفل هذه الصفحة.'
+                      : 'Status: Approved official release. Download details are available at the bottom of this page.'
                     : app.status === 'published'
                     ? t.modal.samplePublishedNote
                     : app.status === 'in_development'
                     ? t.modal.inDevNote
                     : t.modal.plannedNote}
                 </p>
-
-                <div className="flex flex-wrap items-center gap-3 pt-1">
-                  <StyledDownloadButton
-                    lang={lang}
-                    settings={downloadSettings}
-                    label={
-                      app.installLabel?.[lang] ||
-                      (lang === 'ar' ? `تثبيت ${app.name.ar}` : `Install ${app.name.en}`)
-                    }
-                    unlinked={!hasOfficialPackage}
-                    testId={`product-install-btn-${app.slug}`}
-                    onClick={handleInstallAction}
-                  />
-
-                  {onEnterLaunchTheater && (
-                    <button
-                      type="button"
-                      onClick={() => onEnterLaunchTheater(app)}
-                      className="inline-flex min-h-[46px] items-center gap-2 rounded-xl border border-[var(--fa-border-strong)] bg-[var(--fa-surface)] px-5 py-3 text-xs font-semibold text-[var(--fa-primary)] hover:border-[var(--fa-accent)] cursor-pointer transition-colors"
-                    >
-                      <Sparkles size={16} aria-hidden="true" />
-                      <span>{t.universe.inspector.launchTheaterBtn}</span>
-                    </button>
-                  )}
-                </div>
-
-                {showUnlinkedNotice && !hasOfficialPackage && (
-                    <div
-                      data-testid="product-unlinked-banner"
-                      role="status"
-                      className="w-full rounded-xl border border-[var(--fa-border-strong)] bg-[var(--fa-bg-alt)] px-4 py-3 text-xs leading-relaxed text-[var(--fa-text)]"
-                    >
-                      <strong className="block font-semibold text-[var(--fa-accent)] mb-0.5">
-                        {t.catalog.installComingSoon}
-                      </strong>
-                      <span className="text-[var(--fa-muted)]">
-                        {t.catalog.installUnlinkedNote}
-                      </span>
-                    </div>
-                  )}
 
                 {releaseUpdate && (
                   <div
@@ -298,51 +236,16 @@ export const ApplicationPage: React.FC<ApplicationPageProps> = ({
             </div>
 
             <div className="lg:col-span-6">
-              <KineticBlock
-                motionConfig={motionConfig}
-                reducedMotion={reducedMotion}
-                replaySeed={replaySeed}
-                enableTilt
-                className="overflow-hidden border border-[var(--fa-border-strong)] bg-[var(--fa-surface)] p-3"
-              >
+              <div className="overflow-hidden rounded-xl border border-[var(--fa-border)] bg-[var(--fa-surface)] p-3">
                 <AppArtwork
                   app={app}
                   lang={lang}
                   sanctuaryMode={sanctuaryMode}
                   showIconBadge
-                  className="aspect-[4/3] w-full rounded-xl border border-[var(--fa-border)]"
+                  className="aspect-[4/3] w-full rounded-lg border border-[var(--fa-border)]"
                 />
-              </KineticBlock>
+              </div>
             </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Full-Width Interactive Smartphone Walkthrough & Visual Presentation */}
-      <section className="border-b border-[var(--fa-border)] bg-[var(--fa-bg-alt)]">
-        <div className="mx-auto max-w-[1200px] px-4 py-14 sm:px-6 lg:px-8 lg:py-20 space-y-8">
-          <div className="max-w-2xl space-y-2">
-            <p className="text-xs font-semibold tracking-wider text-[var(--fa-accent)] uppercase">
-              {app.name[lang]}
-            </p>
-            <h2 className="font-display text-2xl sm:text-3xl font-semibold">
-              {t.appPage.sandboxHeading}
-            </h2>
-            <p className="text-sm sm:text-base text-[var(--fa-muted)]">
-              {t.appPage.sandboxSubtitle}
-            </p>
-          </div>
-
-          <div
-            data-testid={`app-sandbox-${app.slug}`}
-            style={{ borderRadius: 'var(--fa-radius)' }}
-            className="border border-[var(--fa-border-strong)] bg-[var(--fa-surface)] p-6 sm:p-8"
-          >
-            <ProductMotionPreview
-              app={app}
-              lang={lang}
-              reducedMotion={reducedMotion}
-            />
           </div>
         </div>
       </section>
@@ -377,7 +280,7 @@ export const ApplicationPage: React.FC<ApplicationPageProps> = ({
 
       {/* Core Capabilities + Honest Implemented vs Planned Separation + Related Products */}
       <section className="border-b border-[var(--fa-border)] bg-[var(--fa-bg)]">
-        <div className="mx-auto max-w-[1200px] px-4 py-14 sm:px-6 lg:px-8 lg:py-20 space-y-14">
+        <div className="mx-auto max-w-[1200px] px-4 py-10 sm:px-6 sm:py-14 lg:px-8 lg:py-20 space-y-10 sm:space-y-14">
           <div className="space-y-6">
             <h2 className="font-display text-2xl font-semibold">{t.appPage.principlesHeading}</h2>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -510,6 +413,31 @@ export const ApplicationPage: React.FC<ApplicationPageProps> = ({
           <div className="border-t border-[var(--fa-border)] pt-12">
             <ProductTimelineReleases lang={lang} app={app} showCmsReleases />
           </div>
+
+          {/* Calm Official Package Section — strictly at bottom & only for real verified packages */}
+          {hasOfficialPackage && (
+            <div className="rounded-xl border border-[var(--fa-border-strong)] bg-[var(--fa-bg-alt)]/60 p-5 sm:p-8 flex flex-col gap-4 sm:gap-5 sm:flex-row sm:items-center sm:justify-between">
+              <div className="space-y-1.5 max-w-xl">
+                <h2 className="font-display text-lg font-semibold text-[var(--fa-text)]">
+                  {isRtl ? `تنزيل ${app.name.ar}` : `Download ${app.name.en}`}
+                </h2>
+                <p className="text-xs sm:text-sm leading-relaxed text-[var(--fa-muted)]">
+                  {isRtl
+                    ? 'يمكنك الحصول على الحزمة الرسمية المعتمدة عبر صفحة التنزيل.'
+                    : 'Access the approved official release package through the download page.'}
+                </p>
+              </div>
+              <button
+                type="button"
+                data-testid={`product-install-btn-${app.slug}`}
+                onClick={handleInstallAction}
+                className="inline-flex min-h-[48px] sm:min-h-[44px] w-full sm:w-auto items-center justify-center gap-2 rounded-lg bg-[var(--fa-primary)] px-6 text-sm font-semibold text-[var(--fa-on-primary)] hover:bg-[var(--fa-primary-deep)] transition-colors cursor-pointer shrink-0"
+              >
+                <Download size={16} aria-hidden="true" />
+                <span>{isRtl ? 'الانتقال إلى صفحة التنزيل' : 'Open Download Page'}</span>
+              </button>
+            </div>
+          )}
 
           {relatedApps.length > 0 && (
             <div className="space-y-6 border-t border-[var(--fa-border)] pt-12">

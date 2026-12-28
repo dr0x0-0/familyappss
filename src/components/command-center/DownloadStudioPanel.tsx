@@ -543,14 +543,6 @@ export const DownloadStudioPanel: React.FC<DownloadStudioPanelProps> = ({
                 />
                 <span>{isAr ? 'إظهار بطاقات الأمان والضمان' : 'Show Assurance Cards'}</span>
               </label>
-              <label className="inline-flex items-center gap-2 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={normalized.showSnakeGame}
-                  onChange={(e) => patch({ showSnakeGame: e.target.checked })}
-                />
-                <span>{isAr ? 'إظهار لعبة الثعبان أثناء الانتظار' : 'Show Snake Game Lounge'}</span>
-              </label>
               <label className="inline-flex items-center gap-2 cursor-pointer sm:col-span-2">
                 <input
                   type="checkbox"

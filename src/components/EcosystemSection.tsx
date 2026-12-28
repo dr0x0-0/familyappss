@@ -9,7 +9,6 @@ import { useResolvedCopy } from '../context/SiteLiveContentContext';
 import { SPONSORSHIP_CONFIG } from '../data/applications';
 import { isSafeExternalUrl, validateContactForm } from '../utils/validation';
 import { submitVisitorInquiry } from '../services/firestoreService';
-import { KineticBlock } from './KineticBlock';
 import { ProductTimelineReleases } from './ProductTimelineReleases';
 import { AppMediaGallery } from './AppMediaGallery';
 
@@ -38,7 +37,6 @@ export const EcosystemSection: React.FC<EcosystemSectionProps> = ({
   showContact = true,
 }) => {
   const t = useResolvedCopy(lang);
-  const isRtl = lang === 'ar';
 
   const [formState, setFormState] = useState<ContactFormInput>({
     name: '',
@@ -110,25 +108,19 @@ export const EcosystemSection: React.FC<EcosystemSectionProps> = ({
         id="ecosystem"
         className="border-b border-[var(--fa-border)] bg-[var(--fa-bg)] text-[var(--fa-text)] transition-colors duration-300"
       >
-        <div className="mx-auto max-w-[1200px] px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
-          <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-start">
-            <KineticBlock
-              motionConfig={motionConfig}
-              reducedMotion={reducedMotion}
-              replaySeed={replaySeed}
-              isRtl={isRtl}
-              className="space-y-4 lg:col-span-5"
-            >
+        <div className="mx-auto max-w-[1200px] px-4 py-10 sm:px-6 sm:py-16 lg:px-8 lg:py-24">
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start lg:gap-10">
+            <div className="space-y-4 lg:col-span-5">
               <p className="text-xs font-semibold tracking-wider text-[var(--fa-accent)]">
                 {t.ecosystem.kicker}
               </p>
               <h2
-                className="font-display text-3xl font-semibold tracking-tight sm:text-4xl"
+                className="font-display text-2xl sm:text-3xl lg:text-4xl font-semibold tracking-tight"
                 style={{ textWrap: 'balance' }}
               >
                 {t.ecosystem.title}
               </h2>
-              <p className="text-base leading-relaxed text-[var(--fa-muted)]">
+              <p className="text-sm sm:text-base leading-relaxed text-[var(--fa-muted)]">
                 {t.ecosystem.intro}
               </p>
 
@@ -167,7 +159,7 @@ export const EcosystemSection: React.FC<EcosystemSectionProps> = ({
                   </div>
                 )}
               </div>
-            </KineticBlock>
+            </div>
 
             <div className="lg:col-span-7 divide-y divide-[var(--fa-border)] border-y border-[var(--fa-border)]">
               {t.ecosystem.pillars.map((pillar, idx) => (
@@ -200,7 +192,7 @@ export const EcosystemSection: React.FC<EcosystemSectionProps> = ({
             </div>
           </div>
 
-          <div className="mt-14 border-t border-[var(--fa-border)] pt-12">
+          <div className="mt-10 sm:mt-14 border-t border-[var(--fa-border)] pt-8 sm:pt-12">
             <ProductTimelineReleases lang={lang} showCmsReleases={false} />
           </div>
         </div>
@@ -213,15 +205,15 @@ export const EcosystemSection: React.FC<EcosystemSectionProps> = ({
           id="articles"
           className="border-b border-[var(--fa-border)] bg-[var(--fa-bg)] text-[var(--fa-text)] transition-colors duration-300"
         >
-          <div className="mx-auto max-w-[1200px] px-4 py-16 sm:px-6 lg:px-8 lg:py-20 space-y-10">
-            <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="mx-auto max-w-[1200px] px-4 py-10 sm:px-6 sm:py-16 lg:px-8 lg:py-20 space-y-7 sm:space-y-10">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="space-y-1">
-                <p className="text-xs font-semibold tracking-wider text-[var(--fa-accent)] uppercase">
+                <p className="text-xs font-semibold text-[var(--fa-accent)]">
                   {lang === 'ar' ? 'منشورات ورؤى المنظومة' : 'Ecosystem Insights & Articles'}
                 </p>
-                <h2 className="font-display text-3xl font-semibold flex items-center gap-2.5">
-                  <BookOpen className="w-7 h-7 text-[var(--fa-accent)]" />
-                  {lang === 'ar' ? 'المقالات والأخبار الرسمية' : 'Official Articles & News'}
+                <h2 className="font-display text-2xl sm:text-3xl font-semibold flex items-center gap-2.5">
+                  <BookOpen className="w-6 h-6 sm:w-7 sm:h-7 text-[var(--fa-accent)] shrink-0" />
+                  <span>{lang === 'ar' ? 'المقالات والأخبار الرسمية' : 'Official Articles & News'}</span>
                 </h2>
               </div>
               <span className="text-xs text-[var(--fa-muted)]">
@@ -240,7 +232,7 @@ export const EcosystemSection: React.FC<EcosystemSectionProps> = ({
                   <article
                     key={art.id}
                     style={{ borderRadius: 'var(--fa-radius)' }}
-                    className="border border-[var(--fa-border)] bg-[var(--fa-surface)] p-6 flex flex-col justify-between space-y-4 hover:border-[var(--fa-accent)] transition-all"
+                    className="border border-[var(--fa-border)] bg-[var(--fa-surface)] p-4 sm:p-6 flex flex-col justify-between space-y-4 hover:border-[var(--fa-accent)] transition-colors"
                   >
                     <div className="space-y-3">
                       {art.coverImageUrl && (
@@ -279,7 +271,7 @@ export const EcosystemSection: React.FC<EcosystemSectionProps> = ({
                     <button
                       type="button"
                       onClick={() => setExpandedArticleId(isExpanded ? null : art.id)}
-                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--fa-accent)] hover:underline cursor-pointer pt-2"
+                      className="inline-flex min-h-[40px] items-center gap-1.5 text-xs font-semibold text-[var(--fa-accent)] hover:underline cursor-pointer pt-1"
                     >
                       {isExpanded
                         ? (lang === 'ar' ? 'عرض أقل' : 'Read less')
@@ -300,25 +292,19 @@ export const EcosystemSection: React.FC<EcosystemSectionProps> = ({
         id="contact"
         className="border-b border-[var(--fa-border)] bg-[var(--fa-bg-alt)] text-[var(--fa-text)] transition-colors duration-300"
       >
-        <div className="mx-auto max-w-[1200px] px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
-          <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-start">
-            <KineticBlock
-              motionConfig={motionConfig}
-              reducedMotion={reducedMotion}
-              replaySeed={replaySeed}
-              isRtl={isRtl}
-              className="space-y-4 lg:col-span-5"
-            >
+        <div className="mx-auto max-w-[1200px] px-4 py-10 sm:px-6 sm:py-16 lg:px-8 lg:py-24">
+          <div className="grid grid-cols-1 gap-7 lg:grid-cols-12 lg:items-start lg:gap-10">
+            <div className="space-y-4 lg:col-span-5">
               <p className="text-xs font-semibold tracking-wider text-[var(--fa-accent)]">
                 {t.contact.kicker}
               </p>
               <h2
-                className="font-display text-3xl font-semibold tracking-tight sm:text-4xl"
+                className="font-display text-2xl sm:text-3xl lg:text-4xl font-semibold tracking-tight"
                 style={{ textWrap: 'balance' }}
               >
                 {t.contact.title}
               </h2>
-              <p className="text-base leading-relaxed text-[var(--fa-muted)]">
+              <p className="text-sm sm:text-base leading-relaxed text-[var(--fa-muted)]">
                 {t.contact.subtitle}
               </p>
               <p
@@ -327,16 +313,9 @@ export const EcosystemSection: React.FC<EcosystemSectionProps> = ({
               >
                 {t.contact.boundaryNote}
               </p>
-            </KineticBlock>
+            </div>
 
-            <KineticBlock
-              motionConfig={motionConfig}
-              reducedMotion={reducedMotion}
-              replaySeed={replaySeed}
-              index={1}
-              isRtl={isRtl}
-              className="lg:col-span-7 border border-[var(--fa-border)] bg-[var(--fa-surface)] p-6 sm:p-8"
-            >
+            <div className="lg:col-span-7 rounded-xl border border-[var(--fa-border)] bg-[var(--fa-surface)] p-4 sm:p-7">
               {submitted ? (
                 <div data-testid="contact-success" className="space-y-4 py-4">
                   <div className="flex items-center gap-2.5 text-[var(--fa-primary)]">
@@ -461,13 +440,13 @@ export const EcosystemSection: React.FC<EcosystemSectionProps> = ({
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="inline-flex min-h-[44px] items-center rounded-xl bg-[var(--fa-primary)] px-6 py-3 text-sm font-semibold text-[var(--fa-on-primary)] hover:bg-[var(--fa-primary-deep)] disabled:opacity-60 transition-colors cursor-pointer"
+                    className="inline-flex min-h-[48px] sm:min-h-[44px] w-full sm:w-auto items-center justify-center rounded-xl bg-[var(--fa-primary)] px-6 py-3 text-sm font-semibold text-[var(--fa-on-primary)] hover:bg-[var(--fa-primary-deep)] disabled:opacity-60 transition-colors cursor-pointer"
                   >
                     {submitting ? t.contact.submittingBtn : t.contact.submitBtn}
                   </button>
                 </form>
               )}
-            </KineticBlock>
+            </div>
           </div>
         </div>
       </section>

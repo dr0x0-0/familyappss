@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowLeft,
   ArrowRight,
+  BookOpen,
   Compass,
   ExternalLink,
   GitBranch,
@@ -14,14 +15,12 @@ import {
   Scale,
   Search,
   SkipForward,
-  Sparkles,
   Tv,
   X,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
 import type { AppCategory, ApplicationItem, DownloadButtonSettings, Language } from '../types/ecosystem';
-import { DEFAULT_DOWNLOAD_BUTTON_SETTINGS } from '../types/ecosystem';
 import type { MotionConfig } from '../types/studio';
 import type {
   UniverseDiscoveryMode,
@@ -35,11 +34,9 @@ import {
   filterUniverseNodes,
 } from '../data/universeData';
 import { useResolvedCopy } from '../context/SiteLiveContentContext';
-import { isSafeExternalUrl } from '../utils/validation';
 import { GeometricLogo } from './GeometricLogo';
 import { AppIcon } from './AppIcon';
 import { AppArtwork } from './AppArtwork';
-import { StyledDownloadButton } from './StyledDownloadButton';
 
 interface FamilyUniverseProps {
   lang: Language;
@@ -92,15 +89,12 @@ export const FamilyUniverse: React.FC<FamilyUniverseProps> = ({
   motionConfig,
   reducedMotion,
   applications,
-  downloadSettings = DEFAULT_DOWNLOAD_BUTTON_SETTINGS,
   isFullPage = false,
   onExpandUniverse,
   onExitFullUniverse,
   onInspectApp,
-  onLaunchTheater,
   onOpenExhibition,
   onOpenComparison,
-  onNavigateToDownload,
 }) => {
   const t = useResolvedCopy(lang);
   const isRtl = lang === 'ar';
@@ -129,7 +123,6 @@ export const FamilyUniverse: React.FC<FamilyUniverseProps> = ({
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [isPanning, setIsPanning] = useState(false);
-  const [showUnlinkedNotice, setShowUnlinkedNotice] = useState(false);
 
   // Guided Tour state
   const [tourStepIdx, setTourStepIdx] = useState(0);
@@ -195,7 +188,6 @@ export const FamilyUniverse: React.FC<FamilyUniverseProps> = ({
   // Center camera onto a specific node softly
   const focusNodeCamera = useCallback(
     (node: UniverseNodeLayout | null) => {
-      setShowUnlinkedNotice(false);
       if (!node) {
         setZoom(1);
         setPan({ x: 0, y: 0 });
@@ -306,14 +298,6 @@ export const FamilyUniverse: React.FC<FamilyUniverseProps> = ({
       })
       .filter((item): item is { rel: (typeof relationships)[number]; peerNode: UniverseNodeLayout } => Boolean(item));
   }, [selectedNode, relationships, nodes]);
-
-  const handleInstallSelected = (app: ApplicationItem) => {
-    if (isSafeExternalUrl(app.downloadUrl) && onNavigateToDownload) {
-      onNavigateToDownload(app);
-      return;
-    }
-    setShowUnlinkedNotice((prev) => !prev);
-  };
 
   const currentTourStep = GUIDED_UNIVERSE_TOUR[tourStepIdx];
 
@@ -546,7 +530,7 @@ export const FamilyUniverse: React.FC<FamilyUniverseProps> = ({
               >
                 <div className="space-y-1 max-w-2xl">
                   <div className="flex items-center gap-2 text-xs font-semibold text-[var(--fa-accent)]">
-                    <Sparkles size={14} />
+                    <BookOpen size={14} />
                     <span>{t.universe.tour.bannerTitle}</span>
                     <span aria-hidden="true">·</span>
                     <span className="tabular-nums">
@@ -1013,52 +997,16 @@ export const FamilyUniverse: React.FC<FamilyUniverseProps> = ({
                     </div>
                   </div>
 
-                  {/* Primary Inspector Actions */}
+                  {/* Primary Inspector Action */}
                   <div className="space-y-2 border-t border-[var(--fa-border)] pt-4">
                     <button
                       type="button"
-                      data-testid={`universe-launch-theater-${selectedNode.app.slug}`}
-                      onClick={() => onLaunchTheater(selectedNode.app)}
-                      className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[var(--fa-primary)] px-4 py-2.5 text-xs font-bold text-[var(--fa-on-primary)] hover:bg-[var(--fa-primary-deep)] transition-colors cursor-pointer"
+                      onClick={() => onInspectApp(selectedNode.app)}
+                      className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-lg bg-[var(--fa-primary)] px-4 py-2 text-xs font-semibold text-[var(--fa-on-primary)] hover:bg-[var(--fa-primary-deep)] transition-colors cursor-pointer"
                     >
-                      <Sparkles size={15} />
-                      <span>{t.universe.inspector.launchTheaterBtn}</span>
+                      <ExternalLink size={14} />
+                      <span className="truncate">{t.universe.inspector.fullPageBtn}</span>
                     </button>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      <button
-                        type="button"
-                        onClick={() => onInspectApp(selectedNode.app)}
-                        className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-[var(--fa-border-strong)] bg-[var(--fa-bg)] px-3 text-xs font-semibold text-[var(--fa-text)] hover:border-[var(--fa-accent)] transition-colors cursor-pointer"
-                      >
-                        <ExternalLink size={13} />
-                        <span className="truncate">{t.universe.inspector.fullPageBtn}</span>
-                      </button>
-
-                      <StyledDownloadButton
-                        lang={lang}
-                        settings={downloadSettings}
-                        sizeOverride="compact"
-                        fullWidth
-                        unlinked={!isSafeExternalUrl(selectedNode.app.downloadUrl)}
-                        label={
-                          selectedNode.app.installLabel?.[lang] ||
-                          (lang === 'ar'
-                            ? `تثبيت ${selectedNode.app.name.ar}`
-                            : `Install ${selectedNode.app.name.en}`)
-                        }
-                        onClick={() => handleInstallSelected(selectedNode.app)}
-                      />
-                    </div>
-
-                    {showUnlinkedNotice && !isSafeExternalUrl(selectedNode.app.downloadUrl) && (
-                      <p className="rounded-lg border border-[var(--fa-border)] bg-[var(--fa-bg-alt)] p-2.5 text-[11px] leading-relaxed text-[var(--fa-muted)]">
-                        <strong className="text-[var(--fa-accent)]">
-                          {t.catalog.installComingSoon}:
-                        </strong>{' '}
-                        {t.catalog.installUnlinkedNote}
-                      </p>
-                    )}
                   </div>
                 </motion.div>
               ) : (

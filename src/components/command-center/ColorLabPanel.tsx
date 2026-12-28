@@ -8,8 +8,8 @@ import {
   Palette,
   Plus,
   RotateCcw,
+  Send,
   ShieldCheck,
-  Sparkles,
   Trash2,
   Upload,
 } from 'lucide-react';
@@ -38,16 +38,20 @@ interface ColorLabPanelProps {
   lang: Language;
   colorLab: ColorLabState;
   isDark: boolean;
+  publishingToSite?: boolean;
   onUpdateColorLab: (next: ColorLabState, note?: string) => void;
   onFavoritePalette?: (name: string, tokens: FullColorTokens) => void;
+  onPublishToPublicSite?: (tokens: FullColorTokens, isDark: boolean) => Promise<void>;
 }
 
 export const ColorLabPanel: React.FC<ColorLabPanelProps> = ({
   lang,
   colorLab,
   isDark,
+  publishingToSite = false,
   onUpdateColorLab,
   onFavoritePalette,
+  onPublishToPublicSite,
 }) => {
   const isAr = lang === 'ar';
   const [selectedKey, setSelectedKey] = useState<ColorTokenKey>('primary');
@@ -229,6 +233,30 @@ export const ColorLabPanel: React.FC<ColorLabPanelProps> = ({
             <Upload size={13} />
             <span>{isAr ? 'استيراد JSON' : 'Import'}</span>
           </button>
+
+          {onPublishToPublicSite && (
+            <button
+              type="button"
+              disabled={publishingToSite}
+              onClick={() => void onPublishToPublicSite(colorLab.tokens, isDark)}
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-[var(--cmd-primary)] px-4 font-semibold text-[var(--cmd-on-primary)] cursor-pointer disabled:opacity-50"
+            >
+              <Send size={13} />
+              <span>
+                {publishingToSite
+                  ? isAr
+                    ? 'جارٍ النشر...'
+                    : 'Publishing...'
+                  : isAr
+                  ? isDark
+                    ? 'نشر للوضع الليلي بالموقع'
+                    : 'نشر للوضع النهاري بالموقع'
+                  : isDark
+                  ? 'Publish to Site (Dark)'
+                  : 'Publish to Site (Light)'}
+              </span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -466,7 +494,7 @@ export const ColorLabPanel: React.FC<ColorLabPanelProps> = ({
           {/* Harmonies & Smart Palette Suggestion Trigger */}
           <div className="border-t border-[var(--cmd-border)] pt-3 space-y-2.5">
             <span className="font-semibold text-[11px] flex items-center gap-1.5">
-              <Sparkles size={12} className="text-[var(--cmd-accent)]" />
+              <Palette size={12} className="text-[var(--cmd-accent)]" />
               <span>{isAr ? 'الذكاء اللوني والتناغمات' : 'Color Harmonies & Smart Builder'}</span>
             </span>
             <div className="space-y-1.5 text-[11px]">

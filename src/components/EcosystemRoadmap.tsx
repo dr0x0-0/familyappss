@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'motion/react';
-import { Rocket, Sparkles, Target, Zap } from 'lucide-react';
+import { CalendarCheck, Layers, Target } from 'lucide-react';
 import type { Language } from '../types/ecosystem';
 import { useSiteOverrides } from '../context/SiteLiveContentContext';
 import { pickBilingualOverride } from '../utils/siteOverrides';
@@ -42,7 +42,7 @@ export const EcosystemRoadmap: React.FC<EcosystemRoadmapProps> = ({ lang }) => {
         ? 'بداية الرؤية العامة لتأسيس كيان رقمي مستقل يجمع التطبيقات والخدمات تحت هوية واحدة.'
         : 'Inception of an independent digital ecosystem uniting focused applications under one shared identity.',
       status: 'completed',
-      icon: Rocket,
+      icon: Layers,
     },
     {
       index: '02',
@@ -52,7 +52,7 @@ export const EcosystemRoadmap: React.FC<EcosystemRoadmapProps> = ({ lang }) => {
         ? 'تطوير وِرد V2 وتحدي الأحرف وتعبيري وFamily App وMy Stories وFLASH والحاسب الحديث ودارنا AI.'
         : 'Developing WIRD V2, Letters Challenge, Ta’beeri, Family App, My Stories, FLASH, Modern Calculator, and Darna AI.',
       status: 'completed',
-      icon: Zap,
+      icon: Layers,
     },
     {
       index: '03',
@@ -62,7 +62,7 @@ export const EcosystemRoadmap: React.FC<EcosystemRoadmapProps> = ({ lang }) => {
         ? 'توثيق الموقع الرسمي للمنظومة في أكتوبر، ثم وصول تطبيق جرعة تحفيز إلى مرحلة النشر في 14 نوفمبر 2026.'
         : 'Launching the official website in October followed by the live release of Dose of Motivation on November 14, 2026.',
       status: 'completed',
-      icon: Sparkles,
+      icon: CalendarCheck,
     },
     {
       index: '04',

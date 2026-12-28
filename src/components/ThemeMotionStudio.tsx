@@ -19,6 +19,7 @@ import {
   Send,
 } from 'lucide-react';
 import type { Language } from '../types/ecosystem';
+import { formatCloudError } from '../services/firestoreService';
 import type {
   EntranceStyle,
   MotionConfig,
@@ -120,6 +121,7 @@ export const ThemeMotionStudio: React.FC<ThemeMotionStudioProps> = ({
   const [importFeedback, setImportFeedback] = useState<'ok' | 'err' | null>(null);
   const [playgroundBurstKey, setPlaygroundBurstKey] = useState(0);
   const [publishedToast, setPublishedToast] = useState(false);
+  const [publishError, setPublishError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -205,9 +207,14 @@ export const ThemeMotionStudio: React.FC<ThemeMotionStudioProps> = ({
 
   const handlePublish = async () => {
     if (!onPublishToVisitors) return;
-    await onPublishToVisitors();
-    setPublishedToast(true);
-    window.setTimeout(() => setPublishedToast(false), 2400);
+    setPublishError(null);
+    try {
+      await onPublishToVisitors();
+      setPublishedToast(true);
+      window.setTimeout(() => setPublishedToast(false), 2400);
+    } catch (err) {
+      setPublishError(formatCloudError(err, isRtl));
+    }
   };
 
   return (
@@ -1021,7 +1028,16 @@ export const ThemeMotionStudio: React.FC<ThemeMotionStudioProps> = ({
 
               {/* Sticky Owner Global Publish Bar */}
               {onPublishToVisitors && (
-                <div className="border-t border-[var(--fa-border)] bg-[var(--fa-bg)] px-5 py-3 flex items-center gap-2">
+                <div className="border-t border-[var(--fa-border)] bg-[var(--fa-bg)] px-5 py-3 space-y-2">
+                  {publishError && (
+                    <p
+                      role="alert"
+                      className="rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-[11px] font-semibold text-red-700 dark:text-red-300"
+                    >
+                      {publishError}
+                    </p>
+                  )}
+                  <div className="flex items-center gap-2">
                   <button
                     type="button"
                     data-testid="studio-publish-visitors-btn"
@@ -1058,6 +1074,7 @@ export const ThemeMotionStudio: React.FC<ThemeMotionStudioProps> = ({
                       <LayoutDashboard size={15} aria-hidden="true" />
                     </button>
                   )}
+                  </div>
                 </div>
               )}
             </motion.aside>
