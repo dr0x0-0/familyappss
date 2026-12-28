@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://familyappss.vercel.app/sitemap.xml
+Sitemap: https://familyapps.vercel.app/sitemap.xml
