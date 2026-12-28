@@ -2,16 +2,57 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import fs from 'fs';
 import path from 'path';
-import {defineConfig} from 'vite';
+import {defineConfig, loadEnv} from 'vite';
 import {VitePWA} from 'vite-plugin-pwa';
+import {generatePrerenderPages} from './src/seo/prerender';
 
-export default defineConfig(() => {
+export default defineConfig(({mode}) => {
   const basePath = process.env.VITE_BASE_PATH || '/';
+  const env = loadEnv(mode, process.cwd(), 'VITE_');
+  const googleSiteVerification = (
+    env.VITE_GOOGLE_SITE_VERIFICATION ||
+    process.env.VITE_GOOGLE_SITE_VERIFICATION ||
+    ''
+  )
+    .trim()
+    .replace(/[^a-zA-Z0-9_-]/g, '');
+
   return {
     base: basePath,
     plugins: [
       react(),
       tailwindcss(),
+      {
+        name: 'inject-google-site-verification',
+        transformIndexHtml(html: string): string {
+          if (!googleSiteVerification) return html;
+          return html.replace(
+            /<\/head>/i,
+            () =>
+              `    <meta name="google-site-verification" content="${googleSiteVerification}" />\n  </head>`
+          );
+        },
+      },
+      {
+        name: 'seo-prerender-pages',
+        apply: 'build',
+        closeBundle(error?: Error): void {
+          if (error) {
+            return;
+          }
+          const distDir = path.resolve(import.meta.dirname, 'dist');
+          const indexPath = path.join(distDir, 'index.html');
+          if (!fs.existsSync(indexPath)) return;
+          const baseHtml = fs.readFileSync(indexPath, 'utf8');
+          const pages = generatePrerenderPages(baseHtml);
+          for (const page of pages) {
+            const target = path.join(distDir, page.fileName);
+            fs.mkdirSync(path.dirname(target), {recursive: true});
+            fs.writeFileSync(target, page.html, 'utf8');
+          }
+          console.log(`[seo-prerender] Generated ${pages.length} static HTML pages`);
+        },
+      },
       VitePWA({
         registerType: 'autoUpdate',
         includeAssets: ['icon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'pwa-maskable-512x512.png'],
@@ -55,6 +96,7 @@ export default defineConfig(() => {
             /^\/robots\.txt$/,
             /^\/sitemap\.xml$/,
             /^\/api\//,
+            /^\/(about|privacy|terms|compare|download|apps|seo)(\/|$)/,
           ],
           runtimeCaching: [
             {

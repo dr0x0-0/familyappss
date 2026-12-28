@@ -68,6 +68,8 @@ import {
   pickBilingualOverride,
 } from './utils/siteOverrides';
 import { SiteLiveContentProvider } from './context/SiteLiveContentContext';
+import { applyDocumentSeo } from './seo/applyDocumentSeo';
+import { getAppSeo, getMainPageSeo, type MainPageKey } from './seo/siteMeta';
 import { CustomBlocksSection } from './components/CustomBlocksSection';
 import {
   OwnerLiveQuickBar,
@@ -148,6 +150,27 @@ function getInitialRoute(
   const wirdParsed = parseWirdSubRoute(pathname, hash, search);
   if (wirdParsed.isWird) {
     return { route: 'wird', appSlug: 'wird', wirdSubRoute: wirdParsed.subRoute };
+  }
+
+  const normalizedPath = pathname.replace(/\/+$/, '').toLowerCase();
+  const pathRouteBySlug: Record<string, SiteRoute> = {
+    '/about': 'about',
+    '/privacy': 'privacy',
+    '/terms': 'terms',
+    '/compare': 'compare',
+    '/download': 'download',
+  };
+  const pathRoute = pathRouteBySlug[normalizedPath];
+  if (pathRoute) {
+    return { route: pathRoute, appSlug: null, wirdSubRoute: 'home' };
+  }
+  const appPathMatch = normalizedPath.match(/^\/apps\/([^/]+)$/);
+  if (appPathMatch) {
+    try {
+      return { route: 'app', appSlug: decodeURIComponent(appPathMatch[1]), wirdSubRoute: 'home' };
+    } catch {
+      return { route: 'home', appSlug: null, wirdSubRoute: 'home' };
+    }
   }
 
   try {
@@ -504,39 +527,6 @@ export default function App() {
     html.dir = lang === 'ar' ? 'rtl' : 'ltr';
   }, [lang]);
 
-  // Dynamically sync browser tab <title> & SEO meta description from live cloud overrides
-  // (skipped on /wird/* routes because WirdHqShell manages WIRD-specific SEO meta)
-  useEffect(() => {
-    if (currentRoute === 'wird') return;
-    const defaultTitle =
-      lang === 'ar'
-        ? 'Family Apps — منظومة التطبيقات الرقمية'
-        : 'Family Apps — Independent Application Ecosystem';
-    const defaultDesc =
-      lang === 'ar'
-        ? 'Family Apps منظومة رقمية مستقلة تضم تطبيقات عملية وعصرية مترابطة.'
-        : 'Family Apps — Independent digital ecosystem of practical, focused applications.';
-    const nextTitle = pickBilingualOverride(
-      lang,
-      siteOverrides?.brand.seoTitleEn,
-      siteOverrides?.brand.seoTitleAr,
-      defaultTitle
-    );
-    const nextDesc = pickBilingualOverride(
-      lang,
-      siteOverrides?.brand.seoDescriptionEn,
-      siteOverrides?.brand.seoDescriptionAr,
-      defaultDesc
-    );
-    document.title = nextTitle;
-    const descMeta = document.querySelector('meta[name="description"]');
-    if (descMeta) descMeta.setAttribute('content', nextDesc);
-    const ogTitle = document.querySelector('meta[property="og:title"]');
-    if (ogTitle) ogTitle.setAttribute('content', nextTitle);
-    const ogDesc = document.querySelector('meta[property="og:description"]');
-    if (ogDesc) ogDesc.setAttribute('content', nextDesc);
-  }, [currentRoute, lang, siteOverrides]);
-
   // Respect operating system reduced-motion preference
   useEffect(() => {
     const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -715,6 +705,49 @@ export default function App() {
     );
   }, [activeApplications, activeAppSlug]);
 
+  // Dynamically sync browser tab <title>, meta description, Open Graph & canonical URL per route
+  // (skipped on /wird/* routes because WirdHqShell manages WIRD-specific SEO meta)
+  useEffect(() => {
+    if (currentRoute === 'wird') return;
+
+    if (currentRoute === 'app' && activePageApp) {
+      applyDocumentSeo(getAppSeo(activePageApp, lang), lang);
+      return;
+    }
+
+    const mainPageByRoute: Partial<Record<SiteRoute, MainPageKey>> = {
+      home: 'home',
+      universe: 'home',
+      theater: 'home',
+      exhibition: 'home',
+      about: 'about',
+      privacy: 'privacy',
+      terms: 'terms',
+      compare: 'compare',
+      download: 'download',
+    };
+    const pageKey = mainPageByRoute[currentRoute] ?? 'home';
+    const overrides =
+      pageKey === 'home'
+        ? {
+            title: pickBilingualOverride(
+              lang,
+              siteOverrides?.brand.seoTitleEn,
+              siteOverrides?.brand.seoTitleAr,
+              ''
+            ),
+            description: pickBilingualOverride(
+              lang,
+              siteOverrides?.brand.seoDescriptionEn,
+              siteOverrides?.brand.seoDescriptionAr,
+              ''
+            ),
+          }
+        : undefined;
+
+    applyDocumentSeo(getMainPageSeo(pageKey, lang, overrides), lang);
+  }, [currentRoute, activePageApp, lang, siteOverrides]);
+
   const handleSelectCategoryFromAtlas = (category: AppCategory) => {
     setSelectedCategory(category);
     setSelectedStatus('all');
@@ -750,7 +783,7 @@ export default function App() {
       setActiveAppSlug(app.slug);
       setCurrentRoute('app');
       try {
-        window.history.pushState({}, '', `?app=${encodeURIComponent(app.slug)}`);
+        window.history.pushState({}, '', `/apps/${encodeURIComponent(app.slug)}`);
       } catch {
         // Ignore restricted history API
       }

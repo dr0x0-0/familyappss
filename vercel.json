@@ -4,9 +4,135 @@
   "installCommand": "npm install --legacy-peer-deps",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
+      ]
+    },
+    {
+      "source": "/(.*)",
+      "has": [{ "type": "host", "value": "familyappss-familyapps.vercel.app" }],
+      "headers": [{ "key": "X-Robots-Tag", "value": "index, follow" }]
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/",
+      "has": [{ "type": "query", "key": "page", "value": "about" }],
+      "destination": "/about",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "query", "key": "page", "value": "privacy" }],
+      "destination": "/privacy",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "query", "key": "page", "value": "terms" }],
+      "destination": "/terms",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "query", "key": "page", "value": "compare" }],
+      "destination": "/compare",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "query", "key": "page", "value": "download" }],
+      "destination": "/download",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "query", "key": "app", "value": "motivation-dose" }],
+      "destination": "/apps/motivation-dose",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "query", "key": "app", "value": "my-stories" }],
+      "destination": "/apps/my-stories",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "query", "key": "app", "value": "letter-challenge" }],
+      "destination": "/apps/letter-challenge",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "query", "key": "app", "value": "flash" }],
+      "destination": "/apps/flash",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "query", "key": "app", "value": "family-app" }],
+      "destination": "/apps/family-app",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "query", "key": "app", "value": "tabeeri" }],
+      "destination": "/apps/tabeeri",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "query", "key": "app", "value": "darna-ai" }],
+      "destination": "/apps/darna-ai",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "query", "key": "app", "value": "modern-calculator" }],
+      "destination": "/apps/modern-calculator",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     {
-      "source": "/((?!api/).*)",
+      "source": "/about",
+      "destination": "/seo/about.html"
+    },
+    {
+      "source": "/privacy",
+      "destination": "/seo/privacy.html"
+    },
+    {
+      "source": "/terms",
+      "destination": "/seo/terms.html"
+    },
+    {
+      "source": "/compare",
+      "destination": "/seo/compare.html"
+    },
+    {
+      "source": "/download",
+      "destination": "/seo/download.html"
+    },
+    {
+      "source": "/apps/:slug",
+      "destination": "/seo/app-:slug.html"
+    },
+    {
+      "source": "/wird(/?)",
+      "destination": "/seo/wird-home.html"
+    },
+    {
+      "source": "/wird/(features|screenshots|rating|reviews|updates|plus|support|download|privacy)(/?)",
+      "destination": "/seo/wird-$1.html"
+    },
+    {
+      "source": "/((?!api/|assets/|robots\\.txt|sitemap\\.xml|google[a-z0-9]+\\.html|seo/|wird/version\\.json).*)",
       "destination": "/index.html"
     }
   ]
