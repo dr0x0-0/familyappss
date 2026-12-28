@@ -88,7 +88,7 @@
       "destination": "/seo/wird-$1.html"
     },
     {
-      "source": "/((?!api/|assets/|robots\\.txt|sitemap\\.xml|seo/|wird/version\\.json).*)",
+      "source": "/((?!api/|assets/|robots\\.txt|sitemap\\.xml|google[a-z0-9]+\\.html|seo/|wird/version\\.json).*)",
       "destination": "/index.html"
     }
   ]

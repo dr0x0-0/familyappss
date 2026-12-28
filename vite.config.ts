@@ -90,7 +90,13 @@ export default defineConfig(({mode}) => {
         workbox: {
           maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
-          navigateFallbackDenylist: [/^\/wird\/version\.json$/],
+          navigateFallbackDenylist: [
+            /^\/wird\/version\.json$/,
+            /^\/google23c18f488f24f01d\.html$/,
+            /^\/robots\.txt$/,
+            /^\/sitemap\.xml$/,
+            /^\/api\//,
+          ],
           runtimeCaching: [
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
