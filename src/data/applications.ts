@@ -95,58 +95,104 @@ export const APPLICATIONS_CATALOG: ApplicationItem[] = [
     slug: 'motivation-dose',
     name: { en: 'Motivation Dose', ar: 'جرعة تحفيز' },
     tagline: {
-      en: 'Concise motivational messages and thoughtful daily encouragement',
-      ar: 'رسائل تحفيزية موجزة وكلمات تشجيع يومية بأسلوب قريب وإيجابي',
+      en: "A calm, personalized daily encouragement space shaped around today's mood, 40 reads, and 7 gentle challenges",
+      ar: 'مساحة إنسانية هادئة ليومك — تتكيّف مع شعورك وتضم 40 مادة ملهمة و7 تحديات بسيطة بدون ضغط',
     },
     description: {
-      en: 'Motivation Dose delivers short, grounded reflections and encouraging notes built to brighten ordinary moments. Designed to feel approachable and clear, without exaggerated promises or unsupported psychological claims.',
-      ar: 'يقدّم تطبيق جرعة تحفيز عبارات تشجيعية قصيرة وتأملات إيجابية واضحة ترافق يومك ببساطة ولطف، دون أي وعود مبالغ فيها أو ادعاءات علاجية غير موثقة.',
+      en: "Motivation Dose (Jar'ah) welcomes you by name, adapts its linguistic address form (masculine, feminine, or neutral), checks in across 9 everyday feelings, and pairs concise uplifting doses with stories, interactive questions, and a peaceful Discover library.",
+      ar: 'يرحّب بك تطبيق «جرعة تحفيز — Jar’ah» باسمك ويخاطبك بالصيغة اللغوية التي تفضلها، ليمنحك جرعة أمل وهدوء تبدأ بفهم شعورك اليوم من بين 9 حالات، مع مكتبة تضم 40 مادة ملهمة و7 تحديات عملية بسيطة دون مبالغات أو إزعاج.',
     },
     category: 'lifestyle',
     status: 'published',
     platforms: ['android', 'ios'],
     features: {
       en: [
-        'Short, readable motivational cards tailored for quick daily pauses',
-        'Simple swipe-and-save flow for favorite encouraging passages',
-        'Warm ivory aesthetic with balanced Arabic and English presentation',
+        'Personal greeting with chosen name, preferred address tone, and custom topic focus',
+        'How Do You Feel Today? mood check-in across 9 states alongside Today’s Dose',
+        'Discover quiet library featuring 40 curated passages, interactive questions, and 7 practical challenges',
       ],
       ar: [
-        'بطاقات تحفيزية موجزة وسهلة القراءة للاستراحة اليومية السريعة',
-        'حفظ سريع للعبارات الملهمة للرجوع إليها في أي وقت',
-        'هوية دافئة تجمع العاجي والذهبي بوضوح وبساطة',
+        'تخصيص الاسم وصيغة الخطاب (المذكّر، المؤنّث، أو المحايدة) واهتماماتك الشخصية',
+        'اختيار شعورك الحالي من 9 حالات يومية مع بطاقة «جرعة اليوم» الموجهة لوضعك',
+        'مكتبة «اكتشف» الهادئة التي تضم 40 مادة ملهمة، قصصاً قصيرة، أسئلة تفاعلية، و7 تحديات بسيطة',
       ],
     },
     implementedCapabilities: {
       en: [
-        'Daily inspirational card stream and favorite note bookmarking',
-        'Clean high-contrast typography for comfortable reading',
+        '4-step personalization onboarding, no-repeat cadence slider, and saved library',
+        '100% local privacy with instant one-tap clearing of local data',
       ],
       ar: [
-        'عرض متجدد للبطاقات التحفيزية وإمكانية حفظ المفضلات',
-        'تصميم مريح للعين يبرز العبارة دون إضافات مزعجة',
+        'إعداد شخصي متكامل مع التحكم بطول النصوص، تضمين القصص، وفترة عدم التكرار',
+        'خصوصية محلية تامة على جهازك مع إمكانية حذف جميع البيانات المحلية بلمسة واحدة',
       ],
     },
     plannedCapabilities: {
       en: [
-        'Topic filtering across focus, patience, and creative persistence',
-        'Shareable card export formatted for messaging apps',
+        'Additional themed discovery collections and shareable quote cards',
       ],
       ar: [
-        'تصنيف الجرعات حسب الموضوع مثل العمل والمثابرة والتفاؤل',
-        'تصدير البطاقات كصور أنيقة للمشاركة السريعة',
+        'مجموعات اكتشاف إضافية وبطاقات مشاركة مهيّأة للرسائل',
       ],
     },
     previewMode: 'solar',
     imageUrl: '',
     imageAlt: {
-      en: 'Smartphone beside linen cards and brass paperweight displaying calm editorial quotes for Motivation Dose',
-      ar: 'هاتف بجوار بطاقات ورقية عاجية يعرض واجهة تطبيق جرعة تحفيز',
+      en: "Official home mood check-in screen for Motivation Dose (Jar'ah)",
+      ar: 'لقطة رسمية من الواجهة الرئيسية لتطبيق جرعة تحفيز (Jar’ah)',
     },
+    mediaImages: [
+      {
+        url: '/assets/aistudio/Screenshot_________-_________37291dd4.jpg',
+        captionAr: 'الرئيسية: جرعة اليوم واختيار «كيف تشعر اليوم؟» من بين 9 حالات',
+        captionEn: 'Home Screen: Today’s Dose and 9-state emotional check-in grid',
+      },
+      {
+        url: '/assets/aistudio/Screenshot_________-_________e12ab31b.jpg',
+        captionAr: 'شاشة البداية الهادئة: لأن كل إنسان يستحق جرعة من الأمل',
+        captionEn: 'Splash Screen: Warm ivory identity for Jar’ah by Family Apps',
+      },
+      {
+        url: '/assets/aistudio/Screenshot_________-_________bf310ba0.jpg',
+        captionAr: 'اكتشف: 40 مادة ملهمة و7 تحديات بسيطة قابلة للمتابعة خطوة بخطوة',
+        captionEn: 'Discover Hub: 40 calming reads and 7 actionable step-by-step challenges',
+      },
+      {
+        url: '/assets/aistudio/Screenshot_________-_________d326dca3.jpg',
+        captionAr: 'خطوة التعارف (1/4): تحديد الاسم أو اللقب المحبّب للترحيب الدافئ',
+        captionEn: 'Onboarding Step 1/4: Choosing your preferred name for warm greetings',
+      },
+      {
+        url: '/assets/aistudio/Screenshot_________-_________0c9240f6.jpg',
+        captionAr: 'خطوة التعارف (2/4): اختيار صيغة الخطاب (المذكّر، المؤنّث، أو المحايدة)',
+        captionEn: 'Onboarding Step 2/4: Selecting masculine, feminine, or neutral address form',
+      },
+      {
+        url: '/assets/aistudio/Screenshot_________-_________747dd87f.jpg',
+        captionAr: 'خطوة التعارف (4/4): اختيار اهتماماتك مثل تطوير الذات وتنظيم الوقت',
+        captionEn: 'Onboarding Step 4/4: Tailoring topic preferences and reading focus',
+      },
+      {
+        url: '/assets/aistudio/Screenshot_________-_________1b1899cb.jpg',
+        captionAr: 'الإعدادات: تخصيص القصص الملهمة والأسئلة التفاعلية وفترة عدم التكرار',
+        captionEn: 'Settings: Customize story cards, interactive prompts, length, and no-repeat gap',
+      },
+      {
+        url: '/assets/aistudio/Screenshot_________-_________5e13cffd.jpg',
+        captionAr: 'حول تطبيق جرعة: الفلسفة الإنسانية الهادئة وبناء التجربة',
+        captionEn: 'About Jar’ah: Philosophy and human-centered design mission',
+      },
+      {
+        url: '/assets/aistudio/Screenshot_________-_________e53e671b.jpg',
+        captionAr: 'عن التطبيق: رسالة المطوّر Mohammed Elsir وخيارات الخصوصية المحلية',
+        captionEn: 'Developer Note & Privacy controls by Mohammed Elsir · Family Apps',
+      },
+    ],
     downloadUrl:
       'https://tcemuccrlwuagdqe.public.blob.vercel-storage.com/%D8%AC%D8%B1%D8%B9%D8%A9%20%D8%AA%D8%AD%D9%81%D9%8A%D8%B2%20.apk',
+    versionLabel: 'v1.3 · Android APK',
     isSampleEntry: false,
-    featured: false,
+    featured: true,
     accentTone: 'gold',
     installLabel: { en: 'Download APK · Motivation Dose', ar: 'تحميل جرعة تحفيز (APK)' },
     visualPresentationType: 'illustrative_mockup',
@@ -156,8 +202,8 @@ export const APPLICATIONS_CATALOG: ApplicationItem[] = [
       accentHex: '#174D38',
     },
     intendedAudience: {
-      en: 'Readers looking for concise daily encouragement and saved reflections',
-      ar: 'القراء الراغبون في كلمات تشجيعية موجزة وحفظ العبارات الإيجابية',
+      en: 'Readers looking for concise daily encouragement, mood reflection, and saved passages',
+      ar: 'القراء الباحثون عن مساحة هادئة للتشجيع اليومي ومتابعة الجرعات والمفضلة',
     },
   },
   {
@@ -165,36 +211,36 @@ export const APPLICATIONS_CATALOG: ApplicationItem[] = [
     slug: 'my-stories',
     name: { en: 'My Stories', ar: 'قصصي — My Stories' },
     tagline: {
-      en: 'Practical status saver for WhatsApp and WhatsApp Business media',
-      ar: 'أداة عملية لحفظ حالات واتساب وواتساب للأعمال محلياً على جهازك',
+      en: 'Clean status organizer & local archiver for WhatsApp and WhatsApp Business with OLED dark mode',
+      ar: 'تطبيق عملي لحفظ حالات واتساب وواتساب للأعمال محلياً بواجهة تدعم OLED الأسود النقي والعربية والإنجليزية',
     },
     description: {
-      en: 'My Stories helps users organize, preview, and locally save photo and video statuses viewed in WhatsApp and WhatsApp Business. Its direct three-step workflow keeps media handling straightforward without overclaiming unsupported background automation.',
-      ar: 'تطبيق عملي يساعد المستخدمين على تصفح ومعاينة وحفظ حالات الصور والفيديو من واتساب وواتساب للأعمال مباشرة على الهاتف بخطوات واضحة وبسيطة دون أي ميزات وهمية.',
+      en: 'My Stories lets you link WhatsApp and WhatsApp Business status directories cleanly, monitor saved photo/video counts and total size, switch between Light, Pure Black OLED Dark, and System themes, and store media offline in dedicated Pictures/My Stories & Movies/My Stories folders.',
+      ar: 'يتيح تطبيق My Stories ربط مجلدات واتساب وواتساب للأعمال محلياً، واستعراض الصور ومقاطع الفيديو المحفوظة مع إحصائيات العدد والحجم، ودعم كامل للوضع الفاتح والوضع الداكن OLED (أسود نقي) واللغتين العربية والإنجليزية دون أي إعلانات أو خوادم سحابية.',
     },
     category: 'utility',
     status: 'published',
     platforms: ['android'],
     features: {
       en: [
-        'Supports both standard WhatsApp and WhatsApp Business status folders',
-        'Clean grid preview separating photo and video statuses clearly',
-        'Direct local save and instant gallery organization on device',
+        'Dual folder switcher supporting standard WhatsApp and WhatsApp Business statuses',
+        'Saved library dashboard tracking photo count, video count, and total size',
+        'Light, Pure Black OLED Dark, and System themes plus bilingual AR/EN toggle',
       ],
       ar: [
-        'دعم مزدوج لحالات واتساب العادي وواتساب للأعمال في مكان واحد',
-        'عرض منظم يفصل حالات الصور عن الفيديو بوضوح تام',
-        'حفظ فوري على ذاكرة الجهاز وتنظيم سهل للوصول السريع',
+        'إدارة المصادر المزدوجة لحالات واتساب وواتساب للأعمال في واجهة واحدة',
+        'لوحة «المحفوظات» بملخص عدد الصور والفيديوهات والحجم الإجمالي وفلاتر ذكية',
+        'وضع داكن OLED أسود نقي، وضع فاتح، وتبديل فوري بين العربية والإنجليزية',
       ],
     },
     implementedCapabilities: {
       en: [
-        'Three-step workflow: view status in WhatsApp -> preview in My Stories -> save locally',
-        'Dedicated tabs for image statuses, video clips, and saved items',
+        'Organized local save directories (Pictures/My Stories & Movies/My Stories) with delete confirmation and save notifications',
+        'Ad-free and 100% cloud-free local operation (V1.1 · 2026)',
       ],
       ar: [
-        'مسار عمل من ثلاث خطوات: مشاهدة الحالة -> المعاينة داخل التطبيق -> الحفظ المحلي',
-        'تبويبات منفصلة للصور ومقاطع الفيديو والحالات المحفوظة',
+        'حفظ منظم في مجلدات الصور والفيديو المحلية مع خيارات تأكيد الحذف وإشعار نجاح الحفظ',
+        'تشغيل محلي خالٍ تماماً من الإعلانات أو الخوادم السحابية (الإصدار V1.1 · 2026)',
       ],
     },
     plannedCapabilities: {
@@ -208,12 +254,35 @@ export const APPLICATIONS_CATALOG: ApplicationItem[] = [
     previewMode: 'tiles',
     imageUrl: '',
     imageAlt: {
-      en: 'Smartphone on warm sandstone showcasing clean emerald and ivory status gallery tiles for My Stories',
-      ar: 'هاتف على حجر رملي يعرض معرض تنظيم الحالات لتطبيق My Stories',
+      en: 'Official OLED home interface of My Stories showing WhatsApp & Business status linking',
+      ar: 'لقطة رسمية من الواجهة الرئيسية لتطبيق My Stories بنمط OLED الداكن',
     },
+    mediaImages: [
+      {
+        url: '/assets/aistudio/Screenshot_________-_______My_Stories_38def981.jpg',
+        captionAr: 'الرئيسية: ربط مجلدات واتساب وواتساب للأعمال وإدارة صلاحية الوصول',
+        captionEn: 'Home Screen: WhatsApp & Business source selectors and storage permission panel',
+      },
+      {
+        url: '/assets/aistudio/Screenshot_________-_______My_Stories_24d09c66.jpg',
+        captionAr: 'المحفوظات: عداد الصور والفيديوهات والحجم الإجمالي مع فلاتر الكل/الصور/الفيديو',
+        captionEn: 'Saved Archive: Photo/video counters, total footprint, and quick media filters',
+      },
+      {
+        url: '/assets/aistudio/Screenshot_________-_______My_Stories_def73881.jpg',
+        captionAr: 'الإعدادات: المظهر الفاتح وOLED الأسود النقي وتبديل اللغة وإدارة المصادر',
+        captionEn: 'Settings: Light/OLED Black Dark appearance, Arabic/English language, and source permissions',
+      },
+      {
+        url: '/assets/aistudio/Screenshot_________-_______My_Stories_93ba7a96.jpg',
+        captionAr: 'موقع الحفظ ومعلومات التطبيق: مسارات Pictures/My Stories وMovies/My Stories وإصدار V1.1',
+        captionEn: 'Save Folders & About: Pictures/My Stories & Movies/My Stories directories and V1.1 badge',
+      },
+    ],
     downloadUrl: 'https://tcemuccrlwuagdqe.public.blob.vercel-storage.com/My%20Stories%20.apk',
+    versionLabel: 'V1.1 · Android APK',
     isSampleEntry: false,
-    featured: false,
+    featured: true,
     accentTone: 'emerald',
     installLabel: { en: 'Download APK · My Stories', ar: 'تحميل My Stories (APK)' },
     visualPresentationType: 'illustrative_mockup',
@@ -225,6 +294,121 @@ export const APPLICATIONS_CATALOG: ApplicationItem[] = [
     intendedAudience: {
       en: 'Android users organizing viewed WhatsApp & WhatsApp Business status media locally',
       ar: 'مستخدمو أندرويد الراغبون في حفظ وتنظيم حالات واتساب وواتساب للأعمال محلياً',
+    },
+  },
+  {
+    id: 'flash',
+    slug: 'flash',
+    name: { en: 'FLASH', ar: 'فلاش — FLASH' },
+    tagline: {
+      en: 'Clean. Renew. Launch — Live storage dial, RAM & thermal radar, 6 widgets, and guided Android cache flow',
+      ar: 'نظّف. جدّد. انطلق — مقياس تخزين حي، رادار العتاد والذاكرة، 6 ويدجتات، ومحرك تنظيف تلقائي موجّه',
+    },
+    description: {
+      en: 'FLASH (Clean. Renew. Launch) gives Android users honest, accurate visibility into real device storage, live RAM/Battery/Thermal health radar, top space-consuming User & System apps, 6 home screen widgets, and a guided auto-clean route that opens official Android storage settings safely without fake booster tricks or ad bloat.',
+      ar: 'يجمع تطبيق فلاش (FLASH — نظّف. جدّد. انطلق.) بين الفحص الدقيق لمساحة التخزين والمقياس الدائري الحي، رادار العتاد والذاكرة (الرام والبطارية والحرارة)، فرز أكبر التطبيقات استهلاكاً، 6 ويدجتات فاخرة للشاشة الرئيسية، ومحرك تنظيف تلقائي يفتح إعدادات تخزين أندرويد الرسمية ويتحقق من مسح الذاكرة المؤقتة بأمان دون حيل وهمية.',
+    },
+    category: 'utility',
+    status: 'published',
+    platforms: ['android'],
+    features: {
+      en: [
+        'Live circular storage overview dial showing exact used, free, and breakdown bar (Temp, Apps, System, Free)',
+        'Hardware & Memory Radar (Health score, RAM %, Battery %, Thermal C°) plus 6 home screen widgets',
+        'Apps Explorer separating User vs. System packages with Quick Select Top 5, Deep Scan, and zero-byte auto-skip',
+      ],
+      ar: [
+        'نظرة عامة على التخزين بمقياس دائري دقيق وتوزيع المساحة الفعلي (المؤقتة، تطبيقاتك، النظام، المتاح)',
+        'رادار العتاد والذاكرة الحي (الصحة، الرام، البطارية، الحرارة) مع 6 ويدجتات فاخرة للشاشة الرئيسية',
+        'تبويب التطبيقات بفرز المستخدم والنظام، تحديد أكبر 5 تطبيقات، ومحرك مسار التنظيف التلقائي الموجّه',
+      ],
+    },
+    implementedCapabilities: {
+      en: [
+        'Official Android APK v1.0 (Build 1 · Target API 36) with Electric Blue & Vibrant Emerald themes',
+        'Guided auto-clean workflow navigating Android storage pages, auto-skipping 0-byte apps, with full AR/EN toggle',
+      ],
+      ar: [
+        'الإصدار الرسمي v1.0 لأندرويد (بناء 1 · API 36) مع بصمتي الأزرق الكهربائي والزمردي النابض',
+        'مسار تنظيف تلقائي موجّه يفتح صفحات التخزين الرسمية ويتخطى التطبيقات ذات 0 بايت دون رفع أي بيانات',
+      ],
+    },
+    plannedCapabilities: {
+      en: [
+        'Additional custom home-widget themes and scheduled usage insights',
+      ],
+      ar: [
+        'سمات إضافية للويدجتات وتقارير مقارنة اختيارية لاستهلاك الذاكرة المؤقتة',
+      ],
+    },
+    previewMode: 'orbit',
+    imageUrl: '',
+    imageAlt: {
+      en: 'Official home storage overview screenshot of FLASH showing the 81% circular storage dial',
+      ar: 'لقطة رسمية من الواجهة الرئيسية لتطبيق فلاش (FLASH) ونظرة التخزين الدائرية',
+    },
+    mediaImages: [
+      {
+        url: '/assets/aistudio/Screenshot_________-_______FLASH_3bd5c682.jpg',
+        captionAr: 'الرئيسية: نظرة عامة على التخزين بمقياس دائري حي وتوزيع الإجمالي والمستخدم والمتاح',
+        captionEn: 'Home Screen: Circular storage dial overview with total, used, and free memory breakdown',
+      },
+      {
+        url: '/assets/aistudio/Screenshot_________-_______FLASH_695f4238.jpg',
+        captionAr: 'الرئيسية: رادار العتاد والذاكرة الحي (الرام والبطارية والحرارة) و٦ ويدجتات للشاشة',
+        captionEn: 'Live Radar & Widgets: Storage breakdown bar, RAM/Battery/Thermal radar, and 6 home widgets',
+      },
+      {
+        url: '/assets/aistudio/Screenshot_________-_______FLASH_b9a36a0e.jpg',
+        captionAr: 'الرئيسية: إحصائيات سريعة وقائمة أكبر التطبيقات استهلاكاً مع زر الفحص المباشر',
+        captionEn: 'Quick Stats & Consumers: App counts, free space summary, and top space-consuming apps',
+      },
+      {
+        url: '/assets/aistudio/Screenshot_________-_______FLASH_29dc8857.jpg',
+        captionAr: 'تبويب التطبيقات: البحث بالاسم أو الحزمة، فلاتر المستخدم/النظام، وتحديد أكبر 5 تطبيقات',
+        captionEn: 'Apps Explorer: Search, User/System tabs, Top 5 selector, Deep Scan & storage shortcut',
+      },
+      {
+        url: '/assets/aistudio/Screenshot_________-_______FLASH_37af1b2f.jpg',
+        captionAr: 'شاشة البداية: الهوية البصرية السداسية وإقلاع محرك FLASH ضمن منظومة Family Apps',
+        captionEn: 'Splash Screen: Electric blue hexagonal identity and FLASH engine initialization',
+      },
+      {
+        url: '/assets/aistudio/Screenshot_________-_______FLASH_59de72a3.jpg',
+        captionAr: 'الإعدادات: السمة، بصمة الأزرق الكهربائي والزمردي النابض، والأنيميشن السينمائي',
+        captionEn: 'Settings & Theme: System/Light/Dark mode, Electric Blue & Emerald accents, and motion FX',
+      },
+      {
+        url: '/assets/aistudio/Screenshot_________-_______FLASH_6efc7722.jpg',
+        captionAr: 'الفحص والسلوك: اللغة والتشغيل التلقائي لمسار التنظيف وتخطي تطبيقات 0 بايت',
+        captionEn: 'Scan & Behavior: AR/EN toggle, Auto-Clean guidance path, and zero-byte app skipping',
+      },
+      {
+        url: '/assets/aistudio/Screenshot_________-_______FLASH_241b5089.jpg',
+        captionAr: 'التحديثات وسجل التغييرات: الإصدار الرسمي v1.0 (بناء 1 · API 36) ومحرك التنظيف الموجه',
+        captionEn: 'Updates & Changelog: Version 1.0 release notes targeting Android API 36 (Build 1)',
+      },
+      {
+        url: '/assets/aistudio/Screenshot_________-_______FLASH_00479276.jpg',
+        captionAr: 'عن التطبيق والحقوق: رسالة هندسة فلاش الصادقة وحقوق المطوّر ومنظومة Family Apps',
+        captionEn: 'About & Rights: Developer authorship by Mohammed Elsir and Family Apps transparency statement',
+      },
+    ],
+    downloadUrl: '/api/blob/download?app=flash',
+    versionLabel: 'v1.0 · Android APK',
+    isSampleEntry: false,
+    featured: true,
+    accentTone: 'beige',
+    installLabel: { en: 'Download APK · FLASH', ar: 'تحميل تطبيق فلاش (APK)' },
+    visualPresentationType: 'illustrative_mockup',
+    brandSignature: {
+      primaryHex: '#0F62FE',
+      surfaceHex: '#0A192F',
+      accentHex: '#38BDF8',
+    },
+    intendedAudience: {
+      en: 'Android users seeking precise storage insight, live hardware radar, and honest cache cleanup',
+      ar: 'مستخدمو أندرويد الباحثون عن فحص دقيق للتخزين ورادار العتاد وتنظيف موجه للذاكرة المؤقتة',
     },
   },
   {
@@ -240,7 +424,7 @@ export const APPLICATIONS_CATALOG: ApplicationItem[] = [
       ar: 'تجربة ألغاز لغوية تقوم على سرعة البديهة واكتشاف الكلمات من مجموعة أحرف مترابطة، مع نظام نقاط وتصميم واضح.',
     },
     category: 'entertainment',
-    status: 'published',
+    status: 'in_development',
     platforms: ['android', 'ios', 'web'],
     features: {
       en: [
@@ -256,20 +440,18 @@ export const APPLICATIONS_CATALOG: ApplicationItem[] = [
     },
     implementedCapabilities: {
       en: [
-        'Word discovery board with live score calculation and round feedback',
-        'Interactive preview playable directly on this product page',
+        'Word discovery board concept and interactive round preview',
       ],
       ar: [
-        'لوحة اكتشاف كلمات مع احتساب فوري للنقاط وتقدم الجولات',
-        'معاينة تفاعلية قابلة للتجربة مباشرة داخل صفحة التطبيق',
+        'تصميم لوحة اكتشاف الكلمات ومعاينة تفاعلية قيد الاستكمال',
       ],
     },
     plannedCapabilities: {
       en: [
-        'Timed tournament rounds and seasonal vocabulary packs',
+        'Official Android/iOS package release, timed rounds, and seasonal vocabulary packs',
       ],
       ar: [
-        'جولات تحدي موقّتة وحزم مفردات متجددة',
+        'إطلاق حزمة أندرويد الرسمية وجولات تحدي موقّتة وحزم مفردات متجددة',
       ],
     },
     previewMode: 'tiles',
@@ -283,7 +465,7 @@ export const APPLICATIONS_CATALOG: ApplicationItem[] = [
     featured: false,
     accentTone: 'gold',
     installLabel: undefined,
-    visualPresentationType: 'illustrative_mockup',
+    visualPresentationType: 'concept_preview',
     brandSignature: {
       primaryHex: '#184A37',
       surfaceHex: '#F9F5EB',
@@ -292,73 +474,6 @@ export const APPLICATIONS_CATALOG: ApplicationItem[] = [
     intendedAudience: {
       en: 'Language enthusiasts, families, and players who enjoy word puzzles',
       ar: 'محبو الألغاز اللغوية والتحديات الذهنية والتنافس الممتع',
-    },
-  },
-  {
-    id: 'flash',
-    slug: 'flash',
-    name: { en: 'FLASH', ar: 'فلاش — FLASH' },
-    tagline: {
-      en: 'Transparent device storage overview and clutter cleanup utility concept',
-      ar: 'مفهوم أداة واضحة لفهم مساحة تخزين الهاتف وتنظيف الملفات غير الضرورية',
-    },
-    description: {
-      en: 'FLASH is a phone storage and cleaning utility concept designed to help people clearly inspect where storage goes—such as large media, residual folders, and temporary app caches—without misleading claims about speeding up processors or removing viruses.',
-      ar: 'فلاش مفهوم أداة عملية لإدارة مساحة الهاتف تساعد المستخدم على فهم استهلاك التخزين (مثل الملفات الكبيرة والمخلفات المؤقتة) وتنظيم المساحة بشفافية تامة، دون أي ادعاءات مضللة حول تسريع المعالج أو مكافحة الفيروسات.',
-    },
-    category: 'utility',
-    status: 'in_development',
-    platforms: ['android'],
-    features: {
-      en: [
-        'Visual breakdown of device storage categories by actual size',
-        'User-reviewed temporary file and residual cache cleanup suggestions',
-        'Straightforward reporting with zero exaggerated performance claims',
-      ],
-      ar: [
-        'توضيح بصري لأقسام مساحة التخزين وحجم كل فئة بدقة',
-        'اقتراحات تنظيف الملفات المؤقتة والمخلفات بموافقة المستخدم المباشرة',
-        'عرض واقعي وشفاف لقدرات التخزين دون وعود وهمية',
-      ],
-    },
-    implementedCapabilities: {
-      en: [
-        'Defined storage visualization model and category breakdown interface',
-      ],
-      ar: [
-        'تصميم نموذج عرض المساحة وتصنيف الملفات الكبيرة والمؤقتة',
-      ],
-    },
-    plannedCapabilities: {
-      en: [
-        'On-device storage index scanner with safe manual confirmation before deletion',
-        'Large duplicate photo and video review workflow',
-      ],
-      ar: [
-        'فاحص محلي للمساحة يتطلب تأكيداً يدوياً قبل حذف أي ملف',
-        'مسار مراجعة للصور ومقاطع الفيديو الكبيرة والمكررة',
-      ],
-    },
-    previewMode: 'orbit',
-    imageUrl: '',
-    imageAlt: {
-      en: 'Storage overview card for FLASH',
-      ar: 'بطاقة أداة FLASH لتحليل مساحة التخزين',
-    },
-    downloadUrl: null,
-    isSampleEntry: false,
-    featured: false,
-    accentTone: 'beige',
-    installLabel: undefined,
-    visualPresentationType: 'concept_preview',
-    brandSignature: {
-      primaryHex: '#1F3A31',
-      surfaceHex: '#F4EFE4',
-      accentHex: '#C6A96A',
-    },
-    intendedAudience: {
-      en: 'Phone users seeking straightforward visibility into storage space usage',
-      ar: 'مستخدمو الهواتف الباحثون عن رؤية واضحة ومنظمة لاستهلاك مساحة التخزين',
     },
   },
   {
@@ -567,56 +682,83 @@ export const APPLICATIONS_CATALOG: ApplicationItem[] = [
     slug: 'modern-calculator',
     name: { en: 'Modern Calculator', ar: 'الحاسب الحديث — آلة حاسبة حديثة' },
     tagline: {
-      en: 'Digital calculations in a modern style with speed, precision, and visual clarity',
-      ar: 'الحسابات الرقمية بأسلوب عصري يجمع الدقة الحسابية والبساطة المنظمة للاستخدام اليومي',
+      en: '12+ scientific, graphing, matrix, programmer (HEX/DEC/BIN), financial, and internet calculation suites—100% offline and ad-free',
+      ar: 'حزمة متكاملة تضم الآلة العلمية، الرسم البياني، المصفوفات، المبرمجين، الحاسبة المالية وحاسبة الإنترنت — آمنة 100% وبلا إعلانات',
     },
     description: {
-      en: 'Modern Calculator stands among the completed applications in the Family Apps ecosystem. Built as an organized everyday calculation tool, it brings clear numeric readability, smooth operation sequencing, and practical reliability together in a focused Android experience.',
-      ar: 'يأتي تطبيق الحاسب الحديث (آلة حاسبة حديثة) ضمن المنتجات المكتملة في منظومة Family Apps، ليقدّم أداة حسابية عملية تجمع بين وضوح الأرقام، سرعة العمليات اليومية، وتنظيم الواجهة بأسلوب عصري بعيد عن التعقيد.',
+      en: 'Modern Calculator brings everyday comfort together with an academic & engineering powerhouse of 12+ integrated tools: scientific & graphing suite, equation & matrix solver, step-by-step fractions, programmer converter (BIN/DEC/HEX & logic gates), internet data & download tracker, 2D/3D geometry, financial & VAT math, health/BMI, and statistics/physics—100% offline with zero ads or tracking.',
+      ar: 'يجمع تطبيق «آلة حاسبة حديثة — Modern Calculator» بين سهولة الحاسبة اليومية وقوة أكثر من 12 أداة علمية وهندسية متخصصة: الآلة العلمية المتقدمة، الرسم البياني للدوال، المعادلات والمصفوفات، الكسور بالخطوات، حاسبة المبرمجين (BIN/DEC/HEX)، حاسبة الإنترنت والباقة، الهندسة (2D/3D)، الحاسبة المالية، الطب (BMI)، والإحصاء والفيزياء — ويعمل 100% دون اتصال أو إعلانات.',
     },
     category: 'utility',
     status: 'published',
     platforms: ['android'],
     features: {
       en: [
-        'Crisp arithmetic engine covering addition, subtraction, multiplication, division, and percentages',
-        'Clean, glare-free expression and result display built for comfortable daily reading',
-        'Completed official Android release package (APK) ready for direct installation',
+        'Scientific Calculator, Interactive Function Graphing, Equations & Matrices, and Step-by-Step Fractions',
+        'Programmer Calculator (HEX/DEC/BIN & logic gates), Unit/Temperature Converters, and Internet Data & Speed Tracker',
+        'Financial (Discounts, VAT, Loans), 2D/3D Geometry, Health (BMI), and Statistics/Physics—100% offline & ad-free',
       ],
       ar: [
-        'إجراء العمليات الحسابية اليومية من جمع وطرح وضرب وقسمة ونسب مئوية بسلاسة ودقة',
-        'شاشة عرض واضحة ومنظمة للأرقام والنتائج تمنع الأخطاء وتسهّل المتابعة السريعة',
-        'تطبيق مكتمل ومتاح للتحميل المباشر بنسخة أندرويد رسمية (APK)',
+        'الآلة العلمية المتقدمة، الرسم البياني التفاعلي للدوال، المعادلات والمصفوفات، وتبسيط الكسور بالخطوات',
+        'حاسبة المبرمجين (BIN/DEC/HEX وبوابات منطقية)، تحويل الوحدات والحرارة، وحاسبة الإنترنت والباقة',
+        'الحاسبة المالية (الخصومات والضريبة والأقساط)، الأشكال الهندسية 2D/3D، الطب والفيزياء والإحصاء — بلا إعلانات أو إنترنت',
       ],
     },
     implementedCapabilities: {
       en: [
-        'Completed Android application ready for immediate download and everyday calculation',
-        'Interactive live calculator preview directly inside the product page',
+        'Complete 12-tool unified suite v1.0.0 with calculation history and light/night mode toggle',
+        '100% offline, zero ads, zero tracking across all modules',
       ],
       ar: [
-        'تطبيق أندرويد مكتمل وجاهز للتنزيل المباشر والاستخدام العملي اليومي',
-        'معاينة تفاعلية حية للآلة الحاسبة متوفرة مباشرة داخل صفحة التطبيق',
+        'حزمة موحدة تضم 12 أداة حسابية وعلمية وهندسية (الإصدار 1.0.0) مع سجل العمليات والوضع الليلي',
+        'يعمل بالكامل دون اتصال بالإنترنت وبأمان تام بلا إعلانات أو تتبع',
       ],
     },
     plannedCapabilities: {
       en: [
-        'Optional calculation tape history and quick unit conversion tools in upcoming releases',
+        'Additional physics constants presets and expanded graphing export views',
       ],
       ar: [
-        'إضافة سجل تاريخي للعمليات الحسابية ومحول وحدات سريع في التحديثات القادمة',
+        'إضافة ثوابت فيزيائية موسّعة وخيارات تصدير إضافية للرسوم البيانية',
       ],
     },
     previewMode: 'grid',
     imageUrl: '',
     imageAlt: {
-      en: 'Modern Calculator typographic card featuring emerald and warm ivory numeric proportions',
-      ar: 'بطاقة الحاسب الحديث — آلة حاسبة حديثة بأسلوب بصري منظم وواضح',
+      en: 'Official main screen interface of Modern Calculator showcasing clean keypad and quick tool switcher',
+      ar: 'لقطة رسمية من الواجهة الرئيسية لتطبيق آلة حاسبة حديثة',
     },
-    downloadUrl:
-      'https://tcemuccrlwuagdqe.public.blob.vercel-storage.com/uploads/آلة%20حاسبة%20حديثة1.apk',
+    mediaImages: [
+      {
+        url: '/assets/aistudio/Screenshot_________-__________4767a39f.jpg',
+        captionAr: 'الواجهة الرئيسية: لوحة الأرقام الحديثة، السجل، الوضع الليلي، وشريط الوصول السريع للأدوات',
+        captionEn: 'Main Keypad: Clean buttons, history/theme toggles, and quick bottom suite bar',
+      },
+      {
+        url: '/assets/aistudio/Screenshot_________-__________a005cce3.jpg',
+        captionAr: 'دليل الأدوات (١): الآلة العلمية، الرسم البياني، المعادلات والمصفوفات، الكسور، الوحدات، والإنترنت',
+        captionEn: 'All Tools Suite (1): Scientific, Graphing, Matrices, Fractions, Temperature, Units & Internet',
+      },
+      {
+        url: '/assets/aistudio/Screenshot_________-__________8ef75c7e.jpg',
+        captionAr: 'دليل الأدوات (٢): المبرمجين HEX/DEC/BIN، الأشكال الهندسية، التاريخ والعمر، المالية، الطب، والإحصاء والفيزياء',
+        captionEn: 'All Tools Suite (2): Programmer, 2D/3D Geometry, Age/Date, Financial, Health BMI & Physics',
+      },
+      {
+        url: '/assets/aistudio/Screenshot_________-__________339badd2.jpg',
+        captionAr: 'عن التطبيق: رسالة المطوّر Mohammed Elsir وإصدار 1.0.0 لمنظومة Family Apps',
+        captionEn: 'About Screen: Developer message by Mohammed Elsir and Version 1.0.0 badge',
+      },
+      {
+        url: '/assets/aistudio/Screenshot_________-__________f80faa2a.jpg',
+        captionAr: 'القدرات الشاملة: تطبيق آمن 100% يعمل دون اتصال وخالٍ تماماً من الإعلانات والتتبع',
+        captionEn: 'Full Capabilities & Privacy Promise: 100% offline, zero ads, zero tracking',
+      },
+    ],
+    downloadUrl: '/api/blob/download?app=modern-calculator',
+    versionLabel: 'v1.0.0 · Android APK',
     isSampleEntry: false,
-    featured: false,
+    featured: true,
     accentTone: 'emerald',
     installLabel: {
       en: 'Download APK · Modern Calculator',
@@ -624,13 +766,13 @@ export const APPLICATIONS_CATALOG: ApplicationItem[] = [
     },
     visualPresentationType: 'illustrative_mockup',
     brandSignature: {
-      primaryHex: '#134E4A',
-      surfaceHex: '#F3F7F5',
-      accentHex: '#C6A96A',
+      primaryHex: '#3B46C4',
+      surfaceHex: '#F7F6FC',
+      accentHex: '#22D3EE',
     },
     intendedAudience: {
-      en: 'Students, households, and professionals seeking a fast, clean everyday Android calculator',
-      ar: 'الطلبة والأفراد والمهنيون الباحثون عن آلة حاسبة حديثة وسريعة لأجهزة أندرويد',
+      en: 'Students, engineers, programmers, and everyday users wanting an offline ad-free all-in-one math suite',
+      ar: 'الطلبة والمهندسون والمبرمجون والأفراد الباحثون عن حاسبة متكاملة بلا إعلانات أو إنترنت',
     },
   },
 ];

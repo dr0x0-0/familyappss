@@ -1,6 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { del } from '@vercel/blob';
 import { isAllowedVercelBlobUrl } from '../../src/server/blobHelpers';
+import { sanitizeLookupPathname } from '../../src/server/blobStoreUtils';
 import { authenticateOwner, getBlobToken, readJsonBody, sendJson } from '../_shared';
 
 export default async function handler(req: IncomingMessage, res: ServerResponse): Promise<void> {
@@ -29,14 +30,34 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     return;
   }
 
-  const targetUrl = body?.url;
-  if (!isAllowedVercelBlobUrl(targetUrl)) {
-    sendJson(res, 400, { error: 'Invalid or disallowed Vercel Blob URL.' });
+  const rawUrl = body?.url;
+  const rawPathname = body?.pathname;
+
+  let deleteTarget: string | null = null;
+  if (isAllowedVercelBlobUrl(rawUrl)) {
+    deleteTarget = rawUrl;
+  } else {
+    const safePath = sanitizeLookupPathname(rawPathname);
+    if (safePath) {
+      deleteTarget = safePath;
+    } else if (typeof rawUrl === 'string' && rawUrl.startsWith('/api/blob/file')) {
+      try {
+        const parsed = new URL(rawUrl, 'https://familyappss.vercel.app');
+        const extracted = sanitizeLookupPathname(parsed.searchParams.get('pathname'));
+        if (extracted) deleteTarget = extracted;
+      } catch {
+        // Ignore malformed relative url
+      }
+    }
+  }
+
+  if (!deleteTarget) {
+    sendJson(res, 400, { error: 'Invalid or disallowed Vercel Blob URL or pathname.' });
     return;
   }
 
   try {
-    await del(targetUrl, { token });
+    await del(deleteTarget, { token });
     sendJson(res, 200, { deleted: true });
   } catch (err) {
     sendJson(res, 502, {

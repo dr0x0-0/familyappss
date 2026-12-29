@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AlertTriangle,
   Check,
   CheckCircle2,
   Copy,
@@ -9,6 +10,7 @@ import {
   HardDrive,
   Image as ImageIcon,
   KeyRound,
+  Lock,
   Package,
   RefreshCw,
   Trash2,
@@ -19,7 +21,9 @@ import type { Language } from '../types/ecosystem';
 import { getOwnerCopy } from '../data/ownerTranslations';
 import {
   buildDraftFromBlobItem,
+  type BlobAccessLevel,
   type BlobItemKind,
+  type BlobTokenMeta,
   type BlobWarehouseItem,
 } from '../server/blobHelpers';
 import type { ApplicationDraftInput } from '../utils/ownerPortal';
@@ -27,6 +31,8 @@ import {
   deleteBlobWarehouseItem,
   listBlobWarehouse,
   uploadFileToBlobWarehouse,
+  type BlobTokenErrorKind,
+  type BlobUnconfiguredReason,
 } from '../services/blobService';
 import { saveApplicationRecord } from '../services/firestoreService';
 
@@ -46,6 +52,13 @@ function formatBytes(bytes: number): string {
   return `${value >= 10 || idx === 0 ? value.toFixed(0) : value.toFixed(1)} ${units[idx]}`;
 }
 
+function toCopyablePublicUrl(rawUrl: string): string {
+  if (rawUrl.startsWith('/') && typeof window !== 'undefined') {
+    return `${window.location.origin}${rawUrl}`;
+  }
+  return rawUrl;
+}
+
 export const OwnerBlobWarehouse: React.FC<OwnerBlobWarehouseProps> = ({
   lang,
   ownerUid,
@@ -58,7 +71,11 @@ export const OwnerBlobWarehouse: React.FC<OwnerBlobWarehouseProps> = ({
 
   const [loading, setLoading] = useState(true);
   const [configured, setConfigured] = useState<boolean>(false);
-  const [unconfiguredReason, setUnconfiguredReason] = useState<'missing_token' | 'api_unavailable'>('missing_token');
+  const [storeAccess, setStoreAccess] = useState<BlobAccessLevel | 'unknown'>('unknown');
+  const [unconfiguredReason, setUnconfiguredReason] =
+    useState<BlobUnconfiguredReason>('missing_token');
+  const [tokenErrorKind, setTokenErrorKind] = useState<BlobTokenErrorKind | null>(null);
+  const [tokenMeta, setTokenMeta] = useState<BlobTokenMeta | null>(null);
   const [items, setItems] = useState<BlobWarehouseItem[]>([]);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -67,7 +84,7 @@ export const OwnerBlobWarehouse: React.FC<OwnerBlobWarehouseProps> = ({
   const [uploadFolder, setUploadFolder] = useState('apps');
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const [copiedUrl, setCopiedUrl] = useState<string | null>(null);
-  const [selectedUrls, setSelectedUrls] = useState<Set<string>>(new Set());
+  const [selectedPaths, setSelectedPaths] = useState<Set<string>>(new Set());
   const [batchImporting, setBatchImporting] = useState(false);
 
   const loadWarehouse = useCallback(async () => {
@@ -76,7 +93,10 @@ export const OwnerBlobWarehouse: React.FC<OwnerBlobWarehouseProps> = ({
     try {
       const data = await listBlobWarehouse({ limit: 150 });
       setConfigured(data.configured);
+      setStoreAccess(data.access || 'unknown');
       setUnconfiguredReason(data.reason || 'missing_token');
+      setTokenErrorKind(data.tokenErrorKind || null);
+      setTokenMeta(data.tokenMeta || null);
       setItems(data.blobs);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : String(err));
@@ -117,14 +137,22 @@ export const OwnerBlobWarehouse: React.FC<OwnerBlobWarehouseProps> = ({
     setErrorMsg(null);
     setUploadProgress(0);
     try {
-      const uploaded = await uploadFileToBlobWarehouse(file, uploadFolder, (pct) => {
-        setUploadProgress(pct);
-      });
-      setItems((prev) => [uploaded, ...prev.filter((p) => p.url !== uploaded.url)]);
+      const uploaded = await uploadFileToBlobWarehouse(
+        file,
+        uploadFolder,
+        (pct) => {
+          setUploadProgress(pct);
+        },
+        storeAccess
+      );
+      if (uploaded.access) {
+        setStoreAccess(uploaded.access);
+      }
+      setItems((prev) => [uploaded, ...prev.filter((p) => p.pathname !== uploaded.pathname)]);
       onToast(
         lang === 'ar'
-          ? `تم رفع ${uploaded.fileName} إلى مستودع Blob`
-          : `Uploaded ${uploaded.fileName} to Blob storage`
+          ? `تم رفع ${uploaded.fileName} إلى مستودع Blob (${uploaded.access === 'private' ? 'خاص محمي' : 'عام'})`
+          : `Uploaded ${uploaded.fileName} to Blob storage (${uploaded.access})`
       );
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : String(err));
@@ -133,43 +161,44 @@ export const OwnerBlobWarehouse: React.FC<OwnerBlobWarehouseProps> = ({
     }
   };
 
-  const handleCopyUrl = async (url: string) => {
+  const handleCopyUrl = async (rawUrl: string) => {
+    const fullUrl = toCopyablePublicUrl(rawUrl);
     try {
-      await navigator.clipboard.writeText(url);
-      setCopiedUrl(url);
+      await navigator.clipboard.writeText(fullUrl);
+      setCopiedUrl(rawUrl);
       window.setTimeout(() => setCopiedUrl(null), 1800);
     } catch {
       // Ignore restricted clipboard
     }
   };
 
-  const handleDeleteItem = async (url: string, fileName: string) => {
+  const handleDeleteItem = async (item: BlobWarehouseItem) => {
     setErrorMsg(null);
     try {
-      await deleteBlobWarehouseItem(url);
-      setItems((prev) => prev.filter((item) => item.url !== url));
-      setSelectedUrls((prev) => {
+      await deleteBlobWarehouseItem(item);
+      setItems((prev) => prev.filter((p) => p.pathname !== item.pathname));
+      setSelectedPaths((prev) => {
         const next = new Set(prev);
-        next.delete(url);
+        next.delete(item.pathname);
         return next;
       });
-      onToast(lang === 'ar' ? `تم حذف ${fileName}` : `Deleted ${fileName}`);
+      onToast(lang === 'ar' ? `تم حذف ${item.fileName}` : `Deleted ${item.fileName}`);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : String(err));
     }
   };
 
-  const toggleSelect = (url: string) => {
-    setSelectedUrls((prev) => {
+  const toggleSelect = (pathname: string) => {
+    setSelectedPaths((prev) => {
       const next = new Set(prev);
-      if (next.has(url)) next.delete(url);
-      else next.add(url);
+      if (next.has(pathname)) next.delete(pathname);
+      else next.add(pathname);
       return next;
     });
   };
 
   const handleBatchImport = async () => {
-    const chosen = items.filter((item) => selectedUrls.has(item.url));
+    const chosen = items.filter((item) => selectedPaths.has(item.pathname));
     if (chosen.length === 0) return;
     setBatchImporting(true);
     setErrorMsg(null);
@@ -179,7 +208,7 @@ export const OwnerBlobWarehouse: React.FC<OwnerBlobWarehouseProps> = ({
         await saveApplicationRecord(draft, ownerUid);
       }
       await onAfterBatchImport();
-      setSelectedUrls(new Set());
+      setSelectedPaths(new Set());
       onToast(
         lang === 'ar'
           ? `تم استيراد ${chosen.length} تطبيقات إلى دليل الموقع`
@@ -217,6 +246,16 @@ export const OwnerBlobWarehouse: React.FC<OwnerBlobWarehouseProps> = ({
               <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--fa-primary)]">
                 <CheckCircle2 size={14} aria-hidden="true" />
                 {copy.connectedBadge}
+              </span>
+            )}
+            {configured && storeAccess === 'private' && (
+              <span className="inline-flex items-center gap-1 rounded-md border border-[var(--fa-accent)]/40 bg-[var(--fa-accent)]/10 px-2 py-0.5 text-[11px] font-semibold text-[var(--fa-accent)]">
+                <Lock size={11} aria-hidden="true" />
+                <span>
+                  {lang === 'ar'
+                    ? 'مخزن خاص (Private · توقيع تلقائي للزوار)'
+                    : 'Private Store · Auto-Signed Delivery'}
+                </span>
               </span>
             )}
           </div>
@@ -268,16 +307,105 @@ export const OwnerBlobWarehouse: React.FC<OwnerBlobWarehouseProps> = ({
         </div>
       )}
 
-      {/* Setup guide when BLOB_READ_WRITE_TOKEN is not yet added to AI Studio Secrets */}
+      {/* Setup / diagnostic guide when BLOB_READ_WRITE_TOKEN is missing, invalid, or unreachable */}
       {!loading && !configured && (
         <div
-          data-testid="blob-missing-token-guide"
-          className="rounded-xl border border-[var(--fa-accent)] bg-[var(--fa-surface)] p-6 space-y-4"
+          data-testid={
+            unconfiguredReason === 'invalid_token'
+              ? 'blob-invalid-token-guide'
+              : 'blob-missing-token-guide'
+          }
+          className={`rounded-xl border bg-[var(--fa-surface)] p-6 space-y-4 ${
+            unconfiguredReason === 'invalid_token'
+              ? 'border-amber-500/70'
+              : 'border-[var(--fa-accent)]'
+          }`}
         >
           <div className="flex items-start gap-3">
-            <KeyRound size={20} className="text-[var(--fa-accent)] shrink-0 mt-0.5" />
-            <div className="space-y-2">
-              {unconfiguredReason === 'api_unavailable' ? (
+            {unconfiguredReason === 'invalid_token' ? (
+              <AlertTriangle size={20} className="text-amber-500 shrink-0 mt-0.5" />
+            ) : (
+              <KeyRound size={20} className="text-[var(--fa-accent)] shrink-0 mt-0.5" />
+            )}
+            <div className="space-y-3 min-w-0 flex-1">
+              {unconfiguredReason === 'invalid_token' ? (
+                <>
+                  <h2 className="font-display text-lg font-semibold">
+                    {tokenMeta?.format === 'client'
+                      ? lang === 'ar'
+                        ? 'التوكن المضاف في الأسرار هو توكن عميل وليس توكن الخادم (BLOB_READ_WRITE_TOKEN)'
+                        : 'The configured token is a client token, not a server BLOB_READ_WRITE_TOKEN'
+                      : tokenMeta?.storeMatchesExpected === false && tokenMeta.storeId
+                        ? lang === 'ar'
+                          ? 'التوكن المضاف في الأسرار يخص مخزناً قديماً أو مختلفاً عن مخزن الموقع الجديد'
+                          : 'The configured token belongs to a different Blob store'
+                        : tokenErrorKind === 'store_not_found'
+                          ? lang === 'ar'
+                            ? 'المخزن المرتبط بهذا التوكن غير موجود في Vercel'
+                            : 'The Vercel Blob store for this token does not exist'
+                          : tokenErrorKind === 'store_suspended'
+                            ? lang === 'ar'
+                              ? 'مخزن Vercel Blob معلق حالياً من لوحة Vercel'
+                              : 'This Vercel Blob store is currently suspended'
+                            : lang === 'ar'
+                              ? 'تم العثور على BLOB_READ_WRITE_TOKEN في الأسرار لكن Vercel رفض الصلاحية (Access denied)'
+                              : 'BLOB_READ_WRITE_TOKEN is present, but Vercel Blob returned Access denied'}
+                  </h2>
+
+                  <p className="text-xs text-[var(--fa-muted)] leading-relaxed">
+                    {lang === 'ar'
+                      ? 'المسارات البرمجية جاهزة ومتصلة، لكن التوكن المخزن حالياً في الأسرار (Secrets) لا يملك صلاحية القراءة على مستودع التطبيقات الجديد أو تم إلغاؤه من لوحة Vercel.'
+                      : 'Server endpoints are active, but the BLOB_READ_WRITE_TOKEN currently stored in Secrets was rejected by Vercel Blob (wrong store, revoked token, or incomplete value).'}
+                  </p>
+
+                  {tokenMeta && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 rounded-lg border border-[var(--fa-border)] bg-[var(--fa-bg)] p-3 text-xs">
+                      <div>
+                        <span className="block text-[var(--fa-muted)]">
+                          {lang === 'ar' ? 'معرّف المخزن في التوكن الحالي' : 'Active Token Store ID'}
+                        </span>
+                        <code dir="ltr" className="font-mono font-semibold text-amber-600">
+                          {tokenMeta.storeId
+                            ? `store_${tokenMeta.storeId}`
+                            : tokenMeta.format === 'client'
+                              ? 'vercel_blob_client_* (غير مدعوم كـ RW)'
+                              : lang === 'ar'
+                                ? 'صيغة غير معروفة / ناقصة'
+                                : 'Unknown / malformed format'}
+                        </code>
+                      </div>
+                      <div>
+                        <span className="block text-[var(--fa-muted)]">
+                          {lang === 'ar'
+                            ? 'معرّف المستودع الخاص الجديد (المتوقع)'
+                            : 'Expected Private Store ID'}
+                        </span>
+                        <code dir="ltr" className="font-mono font-semibold text-[var(--fa-primary)]">
+                          store_{tokenMeta.expectedStoreId}
+                        </code>
+                      </div>
+                    </div>
+                  )}
+
+                  <ol className="list-decimal list-inside space-y-1.5 text-xs leading-relaxed pt-1">
+                    <li>
+                      {lang === 'ar'
+                        ? 'افتح لوحة Vercel -> Storage -> اختر مخزن الموقع الجديد (0dfgfyjcgjaoto6c) -> Settings.'
+                        : 'Open Vercel Dashboard -> Storage -> select your private store (0dfgfyjcgjaoto6c) -> Settings.'}
+                    </li>
+                    <li>
+                      {lang === 'ar'
+                        ? 'أنشئ أو انسخ قيمة BLOB_READ_WRITE_TOKEN الكاملة التي تبدأ بـ vercel_blob_rw_0dfGFyjcGjaoto6c_...'
+                        : 'Copy or generate the full BLOB_READ_WRITE_TOKEN starting with vercel_blob_rw_0dfGFyjcGjaoto6c_...'}
+                    </li>
+                    <li>
+                      {lang === 'ar'
+                        ? 'من واجهة AI Studio: Settings -> Secrets استبدل قيمة BLOB_READ_WRITE_TOKEN واحفظ ثم أعد تشغيل المعاينة، وحدث نفس القيمة أيضاً في Vercel Environment Variables.'
+                        : 'In AI Studio Settings -> Secrets, replace BLOB_READ_WRITE_TOKEN, save, restart preview, and update the same variable in Vercel Environment Variables.'}
+                    </li>
+                  </ol>
+                </>
+              ) : unconfiguredReason === 'api_unavailable' ? (
                 <>
                   <h2 className="font-display text-lg font-semibold">
                     {lang === 'ar'
@@ -337,7 +465,7 @@ export const OwnerBlobWarehouse: React.FC<OwnerBlobWarehouseProps> = ({
                 type="text"
                 value={uploadFolder}
                 onChange={(e) => setUploadFolder(e.target.value)}
-                placeholder="apps"
+                placeholder="WIRD"
                 className="min-h-[34px] rounded-lg border border-[var(--fa-border)] bg-[var(--fa-bg)] px-2.5 font-mono text-xs"
               />
             </label>
@@ -393,28 +521,28 @@ export const OwnerBlobWarehouse: React.FC<OwnerBlobWarehouseProps> = ({
               <div className="flex flex-wrap items-center gap-3">
                 <button
                   type="button"
-                  onClick={() => setSelectedUrls(new Set(filteredItems.map((i) => i.url)))}
+                  onClick={() => setSelectedPaths(new Set(filteredItems.map((i) => i.pathname)))}
                   className="font-semibold text-[var(--fa-primary)] hover:underline cursor-pointer"
                 >
                   {copy.selectAll}
                 </button>
-                {selectedUrls.size > 0 && (
+                {selectedPaths.size > 0 && (
                   <>
                     <button
                       type="button"
-                      onClick={() => setSelectedUrls(new Set())}
+                      onClick={() => setSelectedPaths(new Set())}
                       className="text-[var(--fa-muted)] hover:underline cursor-pointer"
                     >
                       {copy.clearSelection}
                     </button>
                     <span className="tabular-nums font-semibold">
-                      {selectedUrls.size} {copy.selectedCount}
+                      {selectedPaths.size} {copy.selectedCount}
                     </span>
                   </>
                 )}
               </div>
 
-              {selectedUrls.size > 0 && (
+              {selectedPaths.size > 0 && (
                 <button
                   type="button"
                   disabled={batchImporting}
@@ -441,11 +569,12 @@ export const OwnerBlobWarehouse: React.FC<OwnerBlobWarehouseProps> = ({
           ) : (
             <div className="space-y-3">
               {filteredItems.map((item) => {
-                const selected = selectedUrls.has(item.url);
-                const isCopied = copiedUrl === item.url;
+                const selected = selectedPaths.has(item.pathname);
+                const copyTarget = item.downloadUrl || item.url;
+                const isCopied = copiedUrl === copyTarget;
                 return (
                   <div
-                    key={item.url}
+                    key={item.pathname}
                     className={`rounded-xl border p-4 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
                       selected
                         ? 'border-[var(--fa-primary)] bg-[var(--fa-bg-alt)]/40'
@@ -456,7 +585,7 @@ export const OwnerBlobWarehouse: React.FC<OwnerBlobWarehouseProps> = ({
                       <input
                         type="checkbox"
                         checked={selected}
-                        onChange={() => toggleSelect(item.url)}
+                        onChange={() => toggleSelect(item.pathname)}
                         aria-label={item.fileName}
                         className="mt-1 h-4 w-4 cursor-pointer accent-[var(--fa-primary)]"
                       />
@@ -481,6 +610,12 @@ export const OwnerBlobWarehouse: React.FC<OwnerBlobWarehouseProps> = ({
                           <span className="text-[11px] font-semibold uppercase text-[var(--fa-accent)]">
                             {item.extension || item.kind}
                           </span>
+                          {item.access === 'private' && (
+                            <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[var(--fa-muted)]">
+                              <Lock size={10} aria-hidden="true" />
+                              <span>Private</span>
+                            </span>
+                          )}
                         </div>
                         <div className="flex flex-wrap items-center gap-2 text-[11px] text-[var(--fa-muted)]">
                           <span dir="ltr" className="font-mono truncate max-w-[260px]">
@@ -510,7 +645,7 @@ export const OwnerBlobWarehouse: React.FC<OwnerBlobWarehouseProps> = ({
 
                       <button
                         type="button"
-                        onClick={() => handleCopyUrl(item.downloadUrl || item.url)}
+                        onClick={() => void handleCopyUrl(copyTarget)}
                         className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[var(--fa-border)] bg-[var(--fa-bg)] px-3 text-xs font-semibold hover:border-[var(--fa-accent)] cursor-pointer"
                       >
                         {isCopied ? <Check size={13} /> : <Copy size={13} />}
@@ -519,7 +654,7 @@ export const OwnerBlobWarehouse: React.FC<OwnerBlobWarehouseProps> = ({
 
                       <button
                         type="button"
-                        onClick={() => handleDeleteItem(item.url, item.fileName)}
+                        onClick={() => void handleDeleteItem(item)}
                         aria-label={`${copy.deleteFileBtn} ${item.fileName}`}
                         className="inline-flex h-[36px] w-[36px] items-center justify-center rounded-lg border border-[var(--fa-border)] text-red-500 hover:border-red-400 cursor-pointer"
                       >

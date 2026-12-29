@@ -132,7 +132,11 @@ import {
 import { GeometricLogo } from './GeometricLogo';
 import { OwnerBlobWarehouse } from './OwnerBlobWarehouse';
 import { ExecutiveCms } from './ExecutiveCms';
-import { listBlobWarehouse, type BlobWarehouseItem } from '../services/blobService';
+import {
+  listBlobWarehouse,
+  type BlobUnconfiguredReason,
+  type BlobWarehouseItem,
+} from '../services/blobService';
 import { CommandMotionCanvas } from './command-center/CommandMotionCanvas';
 import {
   DeveloperWelcomeOverlay,
@@ -329,7 +333,8 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
   const [downloadBlobPickerOpen, setDownloadBlobPickerOpen] = useState(false);
   const [downloadBlobLoading, setDownloadBlobLoading] = useState(false);
   const [downloadBlobConfigured, setDownloadBlobConfigured] = useState(true);
-  const [downloadBlobReason, setDownloadBlobReason] = useState<'missing_token' | 'api_unavailable'>('missing_token');
+  const [downloadBlobReason, setDownloadBlobReason] =
+    useState<BlobUnconfiguredReason>('missing_token');
   const [downloadBlobItems, setDownloadBlobItems] = useState<BlobWarehouseItem[]>([]);
   const [downloadBlobError, setDownloadBlobError] = useState<string | null>(null);
 
@@ -2317,12 +2322,13 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                       </div>
                       <input
                         dir="ltr"
-                        type="url"
+                        type="text"
+                        inputMode="url"
                         value={editingApp.downloadUrl}
                         onChange={(e) =>
                           setEditingApp({ ...editingApp, downloadUrl: e.target.value })
                         }
-                        placeholder="https://..."
+                        placeholder="https://... or /api/blob/file?pathname=..."
                         className="min-h-[38px] w-full rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-bg)] px-3 font-mono"
                       />
                     </label>
@@ -3510,13 +3516,17 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
             ) : !downloadBlobConfigured ? (
               <div className="space-y-3 py-2 text-xs text-[var(--cmd-muted)] leading-relaxed">
                 <p>
-                  {downloadBlobReason === 'api_unavailable'
+                  {downloadBlobReason === 'invalid_token'
                     ? isAr
-                      ? 'تعذر الوصول إلى مسار ‎/api/blob/list‎ في هذه البيئة. تأكد من نشر ملفات ‎api/blob/*‎ إلى Vercel أو ألصق رابط التحميل مباشرة.'
-                      : 'Could not reach /api/blob/list in this environment. Deploy api/blob/* to Vercel or paste the download URL directly.'
-                    : isAr
-                      ? 'المستودع غير مفعّل في هذه البيئة (بانتظار BLOB_READ_WRITE_TOKEN). يمكنك لصق رابط Blob مباشرة.'
-                      : 'Blob storage is not configured here (missing BLOB_READ_WRITE_TOKEN). You can paste the direct URL instead.'}
+                      ? 'تم العثور على BLOB_READ_WRITE_TOKEN لكن Vercel رفض الصلاحية أو يخص مخزناً مختلفاً. افتح تبويب المستودع لمعرفة التفاصيل وتحديث التوكن.'
+                      : 'BLOB_READ_WRITE_TOKEN was rejected by Vercel Blob or belongs to a different store. Open the Blob Warehouse tab for details.'
+                    : downloadBlobReason === 'api_unavailable'
+                      ? isAr
+                        ? 'تعذر الوصول إلى مسار ‎/api/blob/list‎ في هذه البيئة. تأكد من نشر ملفات ‎api/blob/*‎ إلى Vercel أو ألصق رابط التحميل مباشرة.'
+                        : 'Could not reach /api/blob/list in this environment. Deploy api/blob/* to Vercel or paste the download URL directly.'
+                      : isAr
+                        ? 'المستودع غير مفعّل في هذه البيئة (بانتظار BLOB_READ_WRITE_TOKEN). يمكنك لصق رابط Blob مباشرة.'
+                        : 'Blob storage is not configured here (missing BLOB_READ_WRITE_TOKEN). You can paste the direct URL instead.'}
                 </p>
                 <button
                   type="button"

@@ -13,7 +13,11 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import { listBlobWarehouse, type BlobWarehouseItem } from '../../services/blobService';
+import {
+  listBlobWarehouse,
+  type BlobUnconfiguredReason,
+  type BlobWarehouseItem,
+} from '../../services/blobService';
 import type { Language } from '../../types/ecosystem';
 import {
   DEFAULT_WIRD_UPDATE_MANIFEST,
@@ -60,7 +64,7 @@ export const WirdUpdateSettingsPanel: React.FC<WirdUpdateSettingsPanelProps> = (
   const [blobPickerOpen, setBlobPickerOpen] = useState(false);
   const [blobLoading, setBlobLoading] = useState(false);
   const [blobConfigured, setBlobConfigured] = useState(true);
-  const [blobReason, setBlobReason] = useState<'missing_token' | 'api_unavailable'>('missing_token');
+  const [blobReason, setBlobReason] = useState<BlobUnconfiguredReason>('missing_token');
   const [blobItems, setBlobItems] = useState<BlobWarehouseItem[]>([]);
   const [blobError, setBlobError] = useState<string | null>(null);
 
@@ -403,7 +407,8 @@ export const WirdUpdateSettingsPanel: React.FC<WirdUpdateSettingsPanelProps> = (
           <span className="font-semibold block">{isAr ? 'رابط صفحة وِرد (websiteUrl)' : 'websiteUrl'}</span>
           <input
             dir="ltr"
-            type="url"
+            type="text"
+            inputMode="url"
             maxLength={WIRD_UPDATE_CONSTRAINTS.maxUrlLen}
             value={draft.websiteUrl}
             onChange={(e) => setDraft((prev) => ({ ...prev, websiteUrl: e.target.value }))}
@@ -422,7 +427,8 @@ export const WirdUpdateSettingsPanel: React.FC<WirdUpdateSettingsPanelProps> = (
           <span className="font-semibold block">{isAr ? 'رابط التحميل (downloadUrl)' : 'downloadUrl'}</span>
           <input
             dir="ltr"
-            type="url"
+            type="text"
+            inputMode="url"
             maxLength={WIRD_UPDATE_CONSTRAINTS.maxUrlLen}
             value={draft.downloadUrl}
             onChange={(e) => setDraft((prev) => ({ ...prev, downloadUrl: e.target.value }))}
@@ -489,13 +495,17 @@ export const WirdUpdateSettingsPanel: React.FC<WirdUpdateSettingsPanelProps> = (
               </div>
             ) : !blobConfigured ? (
               <p className="py-4 text-xs leading-relaxed text-[var(--cmd-muted)]">
-                {blobReason === 'api_unavailable'
+                {blobReason === 'invalid_token'
                   ? isAr
-                    ? 'تعذر الوصول إلى ‎/api/blob/list‎ في هذه البيئة. يمكنك لصق رابط Blob مباشرة أعلاه.'
-                    : 'Could not reach /api/blob/list in this environment. You can paste the direct Blob URL above.'
-                  : isAr
-                    ? 'المستودع غير مفعّل في هذه البيئة (بانتظار BLOB_READ_WRITE_TOKEN). يمكنك لصق رابط Blob مباشرة.'
-                    : 'Blob store is not configured in this environment (missing BLOB_READ_WRITE_TOKEN). Paste the URL directly.'}
+                    ? 'التوكن الحالي (BLOB_READ_WRITE_TOKEN) مرفوض أو يخص مخزناً قديماً — راجع تبويب مستودع Blob لتحديثه، أو ألصق رابط التحميل مباشرة.'
+                    : 'Current BLOB_READ_WRITE_TOKEN was rejected or belongs to a different store — check the Blob Warehouse tab to update it, or paste the URL directly.'
+                  : blobReason === 'api_unavailable'
+                    ? isAr
+                      ? 'تعذر الوصول إلى ‎/api/blob/list‎ في هذه البيئة. يمكنك لصق رابط Blob مباشرة أعلاه.'
+                      : 'Could not reach /api/blob/list in this environment. You can paste the direct Blob URL above.'
+                    : isAr
+                      ? 'المستودع غير مفعّل في هذه البيئة (بانتظار BLOB_READ_WRITE_TOKEN). يمكنك لصق رابط Blob مباشرة.'
+                      : 'Blob store is not configured in this environment (missing BLOB_READ_WRITE_TOKEN). Paste the URL directly.'}
               </p>
             ) : blobItems.length === 0 ? (
               <p className="py-4 text-xs text-[var(--cmd-muted)]">
@@ -505,12 +515,17 @@ export const WirdUpdateSettingsPanel: React.FC<WirdUpdateSettingsPanelProps> = (
               <div className="max-h-72 space-y-2 overflow-y-auto">
                 {blobItems.map((item) => (
                   <button
-                    key={item.url}
+                    key={item.pathname}
                     type="button"
                     onClick={() => {
+                      const rawTarget = item.downloadUrl || item.url;
+                      const resolvedTarget =
+                        rawTarget.startsWith('/') && typeof window !== 'undefined'
+                          ? `${window.location.origin}${rawTarget}`
+                          : rawTarget;
                       setDraft((prev) => ({
                         ...prev,
-                        downloadUrl: item.downloadUrl || item.url,
+                        downloadUrl: resolvedTarget,
                       }));
                       setBlobPickerOpen(false);
                       showTempMessage(

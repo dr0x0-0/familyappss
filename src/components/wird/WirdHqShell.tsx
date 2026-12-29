@@ -2,6 +2,12 @@ import { useEffect } from 'react';
 import type { ApplicationItem, Language } from '../../types/ecosystem';
 import type { WirdUpdateManifest } from '../../utils/wirdUpdate';
 import { WIRD_SEO_META, type WirdSubRoute } from '../../data/wirdHqData';
+import {
+  applyRouteSeoMeta,
+  buildWirdRouteSchema,
+  resolveCanonicalUrl,
+  WIRD_OG_IMAGE,
+} from '../../utils/seoMeta';
 import { WirdLayout } from './WirdLayout';
 import { WirdHomePage } from './WirdHomePage';
 import {
@@ -42,18 +48,23 @@ export function WirdHqShell({
   onNavigate: (route: WirdSubRoute) => void;
   onBackToFamilyApps: () => void;
 }) {
-  // Sync per-page SEO title & meta description for WIRD HQ routes
+  // Sync per-page SEO title, description, canonical URL, OpenGraph, and WIRD JSON-LD schema
   useEffect(() => {
     const meta = WIRD_SEO_META[subRoute];
     const title = lang === 'ar' ? meta.titleAr : meta.titleEn;
     const desc = lang === 'ar' ? meta.descAr : meta.descEn;
-    document.title = title;
-    const descMeta = document.querySelector('meta[name="description"]');
-    if (descMeta) descMeta.setAttribute('content', desc);
-    const ogTitle = document.querySelector('meta[property="og:title"]');
-    if (ogTitle) ogTitle.setAttribute('content', title);
-    const ogDesc = document.querySelector('meta[property="og:description"]');
-    if (ogDesc) ogDesc.setAttribute('content', desc);
+    const canonicalUrl = resolveCanonicalUrl({
+      route: 'wird',
+      wirdSubRoute: subRoute,
+    });
+
+    applyRouteSeoMeta({
+      title,
+      description: desc,
+      canonicalUrl,
+      imageUrl: WIRD_OG_IMAGE,
+      schema: buildWirdRouteSchema(subRoute, lang, canonicalUrl),
+    });
   }, [lang, subRoute]);
 
   const renderPage = () => {

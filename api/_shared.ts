@@ -5,6 +5,11 @@ import {
   verifyOwnerFirebaseIdToken,
   type VerifiedOwnerClaims,
 } from '../src/server/firebaseAuthVerify';
+import {
+  inspectBlobTokenMeta,
+  normalizeBlobToken,
+  type BlobTokenMeta,
+} from '../src/server/blobHelpers';
 
 export const OWNER_EMAIL = 'melsir025@gmail.com';
 export const MAX_SERVERLESS_UPLOAD_BYTES = 4 * 1024 * 1024; // Safe under Vercel 4.5 MB limit
@@ -24,8 +29,11 @@ export function loadFirebaseProjectId(): string {
 }
 
 export function getBlobToken(): string | null {
-  const token = (process.env.BLOB_READ_WRITE_TOKEN || '').trim();
-  return token.length > 0 ? token : null;
+  return normalizeBlobToken(process.env.BLOB_READ_WRITE_TOKEN);
+}
+
+export function getBlobTokenDiagnostics(): BlobTokenMeta {
+  return inspectBlobTokenMeta(process.env.BLOB_READ_WRITE_TOKEN);
 }
 
 export function sendJson(res: ServerResponse, status: number, payload: unknown): void {

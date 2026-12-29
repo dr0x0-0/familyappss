@@ -462,7 +462,8 @@ export const PromotionsManagerPanel: React.FC<PromotionsManagerPanelProps> = ({
             </div>
             <input
               dir="ltr"
-              type="url"
+              type="text"
+              inputMode="url"
               maxLength={500}
               value={heroDraft.videoUrl}
               onChange={(e) => setHeroDraft((prev) => ({ ...prev, videoUrl: e.target.value }))}
@@ -813,11 +814,12 @@ export const PromotionsManagerPanel: React.FC<PromotionsManagerPanelProps> = ({
                 </div>
                 <input
                   dir="ltr"
-                  type="url"
+                  type="text"
+                  inputMode="url"
                   maxLength={500}
                   value={editing.videoUrl}
                   onChange={(e) => setEditing({ ...editing, videoUrl: e.target.value })}
-                  placeholder="https://..."
+                  placeholder="https://... or /api/blob/file?..."
                   className="min-h-[36px] w-full rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-surface)] px-3 font-mono"
                 />
               </div>

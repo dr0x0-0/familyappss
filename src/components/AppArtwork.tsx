@@ -86,37 +86,97 @@ export const AppArtwork: React.FC<AppArtworkProps> = ({
     );
   }
 
-  // Authentic WIRD official app screenshot
-  if (app.slug === 'wird' || app.id === 'wird') {
+interface FramedScreenshotShowcaseMeta {
+  imageUrl: string;
+  background: string;
+  frameBorder: string;
+  frameBg: string;
+  altAr: string;
+  altEn: string;
+}
+
+const FRAMED_APP_SHOWCASES: Record<string, FramedScreenshotShowcaseMeta> = {
+  wird: {
+    imageUrl: WIRD_VERIFIED_ASSETS.homeDashboard,
+    background:
+      'radial-gradient(80% 80% at 50% 35%, #1c5a42 0%, #0d2e22 65%, #081c15 100%)',
+    frameBorder: 'border-[#d4b878]/35',
+    frameBg: 'bg-[#081711]',
+    altAr: 'لقطة رسمية من الواجهة الرئيسية لتطبيق وِرد',
+    altEn: 'Official screenshot of the WIRD home screen',
+  },
+  'my-stories': {
+    imageUrl: '/assets/aistudio/Screenshot_________-_______My_Stories_38def981.jpg',
+    background:
+      'radial-gradient(80% 80% at 50% 35%, #16543d 0%, #0a241b 65%, #050d0a 100%)',
+    frameBorder: 'border-[#c6a96a]/45',
+    frameBg: 'bg-[#050505]',
+    altAr: 'لقطة رسمية للواجهة الرئيسية لتطبيق قصصي — My Stories',
+    altEn: 'Official home screenshot of My Stories',
+  },
+  'modern-calculator': {
+    imageUrl: '/assets/aistudio/Screenshot_________-__________4767a39f.jpg',
+    background:
+      'radial-gradient(80% 80% at 50% 35%, #414ec7 0%, #242b7a 65%, #121647 100%)',
+    frameBorder: 'border-[#5eead4]/40',
+    frameBg: 'bg-[#f8f7fc]',
+    altAr: 'لقطة رسمية من الشاشة الرئيسية لتطبيق آلة حاسبة حديثة',
+    altEn: 'Official main screen capture of Modern Calculator',
+  },
+  'motivation-dose': {
+    imageUrl: '/assets/aistudio/Screenshot_________-_________37291dd4.jpg',
+    background:
+      'radial-gradient(80% 80% at 50% 35%, #eadac3 0%, #cfb697 65%, #ac8e6a 100%)',
+    frameBorder: 'border-[#8f6a3a]/35',
+    frameBg: 'bg-[#fbf4e9]',
+    altAr: 'لقطة رسمية من الواجهة الرئيسية لتطبيق جرعة تحفيز — Jar’ah',
+    altEn: 'Official home mood screen of Motivation Dose (Jar’ah)',
+  },
+  flash: {
+    imageUrl: '/assets/aistudio/Screenshot_________-_______FLASH_3bd5c682.jpg',
+    background:
+      'radial-gradient(80% 80% at 50% 35%, #123e73 0%, #091d36 65%, #050f1d 100%)',
+    frameBorder: 'border-[#38bdf8]/40',
+    frameBg: 'bg-[#071526]',
+    altAr: 'لقطة رسمية من شاشة نظرة عامة على التخزين في تطبيق فلاش (FLASH)',
+    altEn: 'Official home storage overview screenshot of FLASH',
+  },
+};
+
+  // Authentic official mobile app screenshots rendered in crisp phone bezels
+  const framedShowcase =
+    FRAMED_APP_SHOWCASES[app.slug] ?? FRAMED_APP_SHOWCASES[app.id];
+
+  if (framedShowcase) {
     return (
       <div
         className={`relative flex items-center justify-center overflow-hidden p-5 sm:p-8 ${className}`}
-        style={{
-          background:
-            'radial-gradient(80% 80% at 50% 35%, #1c5a42 0%, #0d2e22 65%, #081c15 100%)',
-        }}
+        style={{ background: framedShowcase.background }}
       >
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3"
           style={{
             background:
-              'linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.35) 100%)',
+              'linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.3) 100%)',
           }}
         />
-        <div className="relative z-10 aspect-[720/1560] h-full max-h-[420px] overflow-hidden rounded-[22px] border border-[#d4b878]/35 bg-[#081711] shadow-[0_24px_60px_-20px_rgba(0,0,0,0.65)]">
+        <div
+          className={`relative z-10 aspect-[720/1560] h-full max-h-[420px] overflow-hidden rounded-[22px] border ${framedShowcase.frameBorder} ${framedShowcase.frameBg} shadow-[0_24px_60px_-20px_rgba(0,0,0,0.6)]`}
+        >
           <img
-            src={WIRD_VERIFIED_ASSETS.homeDashboard}
-            alt={
-              lang === 'ar'
-                ? 'لقطة رسمية من الواجهة الرئيسية لتطبيق وِرد'
-                : 'Official screenshot of the WIRD home screen'
-            }
+            src={framedShowcase.imageUrl}
+            alt={lang === 'ar' ? framedShowcase.altAr : framedShowcase.altEn}
             loading="lazy"
             referrerPolicy="no-referrer"
             className="h-full w-full object-contain"
           />
         </div>
+        {showIconBadge && (
+          <div className="absolute bottom-3 start-3 z-20 rounded-2xl border border-white/20 bg-black/35 p-1.5 backdrop-blur-md">
+            <AppIcon app={app} size={32} />
+          </div>
+        )}
       </div>
     );
   }

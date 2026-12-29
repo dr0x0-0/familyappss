@@ -110,6 +110,12 @@ import {
   WIRD_ROUTES,
   type WirdSubRoute,
 } from './data/wirdHqData';
+import {
+  applyRouteSeoMeta,
+  buildAppPageSchema,
+  DEFAULT_OG_IMAGE,
+  resolveCanonicalUrl,
+} from './utils/seoMeta';
 
 const THEME_STORAGE_KEY = 'fa_sanctuary_mode';
 const STUDIO_PALETTE_KEY = 'fa_studio_palettes_v3';
@@ -544,38 +550,7 @@ export default function App() {
     html.dir = lang === 'ar' ? 'rtl' : 'ltr';
   }, [lang]);
 
-  // Dynamically sync browser tab <title> & SEO meta description from live cloud overrides
-  // (skipped on /wird/* routes because WirdHqShell manages WIRD-specific SEO meta)
-  useEffect(() => {
-    if (currentRoute === 'wird') return;
-    const defaultTitle =
-      lang === 'ar'
-        ? 'Family Apps — منظومة التطبيقات الرقمية'
-        : 'Family Apps — Independent Application Ecosystem';
-    const defaultDesc =
-      lang === 'ar'
-        ? 'Family Apps منظومة رقمية مستقلة تضم تطبيقات عملية وعصرية مترابطة.'
-        : 'Family Apps — Independent digital ecosystem of practical, focused applications.';
-    const nextTitle = pickBilingualOverride(
-      lang,
-      siteOverrides?.brand.seoTitleEn,
-      siteOverrides?.brand.seoTitleAr,
-      defaultTitle
-    );
-    const nextDesc = pickBilingualOverride(
-      lang,
-      siteOverrides?.brand.seoDescriptionEn,
-      siteOverrides?.brand.seoDescriptionAr,
-      defaultDesc
-    );
-    document.title = nextTitle;
-    const descMeta = document.querySelector('meta[name="description"]');
-    if (descMeta) descMeta.setAttribute('content', nextDesc);
-    const ogTitle = document.querySelector('meta[property="og:title"]');
-    if (ogTitle) ogTitle.setAttribute('content', nextTitle);
-    const ogDesc = document.querySelector('meta[property="og:description"]');
-    if (ogDesc) ogDesc.setAttribute('content', nextDesc);
-  }, [currentRoute, lang, siteOverrides]);
+  // Browser tab <title>, canonical URL, and SEO meta sync is handled below activePageApp resolution.
 
   // Respect operating system reduced-motion preference
   useEffect(() => {
@@ -719,13 +694,32 @@ export default function App() {
     const mergedBase = APPLICATIONS_CATALOG.map((baseItem) => {
       const cloudMatch = cloudByKey.get(baseItem.slug) ?? cloudByKey.get(baseItem.id);
       if (!cloudMatch) return baseItem;
+      const cloudDownload = cloudMatch.downloadUrl?.trim() || '';
+      const isKnownBrokenLegacyUrl =
+        cloudDownload.includes('/uploads/%D8%A2%D9%84%D8%A9') ||
+        cloudDownload.includes('/uploads/آلة حاسبة حديثة1.apk') ||
+        cloudDownload.includes('vercel-blob-valid-until=');
+      const resolvedDownloadUrl =
+        cloudDownload && !isKnownBrokenLegacyUrl ? cloudDownload : baseItem.downloadUrl;
+      let resolvedStatus = cloudMatch.status || baseItem.status;
+      let resolvedFeatured = cloudMatch.featured !== undefined ? cloudMatch.featured : baseItem.featured;
+      if (baseItem.id === 'letter-challenge' || baseItem.slug === 'letter-challenge') {
+        resolvedStatus = 'in_development';
+        resolvedFeatured = false;
+      }
+      if (baseItem.id === 'flash' || baseItem.slug === 'flash') {
+        resolvedStatus = 'published';
+        resolvedFeatured = true;
+      }
       return {
         ...baseItem,
         ...cloudMatch,
-        downloadUrl: cloudMatch.downloadUrl || baseItem.downloadUrl,
+        status: resolvedStatus,
+        featured: resolvedFeatured,
+        downloadUrl: resolvedDownloadUrl,
         imageUrl: cloudMatch.imageUrl || baseItem.imageUrl,
         imageAlt: cloudMatch.imageAlt || baseItem.imageAlt,
-        installLabel: cloudMatch.downloadUrl
+        installLabel: resolvedDownloadUrl
           ? cloudMatch.installLabel || baseItem.installLabel
           : baseItem.installLabel || cloudMatch.installLabel,
         implementedCapabilities:
@@ -754,6 +748,109 @@ export default function App() {
       ) ?? null
     );
   }, [activeApplications, activeAppSlug]);
+
+  // Dynamically sync per-route title, description, canonical URL, OpenGraph, and JSON-LD schema
+  useEffect(() => {
+    if (currentRoute === 'wird') return;
+
+    const canonicalUrl = resolveCanonicalUrl({
+      route: currentRoute,
+      appSlug: activePageApp?.slug ?? activeAppSlug,
+      wirdSubRoute,
+    });
+
+    if ((currentRoute === 'app' || currentRoute === 'download') && activePageApp) {
+      const appName = lang === 'ar' ? activePageApp.name.ar : activePageApp.name.en;
+      const appTitle =
+        currentRoute === 'download'
+          ? lang === 'ar'
+            ? `تحميل ${appName} — تطبيقات العائلة | Family Apps`
+            : `Download ${appName} — Family Apps`
+          : lang === 'ar'
+          ? `${appName} — تطبيقات العائلة | Family Apps`
+          : `${appName} — Family Apps`;
+      const appDesc =
+        lang === 'ar' ? activePageApp.description.ar : activePageApp.description.en;
+
+      applyRouteSeoMeta({
+        title: appTitle,
+        description: appDesc,
+        canonicalUrl,
+        imageUrl: activePageApp.imageUrl || DEFAULT_OG_IMAGE,
+        schema: buildAppPageSchema(activePageApp, lang, canonicalUrl),
+      });
+      return;
+    }
+
+    const routeDefaults: Record<string, { titleAr: string; titleEn: string; descAr: string; descEn: string }> = {
+      about: {
+        titleAr: 'عن منظومة تطبيقات العائلة | Family Apps',
+        titleEn: 'About Family Apps Ecosystem',
+        descAr: 'تعرّف على منظومة تطبيقات العائلة Family Apps، رؤيتها ومعاييرها في بناء تطبيقات عربية وعالمية موثوقة.',
+        descEn: 'Learn about the Family Apps independent software platform, founding principles, and quality standards.',
+      },
+      privacy: {
+        titleAr: 'سياسة الخصوصية — تطبيقات العائلة | Family Apps',
+        titleEn: 'Privacy Policy — Family Apps',
+        descAr: 'سياسة الخصوصية وحماية البيانات الرسمية لمنظومة تطبيقات العائلة Family Apps.',
+        descEn: 'Official Privacy and Data Protection Policy for Family Apps.',
+      },
+      terms: {
+        titleAr: 'شروط الاستخدام — تطبيقات العائلة | Family Apps',
+        titleEn: 'Terms of Use — Family Apps',
+        descAr: 'شروط الاستخدام الرسمية لمنظومة تطبيقات العائلة Family Apps ومنتجاتها.',
+        descEn: 'Official Terms of Use governing Family Apps platform and applications.',
+      },
+      compare: {
+        titleAr: 'مقارنة التطبيقات — تطبيقات العائلة | Family Apps',
+        titleEn: 'Compare Products — Family Apps',
+        descAr: 'مقارنة شاملة بين تطبيق وِرد وتطبيق العائلة وأدوات منظومة Family Apps.',
+        descEn: 'Compare Family Apps products side by side across capabilities, stages, and platforms.',
+      },
+    };
+
+    const routeMeta = routeDefaults[currentRoute];
+    if (routeMeta) {
+      applyRouteSeoMeta({
+        title: lang === 'ar' ? routeMeta.titleAr : routeMeta.titleEn,
+        description: lang === 'ar' ? routeMeta.descAr : routeMeta.descEn,
+        canonicalUrl,
+        imageUrl: DEFAULT_OG_IMAGE,
+        schema: null,
+      });
+      return;
+    }
+
+    const defaultTitle =
+      lang === 'ar'
+        ? 'Family Apps | تطبيقات العائلة — المنصة الرسمية وتطبيق وِرد'
+        : 'Family Apps — Official Ecosystem & WIRD Companion';
+    const defaultDesc =
+      lang === 'ar'
+        ? 'الموقع الرسمي لمنظومة تطبيقات العائلة Family Apps: تضم تطبيق وِرد (القرآن الكريم، مواقيت الصلاة، الأذان، القبلة والأذكار) وتطبيق العائلة وتطبيقات الإنتاجية والتعليم لنظام أندرويد.'
+        : 'Official Family Apps ecosystem featuring WIRD (Quran, Prayer Times, Adhan, Qibla, Adhkar), Family App, productivity, and educational apps for Android.';
+
+    const nextTitle = pickBilingualOverride(
+      lang,
+      siteOverrides?.brand.seoTitleEn,
+      siteOverrides?.brand.seoTitleAr,
+      defaultTitle
+    );
+    const nextDesc = pickBilingualOverride(
+      lang,
+      siteOverrides?.brand.seoDescriptionEn,
+      siteOverrides?.brand.seoDescriptionAr,
+      defaultDesc
+    );
+
+    applyRouteSeoMeta({
+      title: nextTitle,
+      description: nextDesc,
+      canonicalUrl,
+      imageUrl: DEFAULT_OG_IMAGE,
+      schema: null,
+    });
+  }, [activeAppSlug, activePageApp, currentRoute, lang, siteOverrides, wirdSubRoute]);
 
   const handleSelectCategoryFromAtlas = (category: AppCategory) => {
     setSelectedCategory(category);

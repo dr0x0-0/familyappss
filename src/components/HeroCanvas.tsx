@@ -8,6 +8,7 @@ import { pickBilingualOverride } from '../utils/siteOverrides';
 import { AppIcon } from './AppIcon';
 import { SITE_BACKGROUNDS } from '../data/brandBackgrounds';
 import { GeometricLogo } from './GeometricLogo';
+import { sortApplicationsForShowcase } from '../utils/catalog';
 
 interface HeroCanvasProps {
   lang: Language;
@@ -57,7 +58,10 @@ export const HeroCanvas: React.FC<HeroCanvasProps> = ({
   const publishedApps = applications.filter((a) => a.status === 'published');
   const publishedCount = publishedApps.length;
   const inDevCount = applications.filter((a) => a.status === 'in_development').length;
-  const quickList = publishedApps.length > 0 ? publishedApps.slice(0, 5) : applications.slice(0, 4);
+  const quickList =
+    publishedApps.length > 0
+      ? sortApplicationsForShowcase(publishedApps).slice(0, 5)
+      : sortApplicationsForShowcase(applications).slice(0, 4);
 
   const handleLink = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
     if (onNavigateSection) {
@@ -259,6 +263,11 @@ export const HeroCanvas: React.FC<HeroCanvasProps> = ({
                           {app.slug === 'wird' && (
                             <span className="tabular-nums text-[11px] font-medium text-[var(--fa-accent)] shrink-0">
                               v4.0
+                            </span>
+                          )}
+                          {app.slug === 'flash' && (
+                            <span className="tabular-nums text-[11px] font-medium text-[var(--fa-accent)] shrink-0">
+                              v1.0
                             </span>
                           )}
                         </strong>

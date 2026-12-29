@@ -257,10 +257,11 @@ export const MediaGalleryEditor: React.FC<MediaGalleryEditorProps> = ({
         <div className="flex flex-col sm:flex-row gap-2.5 items-start sm:items-center">
           <input
             dir="ltr"
-            type="url"
+            type="text"
+            inputMode="url"
             value={coverImageUrl}
             onChange={(e) => onChangeCoverImageUrl(e.target.value)}
-            placeholder="https://..."
+            placeholder="https://... or /api/blob/file?..."
             className="min-h-[38px] flex-1 w-full rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-surface)] px-3 font-mono"
           />
           {coverImageUrl.trim() && (
@@ -336,7 +337,8 @@ export const MediaGalleryEditor: React.FC<MediaGalleryEditorProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
           <input
             dir="ltr"
-            type="url"
+            type="text"
+            inputMode="url"
             value={newPhotoUrl}
             onChange={(e) => setNewPhotoUrl(e.target.value)}
             placeholder={isAr ? 'رابط الصورة (https://...)' : 'Image URL (https://...)'}
@@ -385,7 +387,8 @@ export const MediaGalleryEditor: React.FC<MediaGalleryEditorProps> = ({
                 <div className="grid flex-1 grid-cols-1 sm:grid-cols-3 gap-2">
                   <input
                     dir="ltr"
-                    type="url"
+                    type="text"
+                    inputMode="url"
                     value={img.url}
                     onChange={(e) => {
                       const next = [...images];
@@ -503,7 +506,8 @@ export const MediaGalleryEditor: React.FC<MediaGalleryEditorProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
           <input
             dir="ltr"
-            type="url"
+            type="text"
+            inputMode="url"
             value={newVideoUrl}
             onChange={(e) => setNewVideoUrl(e.target.value)}
             placeholder={
@@ -531,7 +535,8 @@ export const MediaGalleryEditor: React.FC<MediaGalleryEditorProps> = ({
           />
           <input
             dir="ltr"
-            type="url"
+            type="text"
+            inputMode="url"
             value={newVideoPoster}
             onChange={(e) => setNewVideoPoster(e.target.value)}
             placeholder={isAr ? 'صورة مصغرة (اختياري)' : 'Poster URL (opt)'}
@@ -576,7 +581,8 @@ export const MediaGalleryEditor: React.FC<MediaGalleryEditorProps> = ({
                   <div className="grid flex-1 grid-cols-1 sm:grid-cols-2 gap-2">
                     <input
                       dir="ltr"
-                      type="url"
+                      type="text"
+                      inputMode="url"
                       value={vid.url}
                       onChange={(e) => {
                         const next = [...videos];
@@ -587,7 +593,8 @@ export const MediaGalleryEditor: React.FC<MediaGalleryEditorProps> = ({
                     />
                     <input
                       dir="ltr"
-                      type="url"
+                      type="text"
+                      inputMode="url"
                       value={vid.posterUrl || ''}
                       onChange={(e) => {
                         const next = [...videos];

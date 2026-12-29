@@ -9,6 +9,7 @@ import type {
   Language,
 } from '../types/ecosystem';
 import type { MotionConfig, SurfaceStyleConfig, ThemePaletteTokens } from '../types/studio';
+import { isSafeExternalUrl } from './validation';
 
 export const AUTHORIZED_OWNER_EMAIL = 'melsir025@gmail.com';
 
@@ -254,15 +255,8 @@ export function validateApplicationDraft(draft: ApplicationDraftInput): string |
   if (draft.featuresEn.length < 1 || draft.featuresAr.length < 1) {
     return 'Provide at least 1 English and 1 Arabic feature.';
   }
-  if (draft.downloadUrl.trim()) {
-    try {
-      const parsed = new URL(draft.downloadUrl.trim());
-      if (parsed.protocol !== 'https:') {
-        return 'Download URL must use https://.';
-      }
-    } catch {
-      return 'Download URL is invalid.';
-    }
+  if (draft.downloadUrl.trim() && !isSafeExternalUrl(draft.downloadUrl)) {
+    return 'Download URL must be https:// or a safe site path.';
   }
   return null;
 }

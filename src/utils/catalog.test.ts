@@ -17,11 +17,11 @@ test('filterApplications returns all 9 authentic ecosystem products with default
 
   const expectedLinks: Record<string, string> = {
     wird: 'https://tcemuccrlwuagdqe.public.blob.vercel-storage.com/WirdApp.apk',
+    flash: '/api/blob/download?app=flash',
     'motivation-dose':
       'https://tcemuccrlwuagdqe.public.blob.vercel-storage.com/%D8%AC%D8%B1%D8%B9%D8%A9%20%D8%AA%D8%AD%D9%81%D9%8A%D8%B2%20.apk',
     'my-stories': 'https://tcemuccrlwuagdqe.public.blob.vercel-storage.com/My%20Stories%20.apk',
-    'modern-calculator':
-      'https://tcemuccrlwuagdqe.public.blob.vercel-storage.com/uploads/آلة%20حاسبة%20حديثة1.apk',
+    'modern-calculator': '/api/blob/download?app=modern-calculator',
   };
 
   for (const [slug, url] of Object.entries(expectedLinks)) {
@@ -45,10 +45,10 @@ test('filterApplications filters by category and status accurately', () => {
     status: 'published',
     query: '',
   });
-  assert.equal(publishedUtilities.length, 2);
+  assert.equal(publishedUtilities.length, 3);
   assert.deepEqual(
     publishedUtilities.map((a) => a.id).sort(),
-    ['modern-calculator', 'my-stories']
+    ['flash', 'modern-calculator', 'my-stories']
   );
 });
 

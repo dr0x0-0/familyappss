@@ -8,23 +8,37 @@ interface AppIconProps {
   className?: string;
 }
 
+const REAL_APP_ICON_ASSETS: Record<string, string> = {
+  wird: WIRD_VERIFIED_ASSETS.appIcon,
+  'my-stories': '/assets/icons/my-stories-icon.png',
+  'motivation-dose': '/assets/icons/motivation-dose-icon.png',
+  'modern-calculator': '/assets/icons/modern-calculator-icon.png',
+  flash: '/assets/icons/flash-icon.png',
+};
+
 export const AppIcon: React.FC<AppIconProps> = ({
   app,
   size = 48,
   className = '',
 }) => {
   const slug = app.slug;
+  const realIconSrc = REAL_APP_ICON_ASSETS[slug];
 
-  if (slug === 'wird') {
+  if (realIconSrc) {
+    const isWird = slug === 'wird';
     return (
       <img
-        src={WIRD_VERIFIED_ASSETS.appIcon}
+        src={realIconSrc}
         alt={app.name.en}
         width={size}
         height={size}
         referrerPolicy="no-referrer"
         style={{ width: size, height: size }}
-        className={`shrink-0 rounded-[24%] object-cover border border-[#C6A96A]/45 shadow-sm ${className}`}
+        className={`shrink-0 object-cover shadow-sm ${
+          isWird
+            ? 'rounded-[24%] border border-[#C6A96A]/45'
+            : 'rounded-[22%] ring-1 ring-black/10 dark:ring-white/15'
+        } ${className}`}
       />
     );
   }

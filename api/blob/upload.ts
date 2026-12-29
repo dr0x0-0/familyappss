@@ -1,6 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { put } from '@vercel/blob';
-import { sanitizeBlobPath, toBlobWarehouseItem } from '../../src/server/blobHelpers';
+import { toBlobWarehouseItem } from '../../src/server/blobHelpers';
+import { putBlobAutoAccess, sanitizeLookupPathname } from '../../src/server/blobStoreUtils';
+import { sanitizeBlobPath } from '../../src/server/blobHelpers';
 import {
   authenticateOwner,
   getBlobToken,
@@ -54,7 +55,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     sendJson(res, statusCode, {
       error:
         statusCode === 413
-          ? 'File exceeds the 4 MB serverless upload limit. Upload larger packages directly in Vercel Storage and refresh the warehouse.'
+          ? 'File exceeds the 4 MB serverless limit — switching to direct client upload.'
           : 'Failed to read upload payload.',
     });
     return;
@@ -67,6 +68,15 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
 
   const rawFolder = url.searchParams.get('folder') || 'apps';
   const safePath = sanitizeBlobPath(rawFilename, rawFolder);
+  if (!sanitizeLookupPathname(safePath)) {
+    sendJson(res, 400, { error: 'Invalid upload pathname.' });
+    return;
+  }
+
+  const preferredRaw = url.searchParams.get('access');
+  const preferredAccess =
+    preferredRaw === 'private' || preferredRaw === 'public' ? preferredRaw : undefined;
+
   const contentTypeHeader =
     typeof req.headers['content-type'] === 'string' &&
     req.headers['content-type'] !== 'application/octet-stream'
@@ -74,12 +84,12 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       : undefined;
 
   try {
-    const uploaded = await put(safePath, body, {
-      access: 'public',
+    const uploaded = await putBlobAutoAccess({
+      pathname: safePath,
+      body,
       token,
-      addRandomSuffix: false,
-      allowOverwrite: true,
       contentType: contentTypeHeader,
+      preferredAccess,
     });
 
     sendJson(res, 201, {

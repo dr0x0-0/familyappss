@@ -2,10 +2,102 @@ import type { PlatformId } from '../types/ecosystem';
 import type { ApplicationDraftInput } from '../utils/ownerPortal';
 
 export type BlobItemKind = 'package' | 'image' | 'video' | 'archive' | 'document';
+export type BlobAccessLevel = 'private' | 'public';
+
+export const EXPECTED_BLOB_STORE_ID = '0dfgfyjcgjaoto6c';
+
+export interface BlobTokenMeta {
+  present: boolean;
+  format: 'rw' | 'client' | 'unknown';
+  storeId: string | null;
+  expectedStoreId: string;
+  storeMatchesExpected: boolean | null;
+}
+
+const RW_TOKEN_MATCH_REGEX = /vercel_blob_rw_([a-zA-Z0-9]+)_([a-zA-Z0-9_-]{8,})/;
+const CLIENT_TOKEN_MATCH_REGEX = /vercel_blob_client_[a-zA-Z0-9_-]+/;
+
+/**
+ * Normalizes a pasted BLOB_READ_WRITE_TOKEN secret by extracting the clean token
+ * even if the user accidentally copied quotes ("..."), env prefix (BLOB_READ_WRITE_TOKEN=),
+ * Bearer prefix, or trailing whitespace/newlines.
+ */
+export function normalizeBlobToken(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+
+  const rwMatch = RW_TOKEN_MATCH_REGEX.exec(trimmed);
+  if (rwMatch) {
+    return rwMatch[0];
+  }
+
+  const clientMatch = CLIENT_TOKEN_MATCH_REGEX.exec(trimmed);
+  if (clientMatch) {
+    return clientMatch[0];
+  }
+
+  const stripped = trimmed
+    .replace(/^(?:export\s+)?BLOB_READ_WRITE_TOKEN\s*=\s*/i, '')
+    .replace(/^Bearer\s+/i, '')
+    .trim()
+    .replace(/^[`"'“”‘’]+|[`"'“”‘’]+$/g, '')
+    .trim();
+
+  return stripped.length > 0 ? stripped : null;
+}
+
+/**
+ * Extracts strictly non-secret token metadata (never returns or exposes the token secret).
+ */
+export function inspectBlobTokenMeta(raw: unknown): BlobTokenMeta {
+  const normalized = normalizeBlobToken(raw);
+  if (!normalized) {
+    return {
+      present: false,
+      format: 'unknown',
+      storeId: null,
+      expectedStoreId: EXPECTED_BLOB_STORE_ID,
+      storeMatchesExpected: null,
+    };
+  }
+
+  const rwMatch = new RegExp(`^${RW_TOKEN_MATCH_REGEX.source}$`).exec(normalized);
+  if (rwMatch) {
+    const storeId = rwMatch[1].toLowerCase();
+    return {
+      present: true,
+      format: 'rw',
+      storeId,
+      expectedStoreId: EXPECTED_BLOB_STORE_ID,
+      storeMatchesExpected: storeId === EXPECTED_BLOB_STORE_ID,
+    };
+  }
+
+  if (normalized.startsWith('vercel_blob_client_')) {
+    return {
+      present: true,
+      format: 'client',
+      storeId: null,
+      expectedStoreId: EXPECTED_BLOB_STORE_ID,
+      storeMatchesExpected: false,
+    };
+  }
+
+  return {
+    present: true,
+    format: 'unknown',
+    storeId: null,
+    expectedStoreId: EXPECTED_BLOB_STORE_ID,
+    storeMatchesExpected: false,
+  };
+}
 
 export interface BlobWarehouseItem {
   url: string;
   downloadUrl: string;
+  storageUrl: string;
+  access: BlobAccessLevel;
   pathname: string;
   fileName: string;
   extension: string;
@@ -40,6 +132,7 @@ export function sanitizeBlobPath(rawFilename: string, rawFolder = 'apps'): strin
     .replace(/\\/g, '/')
     .replace(/\.\./g, '')
     .replace(/[^a-zA-Z0-9/_-]/g, '')
+    .replace(/\/+/g, '/')
     .replace(/^\/+|\/+$/g, '')
     .slice(0, 48);
 
@@ -64,6 +157,7 @@ export function sanitizeBlobPrefix(rawPrefix: unknown): string | undefined {
     .replace(/\\/g, '/')
     .replace(/\.\./g, '')
     .replace(/[^a-zA-Z0-9/_-]/g, '')
+    .replace(/\/+/g, '/')
     .replace(/^\/+/, '')
     .slice(0, 80);
   return cleaned.length > 0 ? cleaned : undefined;
@@ -79,6 +173,25 @@ export function isAllowedVercelBlobUrl(rawUrl: unknown): rawUrl is string {
   } catch {
     return false;
   }
+}
+
+export function isPrivateVercelBlobUrl(rawUrl: unknown): boolean {
+  if (!isAllowedVercelBlobUrl(rawUrl)) return false;
+  try {
+    const parsed = new URL(rawUrl.trim());
+    return parsed.hostname.toLowerCase().endsWith('.private.blob.vercel-storage.com');
+  } catch {
+    return false;
+  }
+}
+
+export function buildProxyBlobFileUrl(
+  pathname: string,
+  options?: { download?: boolean }
+): string {
+  const cleanPath = pathname.replace(/^\/+/, '');
+  const base = `/api/blob/file?pathname=${encodeURIComponent(cleanPath)}`;
+  return options?.download ? `${base}&download=1` : base;
 }
 
 export function inferExtension(pathname: string): string {
@@ -152,9 +265,18 @@ export function toBlobWarehouseItem(raw: {
       ? raw.uploadedAt.toISOString()
       : new Date(raw.uploadedAt).toISOString();
 
+  const isPrivate = isPrivateVercelBlobUrl(raw.url);
+  const access: BlobAccessLevel = isPrivate ? 'private' : 'public';
+  const safeUrl = isPrivate ? buildProxyBlobFileUrl(raw.pathname) : raw.url;
+  const safeDownloadUrl = isPrivate
+    ? buildProxyBlobFileUrl(raw.pathname, { download: true })
+    : raw.downloadUrl || raw.url;
+
   return {
-    url: raw.url,
-    downloadUrl: raw.downloadUrl || raw.url,
+    url: safeUrl,
+    downloadUrl: safeDownloadUrl,
+    storageUrl: raw.url,
+    access,
     pathname: raw.pathname,
     fileName,
     extension,

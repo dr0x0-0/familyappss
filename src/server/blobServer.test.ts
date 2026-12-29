@@ -2,13 +2,24 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { verifyOwnerFirebaseIdToken } from './firebaseAuthVerify';
+import { BlobAccessError } from '@vercel/blob';
 import {
   buildDraftFromBlobItem,
+  inspectBlobTokenMeta,
   isAllowedVercelBlobUrl,
+  isPrivateVercelBlobUrl,
+  normalizeBlobToken,
   sanitizeBlobPath,
   sanitizeBlobPrefix,
   toBlobWarehouseItem,
 } from './blobHelpers';
+import {
+  classifyBlobError,
+  detectStoreAccessFromBlobs,
+  isBlobAccessMismatchError,
+  sanitizeLookupPathname,
+} from './blobStoreUtils';
+import { parseVideoUrl } from '../utils/mediaParser';
 
 function encodeBase64Url(input: Buffer | string): string {
   return Buffer.from(input)
@@ -115,10 +126,18 @@ test('sanitizeBlobPath prevents directory traversal and normalizes filenames cle
   assert.equal(sanitizeBlobPrefix('   '), undefined);
 });
 
-test('isAllowedVercelBlobUrl permits only https *.blob.vercel-storage.com hosts', () => {
+test('isAllowedVercelBlobUrl and isPrivateVercelBlobUrl classify Vercel Blob hosts safely', () => {
   assert.equal(
     isAllowedVercelBlobUrl('https://abc123.public.blob.vercel-storage.com/apps/mizan.apk'),
     true
+  );
+  assert.equal(
+    isPrivateVercelBlobUrl('https://0dfgfyjcgjaoto6c.private.blob.vercel-storage.com/WIRD/WirdApp.apk'),
+    true
+  );
+  assert.equal(
+    isPrivateVercelBlobUrl('https://abc123.public.blob.vercel-storage.com/apps/mizan.apk'),
+    false
   );
   assert.equal(isAllowedVercelBlobUrl('http://abc123.public.blob.vercel-storage.com/a.apk'), false);
   assert.equal(isAllowedVercelBlobUrl('https://evil.com/vercel-storage.com/a.apk'), false);
@@ -134,6 +153,7 @@ test('toBlobWarehouseItem and buildDraftFromBlobItem infer metadata and app draf
     uploadedAt: '2026-10-01T12:00:00.000Z',
   });
 
+  assert.equal(item.access, 'public');
   assert.equal(item.fileName, 'wqt-timer-v2.1.apk');
   assert.equal(item.extension, 'apk');
   assert.equal(item.kind, 'package');
@@ -148,4 +168,94 @@ test('toBlobWarehouseItem and buildDraftFromBlobItem infer metadata and app draf
     'https://demo.public.blob.vercel-storage.com/apps/wqt-timer-v2.1.apk?download=1'
   );
   assert.equal(draft.imageUrl, '');
+});
+
+test('toBlobWarehouseItem converts private Vercel Blob items to permanent /api/blob/file delivery links while retaining storageUrl', () => {
+  const privateItem = toBlobWarehouseItem({
+    url: 'https://0dfgfyjcgjaoto6c.private.blob.vercel-storage.com/WIRD/Flash%20%D9%81%D9%84%D8%A7%D8%B4%20%20(1).apk',
+    downloadUrl:
+      'https://0dfgfyjcgjaoto6c.private.blob.vercel-storage.com/WIRD/Flash%20%D9%81%D9%84%D8%A7%D8%B4%20%20(1).apk?download=1',
+    pathname: 'WIRD/Flash فلاش  (1).apk',
+    size: 8_450_000,
+    uploadedAt: '2026-12-28T09:00:00.000Z',
+  });
+
+  assert.equal(privateItem.access, 'private');
+  assert.equal(
+    privateItem.storageUrl,
+    'https://0dfgfyjcgjaoto6c.private.blob.vercel-storage.com/WIRD/Flash%20%D9%81%D9%84%D8%A7%D8%B4%20%20(1).apk'
+  );
+  assert.equal(
+    privateItem.url,
+    '/api/blob/file?pathname=WIRD%2FFlash%20%D9%81%D9%84%D8%A7%D8%B4%20%20(1).apk'
+  );
+  assert.equal(
+    privateItem.downloadUrl,
+    '/api/blob/file?pathname=WIRD%2FFlash%20%D9%81%D9%84%D8%A7%D8%B4%20%20(1).apk&download=1'
+  );
+});
+
+test('sanitizeLookupPathname, detectStoreAccessFromBlobs, isBlobAccessMismatchError, and parseVideoUrl handle private store edge cases', () => {
+  assert.equal(sanitizeLookupPathname('WIRD/Flash فلاش  (1).apk'), 'WIRD/Flash فلاش  (1).apk');
+  assert.equal(sanitizeLookupPathname('/articles/blob.txt'), 'articles/blob.txt');
+  assert.equal(sanitizeLookupPathname('../../etc/passwd'), null);
+  assert.equal(sanitizeLookupPathname('https://evil.com/x.apk'), null);
+
+  assert.equal(
+    detectStoreAccessFromBlobs([
+      { url: 'https://0dfgfyjcgjaoto6c.private.blob.vercel-storage.com/articles/blob.txt' },
+    ]),
+    'private'
+  );
+  assert.equal(
+    detectStoreAccessFromBlobs([
+      { url: 'https://demo.public.blob.vercel-storage.com/apps/wird.apk' },
+    ]),
+    'public'
+  );
+  assert.equal(detectStoreAccessFromBlobs([]), 'unknown');
+
+  assert.equal(isBlobAccessMismatchError(new BlobAccessError()), true);
+  assert.equal(
+    isBlobAccessMismatchError(new Error('Vercel Blob: Cannot use public access on a private store')),
+    true
+  );
+
+  assert.deepEqual(parseVideoUrl('/api/blob/file?pathname=promotions%2Fclip.mp4'), {
+    kind: 'direct',
+    src: '/api/blob/file?pathname=promotions%2Fclip.mp4',
+  });
+});
+
+test('normalizeBlobToken strips quotes/env prefixes and inspectBlobTokenMeta avoids leaking secrets', () => {
+  const cleanSample = 'vercel_blob_rw_0dfGFyjcGjaoto6c_SecretPart12345678';
+  assert.equal(normalizeBlobToken(`"${cleanSample}"`), cleanSample);
+  assert.equal(normalizeBlobToken(`  BLOB_READ_WRITE_TOKEN="${cleanSample}" \n`), cleanSample);
+  assert.equal(normalizeBlobToken(`Bearer ${cleanSample}`), cleanSample);
+  assert.equal(normalizeBlobToken('   '), null);
+  assert.equal(normalizeBlobToken(undefined), null);
+
+  const validMeta = inspectBlobTokenMeta(`"${cleanSample}"`);
+  assert.deepEqual(validMeta, {
+    present: true,
+    format: 'rw',
+    storeId: '0dfgfyjcgjaoto6c',
+    expectedStoreId: '0dfgfyjcgjaoto6c',
+    storeMatchesExpected: true,
+  });
+  assert.equal(JSON.stringify(validMeta).includes('SecretPart12345678'), false);
+
+  const oldStoreMeta = inspectBlobTokenMeta('vercel_blob_rw_tcemuccrlwuagdqe_OldSecret999999');
+  assert.equal(oldStoreMeta.present, true);
+  assert.equal(oldStoreMeta.format, 'rw');
+  assert.equal(oldStoreMeta.storeId, 'tcemuccrlwuagdqe');
+  assert.equal(oldStoreMeta.storeMatchesExpected, false);
+  assert.equal(JSON.stringify(oldStoreMeta).includes('OldSecret999999'), false);
+
+  const clientMeta = inspectBlobTokenMeta('vercel_blob_client_abc123456');
+  assert.equal(clientMeta.format, 'client');
+  assert.equal(clientMeta.storeId, null);
+
+  assert.equal(classifyBlobError(new BlobAccessError()), 'access_denied');
+  assert.equal(classifyBlobError(new Error('This store does not exist.')), 'store_not_found');
 });

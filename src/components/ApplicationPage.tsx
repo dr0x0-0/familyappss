@@ -25,6 +25,8 @@ import { AppMediaGallery } from './AppMediaGallery';
 import { ProductTimelineReleases } from './ProductTimelineReleases';
 import type { WirdUpdateManifest } from '../utils/wirdUpdate';
 import { getAppBackground } from '../data/brandBackgrounds';
+import { isFlagshipAppSlug } from '../data/flagshipAppsData';
+import { FlagshipAppHq } from './FlagshipAppHq';
 
 interface ApplicationPageProps {
   app: ApplicationItem;
@@ -108,6 +110,23 @@ export const ApplicationPage: React.FC<ApplicationPageProps> = ({
     Boolean(app.mediaVideos && app.mediaVideos.length > 0);
 
   const appBg = getAppBackground(app.slug);
+
+  if (isFlagshipAppSlug(app.slug)) {
+    return (
+      <FlagshipAppHq
+        app={app}
+        slug={app.slug}
+        allApplications={allApplications}
+        lang={lang}
+        sanctuaryMode={sanctuaryMode}
+        reducedMotion={reducedMotion}
+        appReviews={appReviews}
+        onSelectApp={onSelectApp}
+        onBackToCatalog={onBackToCatalog}
+        onNavigateToDownload={onNavigateToDownload}
+      />
+    );
+  }
 
   return (
     <motion.div

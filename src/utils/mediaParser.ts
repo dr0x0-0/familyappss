@@ -34,6 +34,10 @@ export function parseVideoUrl(
     ? '&autoplay=1&mute=1&playsinline=1'
     : '';
 
+  if (urlStr.startsWith('/') && !urlStr.startsWith('//')) {
+    return { kind: 'direct', src: urlStr };
+  }
+
   try {
     const parsed = new URL(urlStr);
     if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {

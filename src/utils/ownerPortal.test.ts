@@ -127,4 +127,27 @@ test('validateApplicationDraft rejects unsafe download URLs and accepts valid en
     accentTone: 'emerald',
   });
   assert.equal(ok, null);
+
+  const okProxyBlob = validateApplicationDraft({
+    id: 'flash',
+    slug: 'flash',
+    nameEn: 'Flash',
+    nameAr: 'فلاش',
+    taglineEn: 'Instant flash spotlight utility',
+    taglineAr: 'أداة إضاءة فورية موثوقة',
+    descriptionEn: 'Private Blob APK release delivered safely through our proxy endpoint.',
+    descriptionAr: 'حزمة تطبيق فلاش محفوظة داخل مخزن خاص ومربوطة بتسليم تلقائي آمن.',
+    category: 'utility',
+    status: 'published',
+    platforms: ['android'],
+    featuresEn: ['Instant switch'],
+    featuresAr: ['تشغيل فوري'],
+    previewMode: 'notes',
+    imageUrl: '/api/blob/file?pathname=WIRD%2Fflash-cover.png',
+    downloadUrl: '/api/blob/file?pathname=WIRD%2FFlash.apk&download=1',
+    isSampleEntry: false,
+    featured: true,
+    accentTone: 'emerald',
+  });
+  assert.equal(okProxyBlob, null);
 });

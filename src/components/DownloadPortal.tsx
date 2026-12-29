@@ -209,7 +209,8 @@ export const DownloadPortal: React.FC<DownloadPortalProps> = ({
                     <span className="font-mono">{targetApp.versionLabel}</span>
                   </>
                 )}
-                {targetApp?.downloadUrl?.toLowerCase().endsWith('.apk') && (
+                {(targetApp?.downloadUrl?.toLowerCase().endsWith('.apk') ||
+                  targetApp?.downloadUrl?.startsWith('/api/blob/download')) && (
                   <>
                     <span aria-hidden="true">·</span>
                     <span className="font-mono">Android APK</span>
