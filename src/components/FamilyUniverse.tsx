@@ -766,17 +766,16 @@ export const FamilyUniverse: React.FC<FamilyUniverseProps> = ({
                   type="button"
                   onClick={handleResetCamera}
                   style={{ left: '50%', top: '50%', transform: 'translate(-50%, -50%)' }}
-                  className="absolute z-20 flex flex-col items-center justify-center rounded-full border border-[#C6A96A]/65 bg-[#123527]/95 p-4 text-center text-[#F7F3E9] shadow-2xl hover:border-[#F5D076] cursor-pointer transition-transform hover:scale-105"
+                  className="absolute z-20 flex flex-col items-center justify-center rounded-2xl border border-[#C6A96A]/70 bg-[#123527]/95 p-2.5 text-center text-[#F7F3E9] shadow-[0_18px_45px_-12px_rgba(0,0,0,0.65)] hover:border-[#F5D076] cursor-pointer transition-transform hover:scale-105"
+                  aria-label={t.universe.centerNodeTitle}
                 >
                   <GeometricLogo
-                    size={38}
+                    size={96}
+                    variant="wordmark"
                     darkSurface
                     animateLogo={!effectiveStatic && motionConfig.emblemMotionEnabled}
                     label={t.universe.centerNodeTitle}
                   />
-                  <span className="mt-1.5 font-display text-[11px] font-bold tracking-wide whitespace-nowrap">
-                    {t.universe.centerNodeTitle}
-                  </span>
                 </button>
 
                 {/* Product Destination Nodes */}
@@ -872,7 +871,7 @@ export const FamilyUniverse: React.FC<FamilyUniverseProps> = ({
                 className="flex items-center justify-between gap-3 border border-[var(--fa-border-strong)] bg-[#143D2C] p-4 text-[#F7F3E9]"
               >
                 <div className="flex items-center gap-3">
-                  <GeometricLogo size={36} darkSurface animateLogo={!effectiveStatic} />
+                  <GeometricLogo size={54} variant="wordmark" darkSurface animateLogo={!effectiveStatic} />
                   <div>
                     <p className="font-display text-sm font-semibold">{t.universe.centerNodeTitle}</p>
                     <p className="text-[11px] text-emerald-100/80">{t.universe.centerNodeSubtitle}</p>

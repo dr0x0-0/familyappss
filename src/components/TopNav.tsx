@@ -84,7 +84,8 @@ export const TopNav: React.FC<TopNavProps> = ({
           title={t.brandName}
         >
           <GeometricLogo
-            size={26}
+            size={32}
+            variant="icon"
             darkSurface={sanctuaryMode}
             animateLogo={animateLogo}
             label={t.logoPlaceholderNote}

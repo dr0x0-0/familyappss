@@ -4,26 +4,86 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#144D36" />
+    <meta name="application-name" content="Family Apps" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Family Apps" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+
+    <!-- Official Favicons (multiples of 48px + root /favicon.ico for Google Search) -->
+    <link rel="shortcut icon" href="/favicon.ico" />
+    <link rel="icon" type="image/x-icon" sizes="48x48 32x32 16x16" href="/favicon.ico" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png" />
+    <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/pwa-192x192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+
+    <!-- Primary Brand Metadata -->
     <title>Family Apps — الموقع الرسمي لمنظومة التطبيقات الرقمية</title>
     <meta
       name="description"
-      content="الموقع الرسمي لمنظومة Family Apps، منصة مستقلة تضم مجموعة من التطبيقات الرقمية الموجهة للاستخدام اليومي والتعليم والإنتاجية، ومن أبرزها تطبيق وِرد."
+      content="الموقع الرسمي لمنظومة Family Apps، منصة مستقلة تضم مجموعة من التطبيقات الرقمية للاستخدام اليومي والتعليم والإنتاجية، ومن أبرزها تطبيق وِرد."
     />
+    <link rel="canonical" href="https://familyappss.vercel.app/" />
+
+    <!-- OpenGraph / Social Cards -->
+    <meta property="og:site_name" content="Family Apps" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="ar_AR" />
+    <meta property="og:locale:alternate" content="en_US" />
+    <meta property="og:url" content="https://familyappss.vercel.app/" />
     <meta property="og:title" content="Family Apps — الموقع الرسمي لمنظومة التطبيقات الرقمية" />
     <meta
       property="og:description"
-      content="الموقع الرسمي لمنظومة Family Apps، منصة مستقلة تضم مجموعة من التطبيقات الرقمية الموجهة للاستخدام اليومي والتعليم والإنتاجية، ومن أبرزها تطبيق وِرد."
+      content="الموقع الرسمي لمنظومة Family Apps، منصة مستقلة تضم مجموعة من التطبيقات الرقمية للاستخدام اليومي والتعليم والإنتاجية، ومن أبرزها تطبيق وِرد."
     />
-    <link rel="canonical" href="https://familyappss.vercel.app/" />
-    <meta property="og:url" content="https://familyappss.vercel.app/" />
-    <meta property="og:type" content="website" />
+    <meta property="og:image" content="https://familyappss.vercel.app/og-brand.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+
+    <!-- Twitter / X Card -->
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Family Apps — الموقع الرسمي لمنظومة التطبيقات الرقمية" />
+    <meta
+      name="twitter:description"
+      content="الموقع الرسمي لمنظومة Family Apps، منصة مستقلة تضم مجموعة من التطبيقات الرقمية للاستخدام اليومي والتعليم والإنتاجية، ومن أبرزها تطبيق وِرد."
+    />
+    <meta name="twitter:image" content="https://familyappss.vercel.app/og-brand.jpg" />
+
+    <!-- Schema.org Site Name & Organization Structured Data for Google Search -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://familyappss.vercel.app/#website",
+            "url": "https://familyappss.vercel.app/",
+            "name": "Family Apps",
+            "alternateName": ["منظومة العائلة", "Family Apps Ecosystem"],
+            "inLanguage": ["ar", "en"],
+            "publisher": {
+              "@id": "https://familyappss.vercel.app/#organization"
+            }
+          },
+          {
+            "@type": "Organization",
+            "@id": "https://familyappss.vercel.app/#organization",
+            "name": "Family Apps",
+            "url": "https://familyappss.vercel.app/",
+            "logo": {
+              "@type": "ImageObject",
+              "url": "https://familyappss.vercel.app/pwa-512x512.png",
+              "width": 512,
+              "height": 512
+            },
+            "image": "https://familyappss.vercel.app/og-brand.jpg",
+            "email": "famliyappssupport@gmail.com"
+          }
+        ]
+      }
+    </script>
+
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link

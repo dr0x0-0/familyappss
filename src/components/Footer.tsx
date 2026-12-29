@@ -42,20 +42,23 @@ export const Footer: React.FC<FooterProps> = ({
     <footer className="bg-[var(--fa-footer-bg)] text-[var(--fa-footer-text)] transition-colors duration-200">
       <div className="mx-auto max-w-[1280px] px-4 py-12 sm:px-6 sm:py-14 lg:px-8 lg:py-16 pb-safe space-y-10">
         <div className="grid grid-cols-1 gap-8 md:grid-cols-12">
-          <div className="md:col-span-5 space-y-3">
-            <div className="flex items-center gap-2.5">
+          <div className="md:col-span-5 space-y-3.5">
+            <div className="flex items-center gap-3.5">
               <GeometricLogo
-                size={28}
+                size={68}
+                variant="wordmark"
                 darkSurface
                 animateLogo
                 label={t.logoPlaceholderNote}
               />
-              <span className="font-display text-lg font-semibold text-[var(--fa-footer-text)]">
-                {t.brandName}
-              </span>
+              <div className="space-y-1">
+                <span className="font-display text-lg font-semibold text-[var(--fa-footer-text)] block leading-tight">
+                  {t.brandName}
+                </span>
+                <p className="text-xs text-[var(--fa-accent)]">{t.logoPlaceholderNote}</p>
+              </div>
             </div>
             <p className="max-w-sm text-sm leading-relaxed opacity-80">{t.footer.tagline}</p>
-            <p className="text-xs text-[var(--fa-accent)]">{t.logoPlaceholderNote}</p>
           </div>
 
           <div className="grid grid-cols-2 gap-8 md:col-span-7">

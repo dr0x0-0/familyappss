@@ -1,8 +1,12 @@
-import React, { useId } from 'react';
+import React from 'react';
 import { motion } from 'motion/react';
+
+export const BRAND_LOGO_ICON_SRC = '/assets/brand/family-apps-icon.webp';
+export const BRAND_LOGO_WORDMARK_SRC = '/assets/brand/family-apps-wordmark.webp';
 
 interface GeometricLogoProps {
   size?: number;
+  variant?: 'icon' | 'wordmark';
   unfolded?: boolean;
   darkSurface?: boolean;
   animateLogo?: boolean;
@@ -11,105 +15,52 @@ interface GeometricLogoProps {
 }
 
 /**
- * Refined dual-tone architectural Family Apps "F" crest
- * crafted in luminous Royal Emerald and brushed Warm Gold.
+ * Official Family Apps brand emblem rendered from crisp cropped master assets:
+ * - `icon`: standalone emerald leaf "F" crest for headers, navbars, favicons, and compact spots.
+ * - `wordmark`: full "Family Apps · منظومة العائلة" emblem for platform, ecosystem, and showcase hubs.
  */
 export const GeometricLogo: React.FC<GeometricLogoProps> = ({
   size = 32,
+  variant = 'icon',
   unfolded = false,
   darkSurface = false,
   animateLogo = false,
-  label = 'Family Apps geometric F emblem',
+  label = 'Family Apps',
   className = '',
 }) => {
-  const uid = useId().replace(/:/g, '');
-  const emeraldGradId = `fa-em-${uid}`;
-  const goldGradId = `fa-gd-${uid}`;
-
-  const emeraldStart = darkSurface ? '#4CC292' : '#144D36';
-  const emeraldEnd = darkSurface ? '#1F7A56' : '#0B281D';
-  const goldStart = darkSurface ? '#E2C583' : '#D4B475';
-  const goldEnd = darkSurface ? '#B89348' : '#A67F36';
-  const sealStroke = darkSurface ? 'rgba(212, 180, 117, 0.45)' : 'rgba(20, 77, 54, 0.24)';
-  const sealBg = darkSurface ? 'rgba(11, 40, 29, 0.80)' : 'rgba(252, 249, 242, 0.96)';
+  const isWordmark = variant === 'wordmark';
+  const src = isWordmark ? BRAND_LOGO_WORDMARK_SRC : BRAND_LOGO_ICON_SRC;
+  const radiusClass = isWordmark ? 'rounded-[18%]' : 'rounded-[22%]';
+  const borderClass = darkSurface
+    ? 'border border-[#D4B475]/40 shadow-[0_10px_28px_-10px_rgba(0,0,0,0.55)]'
+    : 'border border-[#144D36]/16 shadow-[0_8px_20px_-8px_rgba(20,77,54,0.28)]';
 
   return (
-    <motion.svg
-      width={size}
-      height={size}
-      viewBox="0 0 64 64"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      role="img"
-      aria-label={label}
-      className={className}
-      whileHover={animateLogo ? { rotate: [0, -3, 3, 0], scale: 1.05 } : undefined}
-      transition={{ duration: 0.45 }}
+    <motion.span
+      className={`inline-flex shrink-0 overflow-hidden bg-[#F5FBF7] ${radiusClass} ${borderClass} ${className}`}
+      style={{ width: size, height: size }}
+      animate={
+        unfolded
+          ? { scale: 1.06 }
+          : undefined
+      }
+      whileHover={
+        animateLogo
+          ? { scale: 1.05, y: -1 }
+          : undefined
+      }
+      transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
     >
-      <title>{label}</title>
-      <defs>
-        <linearGradient id={emeraldGradId} x1="14" y1="12" x2="48" y2="54" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor={emeraldStart} />
-          <stop offset="100%" stopColor={emeraldEnd} />
-        </linearGradient>
-        <linearGradient id={goldGradId} x1="18" y1="12" x2="50" y2="42" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor={goldStart} />
-          <stop offset="100%" stopColor={goldEnd} />
-        </linearGradient>
-      </defs>
-
-      {/* Chamfered octagonal crest background & crisp hairline seal */}
-      <path
-        d="M14 4H50L60 14V50L50 60H14L4 50V14L14 4Z"
-        fill={sealBg}
-        stroke={sealStroke}
-        strokeWidth="1.6"
+      <img
+        src={src}
+        alt={label}
+        width={size}
+        height={size}
+        loading={size >= 96 ? 'lazy' : 'eager'}
+        decoding="async"
+        draggable={false}
+        className="h-full w-full object-cover select-none"
       />
-      <path
-        d="M16 8.5H48L55.5 16V48L48 55.5H16L8.5 48V16L16 8.5Z"
-        stroke={`url(#${goldGradId})`}
-        strokeOpacity="0.45"
-        strokeWidth="1"
-      />
-
-      {/* Sculptural Emerald Main Stem (chamfered heel + upward poise) */}
-      <path
-        d="M20 16.5L28.5 14V50L20 47V16.5Z"
-        fill={`url(#${emeraldGradId})`}
-        style={{
-          transform: unfolded ? 'translate(-1.5px, 0px)' : 'translate(0px, 0px)',
-          transition: 'transform 280ms cubic-bezier(0.16, 1, 0.3, 1)',
-        }}
-      />
-
-      {/* Brushed Gold Upper Cantilever Crown */}
-      <path
-        d="M28.5 14H48L44.5 22.5H28.5V14Z"
-        fill={`url(#${goldGradId})`}
-        style={{
-          transform: unfolded ? 'translate(2px, -1.5px)' : 'translate(0px, 0px)',
-          transition: 'transform 280ms cubic-bezier(0.16, 1, 0.3, 1)',
-        }}
-      />
-
-      {/* Emerald Central Cantilever Crossbar */}
-      <path
-        d="M28.5 29H42.5L39.5 36.5H28.5V29Z"
-        fill={`url(#${emeraldGradId})`}
-        style={{
-          transform: unfolded ? 'translate(2px, 1px)' : 'translate(0px, 0px)',
-          transition: 'transform 280ms cubic-bezier(0.16, 1, 0.3, 1)',
-        }}
-      />
-
-      {/* Luminous Gold Diamond Keystone Joint */}
-      <motion.path
-        d="M24.25 11.5L29 16.25L24.25 21L19.5 16.25L24.25 11.5Z"
-        fill={`url(#${goldGradId})`}
-        animate={animateLogo ? { scale: [1, 1.08, 1] } : undefined}
-        transition={animateLogo ? { duration: 2.8, repeat: Infinity, ease: 'easeInOut' } : undefined}
-        style={{ transformOrigin: '24.25px 16.25px' }}
-      />
-    </motion.svg>
+    </motion.span>
   );
 };

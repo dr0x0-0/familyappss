@@ -14,14 +14,14 @@ export default defineConfig(() => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: ['icon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'pwa-maskable-512x512.png'],
+        includeAssets: ['favicon.ico', 'favicon-48x48.png', 'favicon-96x96.png', 'favicon-64x64.png', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'pwa-maskable-512x512.png', 'og-brand.jpg'],
         manifest: {
           id: basePath,
           name: 'Family Apps — Digital Ecosystem',
           short_name: 'Family Apps',
           description: 'Unified digital product ecosystem spanning WIRD, Motivation Dose, My Stories, Letter Challenge, FLASH, Family App, Ta\'beeri, and Darna AI.',
-          theme_color: '#174D38',
-          background_color: '#F7F3E9',
+          theme_color: '#144D36',
+          background_color: '#F5FBF7',
           display: 'standalone',
           start_url: basePath,
           scope: basePath,
@@ -58,6 +58,7 @@ export default defineConfig(() => {
             /^\/google23c18f488f24f01d\.html$/,
             /^\/robots\.txt$/,
             /^\/sitemap\.xml$/,
+            /^\/favicon/i,
             /^\/api\//,
           ],
           runtimeCaching: [

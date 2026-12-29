@@ -7,6 +7,7 @@ import { useResolvedCopy, useSiteOverrides } from '../context/SiteLiveContentCon
 import { pickBilingualOverride } from '../utils/siteOverrides';
 import { AppIcon } from './AppIcon';
 import { SITE_BACKGROUNDS } from '../data/brandBackgrounds';
+import { GeometricLogo } from './GeometricLogo';
 
 interface HeroCanvasProps {
   lang: Language;
@@ -31,6 +32,7 @@ interface HeroCanvasProps {
 
 export const HeroCanvas: React.FC<HeroCanvasProps> = ({
   lang,
+  sanctuaryMode,
   announcement,
   heroMedia,
   reducedMotion,
@@ -123,6 +125,7 @@ export const HeroCanvas: React.FC<HeroCanvasProps> = ({
           >
             <div className="space-y-6">
               <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-semibold text-[var(--fa-accent)]">
+                <GeometricLogo size={26} variant="icon" darkSurface={sanctuaryMode} animateLogo label="Family Apps" />
                 <span>{t.hero.kicker}</span>
                 <span aria-hidden="true" className="text-[var(--fa-muted)]">
                   ·

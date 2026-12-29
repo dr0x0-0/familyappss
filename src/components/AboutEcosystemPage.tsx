@@ -340,10 +340,9 @@ export const AboutEcosystemPage: React.FC<AboutEcosystemPageProps> = ({
             </motion.div>
 
             <div className="lg:col-span-4 flex justify-start lg:justify-center">
-              <div className="p-5 sm:p-7 rounded-xl border border-[var(--fa-border-strong)] bg-[var(--fa-surface)] flex flex-row lg:flex-col items-center lg:text-center gap-4 w-full lg:max-w-xs">
-                <GeometricLogo size={56} animateLogo={false} />
+              <div className="p-5 sm:p-7 rounded-2xl border border-[var(--fa-border-strong)] bg-[var(--fa-surface)] flex flex-row lg:flex-col items-center lg:text-center gap-4 w-full lg:max-w-xs shadow-[0_18px_40px_-24px_rgba(20,77,54,0.28)]">
+                <GeometricLogo size={112} variant="wordmark" animateLogo label="Family Apps — منظومة العائلة" />
                 <div className="space-y-0.5 min-w-0">
-                  <h2 className="font-display text-lg sm:text-xl font-bold text-[var(--fa-text)]">Family Apps</h2>
                   <p className="text-xs font-semibold text-[var(--fa-primary)]">
                     {t(DEVELOPER_LETTER.role)}
                   </p>

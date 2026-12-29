@@ -13,6 +13,7 @@ import { ProductTimelineReleases } from './ProductTimelineReleases';
 import { AppMediaGallery } from './AppMediaGallery';
 import { SITE_BACKGROUNDS } from '../data/brandBackgrounds';
 import { LEGAL_CONTACT_EMAIL } from '../utils/legalConsent';
+import { GeometricLogo } from './GeometricLogo';
 
 interface EcosystemSectionProps {
   lang: Language;
@@ -145,9 +146,16 @@ export const EcosystemSection: React.FC<EcosystemSectionProps> = ({
                 </h2>
               </div>
 
-              <p className="lg:col-span-5 text-sm leading-[1.85] opacity-85">
-                {t.ecosystem.intro}
-              </p>
+              <div className="lg:col-span-5 flex flex-col sm:flex-row lg:flex-row items-start sm:items-center gap-5">
+                <GeometricLogo
+                  size={104}
+                  variant="wordmark"
+                  darkSurface
+                  animateLogo
+                  label="Family Apps — منظومة العائلة"
+                />
+                <p className="text-sm leading-[1.85] opacity-85">{t.ecosystem.intro}</p>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 gap-8 md:grid-cols-3 border-t border-white/15 pt-10">
