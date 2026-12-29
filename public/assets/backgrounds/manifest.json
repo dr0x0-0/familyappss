@@ -1,0 +1,78 @@
+{
+  "site": [
+    {
+      "file": "/assets/backgrounds/site/hero-ecosystem.webp",
+      "width": 831,
+      "height": 332,
+      "bytes": 18044
+    },
+    {
+      "file": "/assets/backgrounds/site/about-family-house.webp",
+      "width": 832,
+      "height": 332,
+      "bytes": 14588
+    },
+    {
+      "file": "/assets/backgrounds/site/global-horizon-skyline.webp",
+      "width": 831,
+      "height": 283,
+      "bytes": 22872
+    },
+    {
+      "file": "/assets/backgrounds/site/geometric-emerald-dark.webp",
+      "width": 832,
+      "height": 283,
+      "bytes": 11646
+    },
+    {
+      "file": "/assets/backgrounds/site/glass-cards-showcase.webp",
+      "width": 831,
+      "height": 310,
+      "bytes": 15886
+    },
+    {
+      "file": "/assets/backgrounds/site/dawn-f-waves.webp",
+      "width": 832,
+      "height": 310,
+      "bytes": 13056
+    }
+  ],
+  "apps": [
+    {
+      "file": "/assets/backgrounds/apps/family-hub-f.webp",
+      "width": 832,
+      "height": 321,
+      "bytes": 17690
+    },
+    {
+      "file": "/assets/backgrounds/apps/nature-growth-skyline.webp",
+      "width": 831,
+      "height": 321,
+      "bytes": 29204
+    },
+    {
+      "file": "/assets/backgrounds/apps/ecosystem-icons-stage.webp",
+      "width": 832,
+      "height": 296,
+      "bytes": 22052
+    },
+    {
+      "file": "/assets/backgrounds/apps/home-harmony-scene.webp",
+      "width": 831,
+      "height": 296,
+      "bytes": 16440
+    },
+    {
+      "file": "/assets/backgrounds/apps/islamic-lanterns-mosque.webp",
+      "width": 832,
+      "height": 306,
+      "bytes": 23176
+    },
+    {
+      "file": "/assets/backgrounds/apps/tech-nodes-emerald.webp",
+      "width": 831,
+      "height": 306,
+      "bytes": 12248
+    }
+  ]
+}

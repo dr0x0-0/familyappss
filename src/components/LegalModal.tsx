@@ -73,7 +73,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({
             aria-labelledby="legal-modal-title"
             data-theme-mode={sanctuaryMode ? 'dark' : 'light'}
             style={{ borderRadius: 'var(--fa-radius)' }}
-            className="w-full max-w-xl border border-[var(--fa-border-strong)] bg-[var(--fa-surface)] p-6 sm:p-8 text-[var(--fa-text)] shadow-xl"
+            className="w-full max-w-xl max-h-[85vh] overflow-y-auto border border-[var(--fa-border-strong)] bg-[var(--fa-surface)] p-6 sm:p-8 text-[var(--fa-text)] shadow-xl"
           >
             <div className="flex items-center justify-between gap-4 border-b border-[var(--fa-border)] pb-4">
               <h3

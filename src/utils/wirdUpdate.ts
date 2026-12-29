@@ -11,9 +11,9 @@ export interface WirdUpdateManifest {
   publishedAt: string;
 }
 
-export const WIRD_JSON_LIVE_URL = 'https://familyapps.vercel.app/wird/version.json';
-export const WIRD_PAGE_URL = 'https://familyapps.vercel.app/wird';
-export const WIRD_DOWNLOAD_PAGE_URL = 'https://familyapps.vercel.app/wird/download';
+export const WIRD_JSON_LIVE_URL = 'https://familyappss.vercel.app/wird/version.json';
+export const WIRD_PAGE_URL = 'https://familyappss.vercel.app/wird';
+export const WIRD_DOWNLOAD_PAGE_URL = 'https://familyappss.vercel.app/wird/download';
 export const WIRD_DIRECT_APK_URL =
   'https://tcemuccrlwuagdqe.public.blob.vercel-storage.com/WirdApp.apk';
 

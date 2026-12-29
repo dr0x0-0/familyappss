@@ -11,11 +11,10 @@ import {
   Smartphone,
 } from 'lucide-react';
 import type { Language } from '../../types/ecosystem';
-import type { WirdPromoCardSlot, WirdSubRoute } from '../../data/wirdHqData';
+import { WIRD_VERIFIED_ASSETS, type WirdPromoCardSlot, type WirdSubRoute } from '../../data/wirdHqData';
 
 /**
- * Geometric, crescent-free brand emblem for WIRD | وِرد.
- * Inspired by serene symmetry and layered book pages (representing a daily wird).
+ * Official WIRD | وِرد app icon.
  */
 export function WirdBrandEmblem({
   size = 36,
@@ -25,54 +24,15 @@ export function WirdBrandEmblem({
   className?: string;
 }) {
   return (
-    <svg
+    <img
+      src={WIRD_VERIFIED_ASSETS.appIcon}
+      alt="WIRD | وِرد"
       width={size}
       height={size}
-      viewBox="0 0 40 40"
-      fill="none"
-      aria-hidden="true"
-      className={className}
-    >
-      <rect width="40" height="40" rx="11" fill="var(--wird-emerald)" />
-      <rect
-        x="1.5"
-        y="1.5"
-        width="37"
-        height="37"
-        rx="9.5"
-        stroke="var(--wird-gold)"
-        strokeOpacity="0.45"
-        strokeWidth="1"
-      />
-      <rect
-        x="12"
-        y="12"
-        width="16"
-        height="16"
-        rx="3"
-        transform="rotate(45 20 20)"
-        stroke="var(--wird-gold)"
-        strokeWidth="1.5"
-      />
-      <rect
-        x="13.5"
-        y="13.5"
-        width="13"
-        height="13"
-        rx="2"
-        stroke="#F6F2E8"
-        strokeOpacity="0.92"
-        strokeWidth="1.4"
-      />
-      <path
-        d="M20 14.2V25.8M14.2 20H25.8"
-        stroke="#F6F2E8"
-        strokeOpacity="0.35"
-        strokeWidth="1"
-        strokeLinecap="round"
-      />
-      <circle cx="20" cy="20" r="2.2" fill="var(--wird-gold)" />
-    </svg>
+      referrerPolicy="no-referrer"
+      style={{ width: size, height: size }}
+      className={`shrink-0 rounded-[26%] object-cover border border-[var(--wird-border-gold)] shadow-sm ${className}`}
+    />
   );
 }
 

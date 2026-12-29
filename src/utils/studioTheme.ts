@@ -8,31 +8,31 @@ import type {
 } from '../types/studio';
 
 export const DEFAULT_DAY_PALETTE: ThemePaletteTokens = {
-  bg: '#FAF9F6',
-  bgAlt: '#F2F0EA',
+  bg: '#FAF7F0',
+  bgAlt: '#F1EBDD',
   surface: '#FFFFFF',
-  surfaceElevated: '#FDFCF9',
-  primary: '#143F30',
-  accent: '#9E8248',
-  text: '#1B2420',
-  footerBg: '#112A21',
+  surfaceElevated: '#FCF9F2',
+  primary: '#144D36',
+  accent: '#B89348',
+  text: '#10241B',
+  footerBg: '#0B281D',
 };
 
 export const DEFAULT_NIGHT_PALETTE: ThemePaletteTokens = {
-  bg: '#0E1714',
-  bgAlt: '#13201B',
-  surface: '#16241F',
-  surfaceElevated: '#1B2B25',
-  primary: '#4FB08B',
-  accent: '#C4A86B',
-  text: '#F2F0EA',
-  footerBg: '#09110E',
+  bg: '#071A13',
+  bgAlt: '#0B241B',
+  surface: '#0E291F',
+  surfaceElevated: '#133428',
+  primary: '#34A378',
+  accent: '#D4B475',
+  text: '#F5F1E8',
+  footerBg: '#05130E',
 };
 
 export const DEFAULT_SURFACE_CONFIG: SurfaceStyleConfig = {
-  radiusPx: 10,
+  radiusPx: 16,
   borderAlpha: 0.14,
-  blurPx: 6,
+  blurPx: 14,
 };
 
 export const MOTION_PRESETS: Record<MotionIntensity, MotionConfig> = {

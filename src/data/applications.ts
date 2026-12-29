@@ -24,36 +24,38 @@ export const APPLICATIONS_CATALOG: ApplicationItem[] = [
     slug: 'wird',
     name: { en: 'WIRD', ar: 'وِرد' },
     tagline: {
-      en: 'Calm daily remembrance and spiritual routines in emerald and ivory',
-      ar: 'أذكار يومية وأوراد روحانية منظمة في تجربة هادئة بلمسات زمردية وذهبية',
+      en: 'Holy Quran, live recitations, prayer times, 203+ daily remembrance entries, Khushu sanctuary, and Ramadan 1448 hub',
+      ar: 'القرآن الكريم والتلاوة الحية، مواقيت الصلاة والأذان، موسوعة 203 ذكراً، محراب الخشوع، وركن رمضان ١٤٤٨ هـ',
     },
     description: {
-      en: 'WIRD is crafted as a tranquil digital space for morning and evening remembrance (Adhkar) and daily wird tracking. Its refined emerald, warm ivory, and subtle gold geometry removes visual noise so attention stays serene and unhurried.',
-      ar: 'تطبيق وِرد مساحة رقمية هادئة ومصممة بعناية للأذكار اليومية ومتابعة الأوراد الصباحية والمسائية، بلغة بصرية مستوحاة من الأخضر الزمردي والعاجي الدافئ ولمسات الذهب الهادئة بعيداً عن التشتت.',
+      en: 'WIRD v4.0 is a comprehensive, serene Islamic companion featuring the full 114-surah Holy Quran with 4 reciters and live ayah sync, precise astronomical prayer times and Qibla, 203 authentic remembrance (Adhkar) entries with audio, interactive electronic tasbih, a 9-scene Khushu sanctuary, smart Quran audio alerts, and a dedicated Ramadan 1448 corner.',
+      ar: 'يجمع تطبيق وِرد (الإصدار 4.0) القرآن الكريم (114 سورة بأصوات 4 قرّاء ومزامنة حية للآيات)، مواقيت الصلاة الدقيقة والأذان والقبلة، موسوعة 203 ذكراً مأثوراً والأدعية، المسبحة الإلكترونية التفاعلية، محراب الخشوع بـ 9 مشاهد حيّة، التنبيهات الصوتية بالقرآن، وركن رمضان المبارك ١٤٤٨ هـ.',
     },
     category: 'lifestyle',
     status: 'published',
     platforms: ['android', 'ios'],
     features: {
       en: [
-        'Structured morning, evening, and daily remembrance sequences',
-        'Calm tactile tasbih counter with gentle haptic-style pacing',
-        'Clean Arabic typography framed with restrained geometric borders',
+        '114-surah Holy Quran audio with 4 reciters, offline downloads, and live ayah sync',
+        '203 searchable Adhkar entries, categorized duas, and interactive ring tasbih',
+        'Khushu & Serenity Sanctuary with 9 live ambient scenes and soundscapes',
+        'Astronomical prayer times (Umm Al-Qura), Adhan, Iftar/Suhoor alerts, and Ramadan 1448 corner',
       ],
       ar: [
-        'ترتيب مريح لأذكار الصباح والمساء والأوراد اليومية',
-        'عداد تسبيح هادئ وسلس للاستخدام اليومي دون تشتيت',
-        'خط عربي واضح مؤطّر بزخارف هندسية رصينة غير متكلفة',
+        'القرآن الكريم صوتياً (114 سورة · 4 قرّاء) مع التحميل والمزامنة الحية للآيات',
+        'موسوعة 203 ذكراً مأثوراً، الأدعية المصنّفة، والمسبحة الإلكترونية التفاعلية',
+        'محراب الخشوع والسكينة بـ 9 مشاهد واقعية حيّة وأصوات طبيعية مهدئة',
+        'مواقيت الصلاة (أم القرى)، الأذان، تنبيهات الإفطار والسحور، وركن رمضان ١٤٤٨ هـ',
       ],
     },
     implementedCapabilities: {
       en: [
-        'Curated daily Adhkar reading layout in emerald and warm ivory',
-        'Focused counter workflow for daily remembrance tracking',
+        'Full Quran audio hub & synced player with sleep timer and text sizing',
+        'Offline-ready Quran audio alerts (34/34 verses bundled) and custom themes',
       ],
       ar: [
-        'واجهة قراءة مريحة للأذكار بالأخضر الزمردي والعاجي الدافئ',
-        'آلية عدّ بسيطة ومباشرة لمتابعة الأوراد اليومية',
+        'مشغل تلاوة حي بمزامنة الآيات ومؤقت النوم والتحكم بحجم الخط',
+        'تنبيهات صوتية بالقرآن جاهزة دون إنترنت (34/34 آية) وتخصيص السمات والألوان',
       ],
     },
     plannedCapabilities: {

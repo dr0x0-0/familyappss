@@ -43,9 +43,9 @@ test('WIRD HQ contains all 14 features, rating navigation link, and only authent
   assert.equal(WIRD_MAIN_BANNER_SLOT.imageUrl, null);
 
   const verifiedShots = WIRD_SCREENSHOT_SLOTS.filter((s) => s.verified && s.imageUrl !== null);
-  const pendingShots = WIRD_SCREENSHOT_SLOTS.filter((s) => s.imageUrl === null);
-  assert.equal(verifiedShots.length, 6);
-  assert.equal(pendingShots.length, 2);
+  assert.equal(verifiedShots.length, 21);
+  assert.equal(WIRD_SCREENSHOT_SLOTS.length, 21);
   assert.ok(verifiedShots.every((s) => s.imageUrl?.startsWith('/assets/aistudio/')));
   assert.ok(WIRD_STRIP_SLOTS.every((s) => s.imageUrl?.startsWith('/assets/aistudio/')));
+  assert.equal(new Set(verifiedShots.map((s) => s.imageUrl)).size, 21);
 });

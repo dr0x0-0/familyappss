@@ -2,24 +2,24 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --fa-bg: #F7F3E9;
-  --fa-bg-alt: #E9DFC8;
+  --fa-bg: #FAF7F0;
+  --fa-bg-alt: #F1EBDD;
   --fa-surface: #FFFFFF;
-  --fa-surface-2: #FBF8F1;
-  --fa-surface-glass: rgba(247, 243, 233, 0.92);
-  --fa-primary: #174D38;
-  --fa-primary-deep: #10382A;
-  --fa-on-primary: #F7F3E9;
-  --fa-accent: #C6A96A;
-  --fa-on-accent: #0B1612;
-  --fa-text: #18221D;
-  --fa-muted: #5A625E;
-  --fa-border: rgba(24, 34, 29, 0.14);
-  --fa-border-strong: rgba(198, 169, 106, 0.42);
-  --fa-footer-bg: #10382A;
-  --fa-footer-text: #E9DFC8;
+  --fa-surface-2: #FCF9F2;
+  --fa-surface-glass: rgba(250, 247, 240, 0.80);
+  --fa-primary: #144D36;
+  --fa-primary-deep: #0E3B29;
+  --fa-on-primary: #FAF7F0;
+  --fa-accent: #B89348;
+  --fa-on-accent: #10241B;
+  --fa-text: #10241B;
+  --fa-muted: #4E6258;
+  --fa-border: rgba(20, 77, 54, 0.13);
+  --fa-border-strong: rgba(184, 147, 72, 0.42);
+  --fa-footer-bg: #0B281D;
+  --fa-footer-text: #F5F1E8;
   --fa-radius: 16px;
-  --fa-blur: 8px;
+  --fa-blur: 14px;
   --fa-motion-speed: 1;
 }
 

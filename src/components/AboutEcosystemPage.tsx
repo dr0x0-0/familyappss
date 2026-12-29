@@ -343,7 +343,7 @@ export const AboutEcosystemPage: React.FC<AboutEcosystemPageProps> = ({
               <div className="p-5 sm:p-7 rounded-xl border border-[var(--fa-border-strong)] bg-[var(--fa-surface)] flex flex-row lg:flex-col items-center lg:text-center gap-4 w-full lg:max-w-xs">
                 <GeometricLogo size={56} animateLogo={false} />
                 <div className="space-y-0.5 min-w-0">
-                  <h2 className="font-display text-lg sm:text-xl font-bold text-[var(--fa-text)]">Mohammed Elsir</h2>
+                  <h2 className="font-display text-lg sm:text-xl font-bold text-[var(--fa-text)]">Family Apps</h2>
                   <p className="text-xs font-semibold text-[var(--fa-primary)]">
                     {t(DEVELOPER_LETTER.role)}
                   </p>

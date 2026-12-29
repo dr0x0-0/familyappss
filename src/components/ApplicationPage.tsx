@@ -24,6 +24,7 @@ import { AppIcon } from './AppIcon';
 import { AppMediaGallery } from './AppMediaGallery';
 import { ProductTimelineReleases } from './ProductTimelineReleases';
 import type { WirdUpdateManifest } from '../utils/wirdUpdate';
+import { getAppBackground } from '../data/brandBackgrounds';
 
 interface ApplicationPageProps {
   app: ApplicationItem;
@@ -106,6 +107,8 @@ export const ApplicationPage: React.FC<ApplicationPageProps> = ({
     Boolean(app.mediaImages && app.mediaImages.length > 0) ||
     Boolean(app.mediaVideos && app.mediaVideos.length > 0);
 
+  const appBg = getAppBackground(app.slug);
+
   return (
     <motion.div
       key={app.id}
@@ -153,9 +156,27 @@ export const ApplicationPage: React.FC<ApplicationPageProps> = ({
         </div>
       </div>
 
-      {/* Dedicated Application Hero */}
-      <section className="border-b border-[var(--fa-border)] bg-[var(--fa-bg)]">
-        <div className="mx-auto max-w-[1200px] px-4 py-8 sm:px-6 sm:py-12 lg:px-8 lg:py-20">
+      {/* Dedicated Application Hero with Isolated App Background */}
+      <section className="relative overflow-hidden border-b border-[var(--fa-border)] bg-[var(--fa-bg)]">
+        <img
+          src={appBg.src}
+          alt=""
+          aria-hidden="true"
+          width={appBg.width}
+          height={appBg.height}
+          loading="eager"
+          decoding="async"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-48 dark:opacity-32 select-none"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 ltr:bg-gradient-to-r rtl:bg-gradient-to-l from-[var(--fa-bg)]/94 via-[var(--fa-bg)]/78 to-[var(--fa-bg)]/48"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[var(--fa-bg)]/45 via-transparent to-[var(--fa-bg)]/88"
+        />
+        <div className="relative z-10 mx-auto max-w-[1200px] px-4 py-8 sm:px-6 sm:py-12 lg:px-8 lg:py-20">
           <div className="grid grid-cols-1 gap-7 lg:grid-cols-12 lg:items-center lg:gap-10">
             <div className="space-y-4 sm:space-y-5 lg:col-span-6">
               <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--fa-muted)]">
@@ -236,7 +257,7 @@ export const ApplicationPage: React.FC<ApplicationPageProps> = ({
             </div>
 
             <div className="lg:col-span-6">
-              <div className="overflow-hidden rounded-xl border border-[var(--fa-border)] bg-[var(--fa-surface)] p-3">
+              <div className="overflow-hidden rounded-2xl border border-[var(--fa-border-strong)]/50 bg-[var(--fa-surface)]/86 backdrop-blur-[12px] p-3 shadow-[0_18px_46px_-26px_rgba(11,40,29,0.28)]">
                 <AppArtwork
                   app={app}
                   lang={lang}

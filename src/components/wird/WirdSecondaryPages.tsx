@@ -25,10 +25,12 @@ import {
   WIRD_PLUS_COMPARISON,
   WIRD_PLUS_FAQ,
   WIRD_PRIVACY_SECTIONS,
+  WIRD_SCREENSHOT_CATEGORIES,
   WIRD_SCREENSHOT_SLOTS,
   WIRD_VERIFIED_ASSETS,
   type WirdFeatureGroup,
   type WirdMediaSlot,
+  type WirdScreenshotCategory,
   type WirdSubRoute,
 } from '../../data/wirdHqData';
 import { WirdFeatureIcon } from './WirdFeatureIcon';
@@ -219,8 +221,19 @@ export function WirdFeaturesPage({
               {isAr ? 'صور رسمية مطابقة لكل قسم' : 'Official captures matched to their sections'}
             </h2>
           </div>
-          <div className="grid gap-6 md:grid-cols-3">
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {[
+              {
+                img: WIRD_VERIFIED_ASSETS.quranAudioPlayer,
+                sectionAr: 'القرآن والصوتيات',
+                sectionEn: 'Quran & Audio',
+                titleAr: 'مشغل التلاوة الحية والمزامنة',
+                titleEn: 'Live Recitation & Ayah Sync',
+                descAr:
+                  'تلاوة 114 سورة بأصوات 4 قرّاء مع مزامنة دقيقة للآيات، التحكم بحجم الخط، مؤقت النوم، وسرعة التشغيل.',
+                descEn:
+                  '114 surahs across 4 reciters with live ayah synchronization, text sizing, sleep timer, and speed control.',
+              },
               {
                 img: WIRD_VERIFIED_ASSETS.adhkarLibrary,
                 sectionAr: 'قسم الأذكار',
@@ -231,6 +244,28 @@ export function WirdFeaturesPage({
                   'تصنيفات الصباح والمساء وبعد الصلاة والنوم، موسوعة الأذكار الكبرى (203 ذكراً مأثوراً مع بحث فوري)، ومكتبة الأذكار الصوتية.',
                 descEn:
                   'Morning, evening, post-prayer, and sleep categories, a searchable 203-entry encyclopedia, and audio Adhkar.',
+              },
+              {
+                img: WIRD_VERIFIED_ASSETS.digitalMisbaha,
+                sectionAr: 'المسبحة الإلكترونية',
+                sectionEn: 'Digital Misbaha',
+                titleAr: 'سبحة الحلقات التفاعلية',
+                titleEn: 'Interactive Ring Tasbih',
+                descAr:
+                  'تصميم زمرد الفردوس بحبات تفاعلية، تتبّع الجولة ونسبة الإنجاز والإجمالي الكلي والهدف (33) مع الصوت والاهتزاز.',
+                descEn:
+                  'Emerald bead counter tracking rounds, completion percentage, total count, and daily target (33).',
+              },
+              {
+                img: WIRD_VERIFIED_ASSETS.khushuSanctuary,
+                sectionAr: 'الخشوع والسكينة',
+                sectionEn: 'Khushu Sanctuary',
+                titleAr: 'محراب الخشوع والسكينة',
+                titleEn: 'Khushu & Serenity Sanctuary',
+                descAr:
+                  'واحة الصفاء والتنفس وآيات السكينة وأدعية تفريج الهم مع 9 مشاهد واقعية حيّة وأصوات طبيعية مهدئة.',
+                descEn:
+                  'Breathing oasis, tranquility verses, and 9 live ambient soundscapes designed for calm focus.',
               },
               {
                 img: WIRD_VERIFIED_ASSETS.prayerTimesAndAdhan,
@@ -299,7 +334,13 @@ export function WirdScreenshotsPage({
   reducedMotion: boolean;
 }) {
   const isAr = lang === 'ar';
+  const [category, setCategory] = useState<WirdScreenshotCategory>('all');
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+
+  const visibleShots =
+    category === 'all'
+      ? WIRD_SCREENSHOT_SLOTS
+      : WIRD_SCREENSHOT_SLOTS.filter((s) => s.category === category);
 
   useEffect(() => {
     if (lightboxIndex === null) return;
@@ -309,23 +350,23 @@ export function WirdScreenshotsPage({
         setLightboxIndex((prev) =>
           prev === null
             ? null
-            : (prev + (isAr ? -1 : 1) + WIRD_SCREENSHOT_SLOTS.length) % WIRD_SCREENSHOT_SLOTS.length
+            : (prev + (isAr ? -1 : 1) + visibleShots.length) % visibleShots.length
         );
       }
       if (e.key === 'ArrowLeft') {
         setLightboxIndex((prev) =>
           prev === null
             ? null
-            : (prev + (isAr ? 1 : -1) + WIRD_SCREENSHOT_SLOTS.length) % WIRD_SCREENSHOT_SLOTS.length
+            : (prev + (isAr ? 1 : -1) + visibleShots.length) % visibleShots.length
         );
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isAr, lightboxIndex]);
+  }, [isAr, lightboxIndex, visibleShots.length]);
 
   const activeShot: WirdMediaSlot | null =
-    lightboxIndex !== null ? WIRD_SCREENSHOT_SLOTS[lightboxIndex] ?? null : null;
+    lightboxIndex !== null ? visibleShots[lightboxIndex] ?? null : null;
 
   return (
     <div>
@@ -334,15 +375,49 @@ export function WirdScreenshotsPage({
         title={isAr ? 'لقطات تطبيق WIRD | وِرد' : 'WIRD App Screenshots'}
         subtitle={
           isAr
-            ? 'يعرض هذا المعرض اللقطات الرسمية الست المرسلة من داخل تطبيق وِرد بدقتها ونسبها الأصلية (720 × 1560)، مع إبقاء مساحات محجوزة للواجهات الإضافية التي لم تُرسل بعد.'
-            : 'Displays the six verified screenshots captured from WIRD at their native 720×1560 ratio, keeping clean reserved slots for views not yet supplied.'
+            ? `يعرض هذا المعرض ${WIRD_SCREENSHOT_SLOTS.length} لقطة رسمية حقيقية من داخل تطبيق وِرد، مرتّبة حسب الأقسام وبنسبها الأصلية مع إمكانية التكبير والتنقل السلس.`
+            : `Displays ${WIRD_SCREENSHOT_SLOTS.length} authentic in-app screenshots organized cleanly by section at native proportions with full-size preview.`
         }
       />
 
-      <section className="mx-auto max-w-6xl px-4 py-9 sm:px-6 sm:py-12 lg:px-8 lg:py-16">
+      <section className="mx-auto max-w-6xl px-4 py-9 sm:px-6 sm:py-12 lg:px-8 lg:py-16 space-y-7 sm:space-y-9">
+        <div
+          role="tablist"
+          aria-label={isAr ? 'تصفية اللقطات حسب القسم' : 'Filter screenshots by section'}
+          className="flex flex-nowrap overflow-x-auto no-scrollbar sm:flex-wrap gap-2 pb-1 -mx-4 px-4 sm:mx-0 sm:px-0"
+        >
+          {WIRD_SCREENSHOT_CATEGORIES.map((cat) => {
+            const count =
+              cat.id === 'all'
+                ? WIRD_SCREENSHOT_SLOTS.length
+                : WIRD_SCREENSHOT_SLOTS.filter((s) => s.category === cat.id).length;
+            const active = category === cat.id;
+            return (
+              <button
+                key={cat.id}
+                role="tab"
+                type="button"
+                aria-selected={active}
+                onClick={() => {
+                  setCategory(cat.id);
+                  setLightboxIndex(null);
+                }}
+                className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-4 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  active
+                    ? 'bg-[var(--wird-emerald)] text-[var(--wird-on-emerald)]'
+                    : 'border border-[var(--wird-border)] bg-[var(--wird-surface-elevated)] text-[var(--wird-muted)] hover:text-[var(--wird-ink)]'
+                }`}
+              >
+                <span>{isAr ? cat.labelAr : cat.labelEn}</span>
+                <span className="tabular-nums opacity-75">({count})</span>
+              </button>
+            );
+          })}
+        </div>
+
         <div className="grid gap-4 sm:gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {WIRD_SCREENSHOT_SLOTS.map((shot, idx) => (
-            <WirdReveal key={shot.id} delay={idx * 0.04} reducedMotion={reducedMotion}>
+          {visibleShots.map((shot, idx) => (
+            <WirdReveal key={shot.id} delay={Math.min(idx * 0.025, 0.2)} reducedMotion={reducedMotion}>
               <button
                 type="button"
                 onClick={() => setLightboxIndex(idx)}
@@ -370,7 +445,7 @@ export function WirdScreenshotsPage({
                       {isAr ? shot.sectionLabelAr : shot.sectionLabelEn}
                     </p>
                     <span className="text-[11px] text-[var(--wird-muted)] tabular-nums">
-                      0{idx + 1}
+                      {String(idx + 1).padStart(2, '0')}
                     </span>
                   </div>
                   <h2 className="text-sm font-semibold text-[var(--wird-ink)] leading-snug">
@@ -410,7 +485,7 @@ export function WirdScreenshotsPage({
                     {isAr ? activeShot.titleAr : activeShot.titleEn}
                   </h3>
                   <p className="text-xs text-[var(--wird-muted)] tabular-nums">
-                    {lightboxIndex + 1} / {WIRD_SCREENSHOT_SLOTS.length}
+                    {lightboxIndex + 1} / {visibleShots.length}
                   </p>
                 </div>
                 <button
@@ -441,8 +516,7 @@ export function WirdScreenshotsPage({
                   type="button"
                   onClick={() =>
                     setLightboxIndex(
-                      (lightboxIndex - 1 + WIRD_SCREENSHOT_SLOTS.length) %
-                        WIRD_SCREENSHOT_SLOTS.length
+                      (lightboxIndex - 1 + visibleShots.length) % visibleShots.length
                     )
                   }
                   className="inline-flex min-h-[44px] flex-1 sm:flex-initial items-center justify-center gap-1.5 rounded-xl border border-[var(--wird-border)] px-4 text-xs font-medium text-[var(--wird-ink)] cursor-pointer"
@@ -453,7 +527,7 @@ export function WirdScreenshotsPage({
                 <button
                   type="button"
                   onClick={() =>
-                    setLightboxIndex((lightboxIndex + 1) % WIRD_SCREENSHOT_SLOTS.length)
+                    setLightboxIndex((lightboxIndex + 1) % visibleShots.length)
                   }
                   className="inline-flex min-h-[44px] flex-1 sm:flex-initial items-center justify-center gap-1.5 rounded-xl border border-[var(--wird-border)] px-4 text-xs font-medium text-[var(--wird-ink)] cursor-pointer"
                 >
@@ -549,39 +623,61 @@ export function WirdUpdatesPage({
                 </button>
               </div>
 
-              <p className="mt-5 text-sm leading-[1.85] text-[var(--wird-muted)]">
-                {wirdUpdate.updateMessage}
-              </p>
+              <div className="mt-5 grid gap-6 md:grid-cols-12 md:items-center">
+                <div className="space-y-5 md:col-span-8">
+                  <p className="text-sm leading-[1.85] text-[var(--wird-muted)]">
+                    {wirdUpdate.updateMessage}
+                  </p>
 
-              {wirdUpdate.highlights.length > 0 && (
-                <div className="mt-6 space-y-2.5">
-                  <h3 className="text-sm font-semibold text-[var(--wird-ink)]">
-                    {isAr ? 'أبرز التغييرات والتحسينات' : 'Highlights'}
-                  </h3>
-                  <ul className="space-y-2 text-sm text-[var(--wird-muted)]">
-                    {wirdUpdate.highlights.map((item, idx) => (
-                      <li key={idx} className="flex items-start gap-2.5">
-                        <Check className="mt-1 h-4 w-4 shrink-0 text-[var(--wird-emerald)] dark:text-[var(--wird-gold)]" />
-                        <span>{item}</span>
-                      </li>
-                    ))}
-                  </ul>
+                  {wirdUpdate.highlights.length > 0 && (
+                    <div className="space-y-2.5">
+                      <h3 className="text-sm font-semibold text-[var(--wird-ink)]">
+                        {isAr ? 'أبرز التغييرات والتحسينات' : 'Highlights'}
+                      </h3>
+                      <ul className="space-y-2 text-sm text-[var(--wird-muted)]">
+                        {wirdUpdate.highlights.map((item, idx) => (
+                          <li key={idx} className="flex items-start gap-2.5">
+                            <Check className="mt-1 h-4 w-4 shrink-0 text-[var(--wird-emerald)] dark:text-[var(--wird-gold)]" />
+                            <span>{item}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  <div className="border-t border-[var(--wird-border)] pt-4 text-xs text-[var(--wird-muted)]">
+                    <span>
+                      {isAr ? 'رابط ملف التحديث المباشر للتطبيق: ' : 'Live update manifest URL: '}
+                    </span>
+                    <a
+                      href="/wird/version.json"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      dir="ltr"
+                      className="font-mono text-[var(--wird-emerald)] dark:text-[var(--wird-gold)] hover:underline break-all"
+                    >
+                      /wird/version.json
+                    </a>
+                  </div>
                 </div>
-              )}
 
-              <div className="mt-6 border-t border-[var(--wird-border)] pt-4 text-xs text-[var(--wird-muted)]">
-                <span>
-                  {isAr ? 'رابط ملف التحديث المباشر للتطبيق: ' : 'Live update manifest URL: '}
-                </span>
-                <a
-                  href="/wird/version.json"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  dir="ltr"
-                  className="font-mono text-[var(--wird-emerald)] dark:text-[var(--wird-gold)] hover:underline break-all"
-                >
-                  /wird/version.json
-                </a>
+                <div className="flex justify-center md:col-span-4">
+                  <div className="w-full max-w-[180px] rounded-2xl border border-[var(--wird-border)] bg-[var(--wird-bg-soft)] p-1.5">
+                    <div className="aspect-[720/1560] w-full overflow-hidden rounded-xl">
+                      <img
+                        src={WIRD_VERIFIED_ASSETS.aboutWird}
+                        alt={
+                          isAr
+                            ? 'شاشة عن تطبيق وِرد — الإصدار 4.0 (Build 4)'
+                            : 'About WIRD screen — Version 4.0 (Build 4)'
+                        }
+                        loading="lazy"
+                        referrerPolicy="no-referrer"
+                        className="h-full w-full object-contain"
+                      />
+                    </div>
+                  </div>
+                </div>
               </div>
             </article>
           </div>
@@ -707,6 +803,44 @@ export function WirdPlusPage({
             </WirdReveal>
           ))}
         </div>
+
+        {/* Real Themes & Customization Preview */}
+        <WirdReveal reducedMotion={reducedMotion}>
+          <div className="grid items-center gap-6 rounded-xl border border-[var(--wird-border)] bg-[var(--wird-surface-elevated)] p-4 sm:p-7 md:grid-cols-12">
+            <div className="flex justify-center md:col-span-4">
+              <div className="w-full max-w-[185px] rounded-2xl border border-[var(--wird-border)] bg-[var(--wird-bg-soft)] p-1.5">
+                <div className="aspect-[720/1560] w-full overflow-hidden rounded-xl">
+                  <img
+                    src={WIRD_VERIFIED_ASSETS.themesCustomization}
+                    alt={
+                      isAr
+                        ? 'شاشة تخصيص وِرد والسمات البصرية ولوحات الزمرد والياقوت'
+                        : 'WIRD themes and customization screen with Emerald and Sapphire palettes'
+                    }
+                    loading="lazy"
+                    referrerPolicy="no-referrer"
+                    className="h-full w-full object-contain"
+                  />
+                </div>
+              </div>
+            </div>
+            <div className="space-y-3 md:col-span-8">
+              <p className="text-xs font-semibold text-[var(--wird-gold)]">
+                {isAr ? 'معاينة التخصيص والسمات' : 'Themes & Customization Preview'}
+              </p>
+              <h2 className="text-xl sm:text-2xl font-bold text-[var(--wird-ink)]">
+                {isAr
+                  ? 'لوحات ألوان متكاملة وأوضاع إضاءة مريحة'
+                  : 'Curated palettes and comfortable lighting modes'}
+              </h2>
+              <p className="text-sm leading-[1.85] text-[var(--wird-muted)]">
+                {isAr
+                  ? 'لقطة رسمية من داخل التطبيق تعرض وضع الإضاءة (تلقائي، نهاري مشرق، ليلي هادئ) ومعاينة فورية للوحات الألوان مثل الزمرد الزاهي والياقوت الأزرق.'
+                  : 'An authentic in-app capture showing Auto/Light/Dark lighting modes and live previews for Vivid Emerald and Royal Sapphire palettes.'}
+              </p>
+            </div>
+          </div>
+        </WirdReveal>
 
         {/* Comparison — Stacked Mobile Cards + Desktop Table */}
         <WirdReveal reducedMotion={reducedMotion}>

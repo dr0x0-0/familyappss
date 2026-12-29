@@ -15,9 +15,11 @@ import { isSafeExternalUrl } from '../../utils/validation';
 import type { WirdUpdateManifest } from '../../utils/wirdUpdate';
 import {
   WIRD_FEATURES,
+  WIRD_SCREENSHOT_CATEGORIES,
   WIRD_SCREENSHOT_SLOTS,
   WIRD_VERIFIED_ASSETS,
   type WirdMediaSlot,
+  type WirdScreenshotCategory,
   type WirdSubRoute,
 } from '../../data/wirdHqData';
 import { WirdFeatureIcon } from './WirdFeatureIcon';
@@ -39,12 +41,18 @@ export function WirdHomePage({
   const isAr = lang === 'ar';
   const ForwardArrow = isAr ? ArrowLeft : ArrowRight;
 
-  // All 6 authentic verified screenshots captured directly from the app
-  const verifiedShots = WIRD_SCREENSHOT_SLOTS.filter((s) => s.verified && s.imageUrl !== null);
+  // All 21 authentic verified screenshots captured directly from the app
+  const allVerifiedShots = WIRD_SCREENSHOT_SLOTS.filter((s) => s.verified && s.imageUrl !== null);
+  const [selectedCategory, setSelectedCategory] = useState<WirdScreenshotCategory>('home');
+  const verifiedShots =
+    selectedCategory === 'all'
+      ? allVerifiedShots
+      : allVerifiedShots.filter((s) => s.category === selectedCategory);
   const [selectedShotIdx, setSelectedShotIdx] = useState(0);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
-  const currentShot = verifiedShots[selectedShotIdx] ?? verifiedShots[0];
+  const safeShotIdx = selectedShotIdx < verifiedShots.length ? selectedShotIdx : 0;
+  const currentShot = verifiedShots[safeShotIdx] ?? verifiedShots[0];
 
   // Resolve real direct APK URL strictly for the bottom-of-page download section
   const manifestUrl = wirdUpdate.downloadUrl?.trim() || '';
@@ -306,7 +314,7 @@ export function WirdHomePage({
         </div>
       </section>
 
-      {/* 4. AUTHENTIC SCREENSHOT VIEWER (All 6 Real Captures) */}
+      {/* 4. AUTHENTIC SCREENSHOT VIEWER (All 21 Real Captures Organized by Section) */}
       <section className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8 lg:py-16">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div className="space-y-2 max-w-2xl">
@@ -318,8 +326,8 @@ export function WirdHomePage({
             </h2>
             <p className="text-sm text-[var(--wird-muted)]">
               {isAr
-                ? 'جميع اللقطات الست معروضة بأبعادها الأصلية (720 × 1560) دون قص أو تعديل.'
-                : 'All 6 official screenshots displayed at native 720×1560 proportions without cropping.'}
+                ? `جميع اللقطات (${allVerifiedShots.length} شاشة رسمية) مصنّفة حسب أقسام التطبيق ومعروضة بنسبها الأصلية دون قص.`
+                : `All ${allVerifiedShots.length} official captures organized by section and displayed at native proportions without cropping.`}
             </p>
           </div>
           <button
@@ -327,32 +335,38 @@ export function WirdHomePage({
             onClick={() => onNavigate('screenshots')}
             className="inline-flex h-10 items-center gap-2 self-start sm:self-auto rounded-lg border border-[var(--wird-border)] bg-[var(--wird-surface-elevated)] px-4 text-xs font-semibold text-[var(--wird-ink)] transition-colors hover:border-[var(--wird-emerald)] whitespace-nowrap shrink-0 cursor-pointer"
           >
-            <span>{isAr ? 'المعرض الكامل' : 'Full Gallery'}</span>
+            <span>{isAr ? `المعرض الكامل (${allVerifiedShots.length})` : `Full Gallery (${allVerifiedShots.length})`}</span>
             <ForwardArrow className="h-3.5 w-3.5" />
           </button>
         </div>
 
         <div
           role="tablist"
-          aria-label={isAr ? 'اختيار لقطة من تطبيق وِرد' : 'Choose a WIRD screenshot'}
+          aria-label={isAr ? 'تصنيف لقطات تطبيق وِرد' : 'Filter WIRD screenshots by category'}
           className="mt-6 flex flex-nowrap overflow-x-auto no-scrollbar sm:flex-wrap gap-2 pb-0.5 sm:pb-0"
         >
-          {verifiedShots.map((shot, idx) => {
-            const active = idx === selectedShotIdx;
+          {WIRD_SCREENSHOT_CATEGORIES.filter((c) => c.id !== 'all').map((cat) => {
+            const count = allVerifiedShots.filter((s) => s.category === cat.id).length;
+            const active = selectedCategory === cat.id;
             return (
               <button
-                key={shot.id}
+                key={cat.id}
                 role="tab"
                 type="button"
                 aria-selected={active}
-                onClick={() => setSelectedShotIdx(idx)}
-                className={`inline-flex min-h-[40px] sm:min-h-[36px] items-center rounded-lg px-4 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                onClick={() => {
+                  setSelectedCategory(cat.id);
+                  setSelectedShotIdx(0);
+                  setLightboxIndex(null);
+                }}
+                className={`inline-flex min-h-[40px] sm:min-h-[36px] items-center gap-1.5 rounded-lg px-4 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   active
                     ? 'bg-[var(--wird-emerald)] text-[var(--wird-on-emerald)]'
                     : 'border border-[var(--wird-border)] bg-[var(--wird-surface-elevated)] text-[var(--wird-muted)] hover:text-[var(--wird-ink)]'
                 }`}
               >
-                {isAr ? shot.sectionLabelAr : shot.sectionLabelEn}
+                <span>{isAr ? cat.labelAr : cat.labelEn}</span>
+                <span className="tabular-nums opacity-75">({count})</span>
               </button>
             );
           })}
@@ -372,7 +386,7 @@ export function WirdHomePage({
                 <div className="flex justify-center lg:col-span-5">
                   <button
                     type="button"
-                    onClick={() => setLightboxIndex(selectedShotIdx)}
+                    onClick={() => setLightboxIndex(safeShotIdx)}
                     aria-label={isAr ? 'تكبير اللقطة' : 'Enlarge screenshot'}
                     className="group relative w-full max-w-[215px] sm:max-w-[250px] rounded-[20px] border border-[var(--wird-border)] bg-[var(--wird-bg-soft)] p-1.5 cursor-pointer"
                   >
@@ -393,7 +407,7 @@ export function WirdHomePage({
                 <div className="space-y-5 lg:col-span-7">
                   <div className="space-y-2">
                     <p className="text-xs font-mono tabular-nums text-[var(--wird-muted)]">
-                      0{selectedShotIdx + 1} / 0{verifiedShots.length} · {isAr ? currentShot.sectionLabelAr : currentShot.sectionLabelEn}
+                      {String(safeShotIdx + 1).padStart(2, '0')} / {String(verifiedShots.length).padStart(2, '0')} · {isAr ? currentShot.sectionLabelAr : currentShot.sectionLabelEn}
                     </p>
                     <h3 className="text-xl sm:text-2xl font-bold text-[var(--wird-ink)]">
                       {isAr ? currentShot.titleAr : currentShot.titleEn}
@@ -403,18 +417,18 @@ export function WirdHomePage({
                     </p>
                   </div>
 
-                  <div className="grid grid-cols-6 gap-2 pt-1">
+                  <div className="flex flex-wrap gap-2 pt-1">
                     {verifiedShots.map((shot, idx) => {
-                      const active = idx === selectedShotIdx;
+                      const active = idx === safeShotIdx;
                       return (
                         <button
                           key={shot.id}
                           type="button"
                           onClick={() => setSelectedShotIdx(idx)}
                           aria-label={isAr ? shot.titleAr : shot.titleEn}
-                          className={`overflow-hidden rounded-lg border p-0.5 transition-opacity cursor-pointer ${
+                          className={`w-[58px] sm:w-[68px] overflow-hidden rounded-lg border p-0.5 transition-all cursor-pointer ${
                             active
-                              ? 'border-[var(--wird-emerald)] opacity-100'
+                              ? 'border-[var(--wird-emerald)] ring-1 ring-[var(--wird-emerald)] opacity-100'
                               : 'border-[var(--wird-border)] opacity-60 hover:opacity-100'
                           }`}
                         >
@@ -435,22 +449,24 @@ export function WirdHomePage({
                   <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3">
                     <button
                       type="button"
-                      onClick={() => setLightboxIndex(selectedShotIdx)}
+                      onClick={() => setLightboxIndex(safeShotIdx)}
                       className="inline-flex min-h-[44px] sm:min-h-[40px] items-center justify-center gap-2 rounded-lg bg-[var(--wird-emerald)] px-4 text-xs font-semibold text-[var(--wird-on-emerald)] hover:bg-[var(--wird-emerald-deep)] cursor-pointer"
                     >
                       <Maximize2 className="h-3.5 w-3.5" />
                       <span>{isAr ? 'عرض بالحجم الكامل' : 'View Full Size'}</span>
                     </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setSelectedShotIdx((selectedShotIdx + 1) % verifiedShots.length)
-                      }
-                      className="inline-flex min-h-[44px] sm:min-h-[40px] items-center justify-center gap-1.5 rounded-lg border border-[var(--wird-border)] bg-[var(--wird-surface)] px-4 text-xs font-medium text-[var(--wird-ink)] hover:border-[var(--wird-emerald)] cursor-pointer"
-                    >
-                      <span>{isAr ? 'اللقطة التالية' : 'Next'}</span>
-                      <ForwardArrow className="h-3.5 w-3.5" />
-                    </button>
+                    {verifiedShots.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setSelectedShotIdx((safeShotIdx + 1) % verifiedShots.length)
+                        }
+                        className="inline-flex min-h-[44px] sm:min-h-[40px] items-center justify-center gap-1.5 rounded-lg border border-[var(--wird-border)] bg-[var(--wird-surface)] px-4 text-xs font-medium text-[var(--wird-ink)] hover:border-[var(--wird-emerald)] cursor-pointer"
+                      >
+                        <span>{isAr ? 'اللقطة التالية' : 'Next'}</span>
+                        <ForwardArrow className="h-3.5 w-3.5" />
+                      </button>
+                    )}
                   </div>
                 </div>
               </motion.div>

@@ -102,14 +102,30 @@ const BannerFrame: React.FC<BannerFrameProps> = ({ unit, lang }) => {
 
 interface SponsoredAdSlotProps {
   lang: Language;
+  consentStatus?: 'unset' | 'accepted' | 'declined';
+  onOpenConsent?: () => void;
 }
 
-export const SponsoredAdSlot: React.FC<SponsoredAdSlotProps> = ({ lang }) => {
+export const SponsoredAdSlot: React.FC<SponsoredAdSlotProps> = ({
+  lang,
+  consentStatus = 'unset',
+  onOpenConsent,
+}) => {
   const isAr = lang === 'ar';
   const primaryMountRef = useRef<HTMLDivElement | null>(null);
+  const adsAllowed = consentStatus === 'accepted';
 
   useEffect(() => {
     if (typeof document === 'undefined') return;
+    if (!adsAllowed) {
+      // Remove any previously mounted ad script tag if user withdrew consent
+      const existing = document.querySelector(`script[src="${PRIMARY_AD_SCRIPT_SRC}"]`);
+      if (existing && existing.parentNode) {
+        existing.parentNode.removeChild(existing);
+      }
+      return;
+    }
+
     const primaryContainer = primaryMountRef.current;
 
     if (
@@ -125,7 +141,7 @@ export const SponsoredAdSlot: React.FC<SponsoredAdSlotProps> = ({ lang }) => {
       };
       primaryContainer.appendChild(primaryScript);
     }
-  }, []);
+  }, [adsAllowed]);
 
   const [banner468x60, banner320x50, banner160x300] = BANNER_UNITS;
 
@@ -138,33 +154,69 @@ export const SponsoredAdSlot: React.FC<SponsoredAdSlotProps> = ({ lang }) => {
         style={{ borderRadius: 'var(--fa-radius)' }}
         className="overflow-hidden border border-[var(--fa-border)] bg-[var(--fa-surface)]/80 px-4 py-4 sm:px-6 sm:py-5"
       >
-        <div className="mb-4 flex items-center justify-between gap-3 border-b border-[var(--fa-border)]/70 pb-2">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--fa-border)]/70 pb-2">
           <span className="text-[11px] font-semibold tracking-wide text-[var(--fa-muted)] uppercase">
             {isAr ? 'إعلانات برعاية' : 'Sponsored Advertisements'}
           </span>
-          <span className="text-[11px] text-[var(--fa-muted)]">
-            {isAr ? 'دعم استمرارية المنظومة المجانية' : 'Supports free ecosystem access'}
-          </span>
+          <div className="flex flex-wrap items-center gap-3 text-[11px] text-[var(--fa-muted)]">
+            <span>
+              {isAr ? 'دعم استمرارية المنظومة المجانية' : 'Supports free ecosystem access'}
+            </span>
+            {onOpenConsent && (
+              <button
+                type="button"
+                onClick={onOpenConsent}
+                className="font-semibold text-[var(--fa-primary)] hover:underline cursor-pointer"
+              >
+                {isAr ? 'إعدادات الموافقة' : 'Consent settings'}
+              </button>
+            )}
+          </div>
         </div>
 
-        {/* All three iframe banners isolated in their own srcDoc windows so atOptions never collide */}
-        <div className="flex flex-col items-center justify-center gap-5 md:flex-row md:items-center md:justify-center md:gap-8">
-          <div className="flex w-full max-w-[520px] flex-col items-center gap-4">
-            <BannerFrame unit={banner468x60} lang={lang} />
-            <BannerFrame unit={banner320x50} lang={lang} />
-          </div>
+        {adsAllowed ? (
+          <>
+            {/* All three iframe banners isolated in their own srcDoc windows so atOptions never collide */}
+            <div className="flex flex-col items-center justify-center gap-5 md:flex-row md:items-center md:justify-center md:gap-8">
+              <div className="flex w-full max-w-[520px] flex-col items-center gap-4">
+                <BannerFrame unit={banner468x60} lang={lang} />
+                <BannerFrame unit={banner320x50} lang={lang} />
+              </div>
 
-          <div className="flex shrink-0 items-center justify-center">
-            <BannerFrame unit={banner160x300} lang={lang} />
-          </div>
-        </div>
+              <div className="flex shrink-0 items-center justify-center">
+                <BannerFrame unit={banner160x300} lang={lang} />
+              </div>
+            </div>
 
-        {/* Primary ad network zone script mount */}
-        <div
-          ref={primaryMountRef}
-          id="fa-partner-ad-slot"
-          className="mt-3 flex min-h-[12px] w-full items-center justify-center overflow-x-auto text-center text-xs text-[var(--fa-muted)]"
-        />
+            {/* Primary ad network zone script mount */}
+            <div
+              ref={primaryMountRef}
+              id="fa-partner-ad-slot"
+              className="mt-3 flex min-h-[12px] w-full items-center justify-center overflow-x-auto text-center text-xs text-[var(--fa-muted)]"
+            />
+          </>
+        ) : (
+          <div className="flex flex-col items-center justify-between gap-3 py-4 text-center sm:flex-row sm:text-start">
+            <p className="text-xs leading-relaxed text-[var(--fa-muted)] max-w-2xl">
+              {consentStatus === 'declined'
+                ? isAr
+                  ? 'تم تعطيل وحدات الإعلانات الخارجية بناءً على اختيارك في إعدادات الخصوصية (التشغيل مقتصر على التخزين الأساسي فقط).'
+                  : 'Optional third-party advertising units are disabled per your privacy choice (essential browser storage only).'
+                : isAr
+                ? 'لا تُحمَّل وحدات الإعلانات الخارجية إلا بعد موافقتك الصريحة عبر شريط الموافقة على الشروط والخصوصية.'
+                : 'Optional third-party advertising units remain paused until you grant explicit consent in the notice bar.'}
+            </p>
+            {onOpenConsent && (
+              <button
+                type="button"
+                onClick={onOpenConsent}
+                className="inline-flex min-h-[38px] shrink-0 items-center justify-center rounded-xl border border-[var(--fa-border-strong)] bg-[var(--fa-bg)] px-4 text-xs font-semibold text-[var(--fa-primary)] hover:bg-[var(--fa-bg-alt)] transition-colors cursor-pointer"
+              >
+                {isAr ? 'مراجعة الاختيار' : 'Manage choice'}
+              </button>
+            )}
+          </div>
+        )}
       </div>
     </section>
   );

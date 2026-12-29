@@ -1,5 +1,6 @@
 import React from 'react';
 import type { ApplicationItem } from '../types/ecosystem';
+import { WIRD_VERIFIED_ASSETS } from '../data/wirdHqData';
 
 interface AppIconProps {
   app: Pick<ApplicationItem, 'slug' | 'previewMode' | 'accentTone' | 'name'>;
@@ -14,46 +15,22 @@ export const AppIcon: React.FC<AppIconProps> = ({
 }) => {
   const slug = app.slug;
 
+  if (slug === 'wird') {
+    return (
+      <img
+        src={WIRD_VERIFIED_ASSETS.appIcon}
+        alt={app.name.en}
+        width={size}
+        height={size}
+        referrerPolicy="no-referrer"
+        style={{ width: size, height: size }}
+        className={`shrink-0 rounded-[24%] object-cover border border-[#C6A96A]/45 shadow-sm ${className}`}
+      />
+    );
+  }
+
   const renderArtwork = () => {
     switch (slug) {
-      case 'wird':
-        return (
-          <>
-            <defs>
-              <linearGradient id={`wird-bg-${size}`} x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stopColor="#144532" />
-                <stop offset="100%" stopColor="#0B291D" />
-              </linearGradient>
-            </defs>
-            <rect width="64" height="64" rx="15" fill={`url(#wird-bg-${size})`} />
-            <rect
-              x="7"
-              y="7"
-              width="50"
-              height="50"
-              rx="11"
-              stroke="#C6A96A"
-              strokeOpacity="0.45"
-              strokeWidth="1.4"
-              fill="none"
-            />
-            {/* Refined Octagram Arch */}
-            <path
-              d="M32 13L38.5 19.5L47.5 19.5L47.5 28.5L51 32L47.5 35.5L47.5 44.5L38.5 44.5L32 51L25.5 44.5L16.5 44.5L16.5 35.5L13 32L16.5 28.5L16.5 19.5L25.5 19.5Z"
-              stroke="#F7F3E9"
-              strokeOpacity="0.3"
-              strokeWidth="1.2"
-              fill="#195940"
-            />
-            {/* Serene Crescent & Morning Star */}
-            <path
-              d="M35.5 21.5C29.4 22.1 24.8 27.3 25.4 33.4C26 39.2 31.1 43.4 36.9 42.8C32.5 41.7 29.7 37.5 30.2 32.8C30.7 28.1 33.4 24.2 37.8 22.3C37 21.9 36.3 21.6 35.5 21.5Z"
-              fill="#F7F3E9"
-            />
-            <circle cx="40" cy="27.5" r="2.6" fill="#C6A96A" />
-          </>
-        );
-
       case 'motivation-dose':
         return (
           <>

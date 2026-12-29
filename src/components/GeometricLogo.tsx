@@ -26,12 +26,12 @@ export const GeometricLogo: React.FC<GeometricLogoProps> = ({
   const emeraldGradId = `fa-em-${uid}`;
   const goldGradId = `fa-gd-${uid}`;
 
-  const emeraldStart = darkSurface ? '#34D399' : '#1E7453';
-  const emeraldEnd = darkSurface ? '#10B981' : '#14523A';
-  const goldStart = darkSurface ? '#F6DC97' : '#DFBC70';
-  const goldEnd = darkSurface ? '#D9AE57' : '#BA8E3C';
-  const sealStroke = darkSurface ? 'rgba(246, 220, 151, 0.48)' : 'rgba(29, 106, 76, 0.34)';
-  const sealBg = darkSurface ? 'rgba(20, 82, 58, 0.28)' : 'rgba(250, 246, 236, 0.9)';
+  const emeraldStart = darkSurface ? '#4CC292' : '#144D36';
+  const emeraldEnd = darkSurface ? '#1F7A56' : '#0B281D';
+  const goldStart = darkSurface ? '#E2C583' : '#D4B475';
+  const goldEnd = darkSurface ? '#B89348' : '#A67F36';
+  const sealStroke = darkSurface ? 'rgba(212, 180, 117, 0.45)' : 'rgba(20, 77, 54, 0.24)';
+  const sealBg = darkSurface ? 'rgba(11, 40, 29, 0.80)' : 'rgba(252, 249, 242, 0.96)';
 
   return (
     <motion.svg

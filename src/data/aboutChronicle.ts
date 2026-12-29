@@ -42,8 +42,8 @@ export const DEVELOPER_LETTER = {
     en: 'Developer Letter · January 2026',
   },
   title: {
-    ar: 'رسالة المطور — المؤسس والمدير التنفيذي Mohammed Elsir',
-    en: 'Developer Letter — Founder & Executive Director Mohammed Elsir',
+    ar: 'رسالة إدارة منصة Family Apps',
+    en: 'Message from Family Apps Administration',
   },
   paragraphs: [
     {
@@ -59,10 +59,10 @@ export const DEVELOPER_LETTER = {
       en: 'This chronicle documents the real journey of building the ecosystem from its earliest vision in January 2026, across its diverse projects, through the launch of its official digital home and renewed visual identity.',
     },
   ] as LocalizedText[],
-  author: 'Mohammed Elsir',
+  author: 'Family Apps',
   role: {
-    ar: 'المؤسس والمدير التنفيذي لمنظومة Family Apps',
-    en: 'Founder & Executive Director of Family Apps',
+    ar: 'إدارة منظومة Family Apps',
+    en: 'Family Apps Administration',
   },
 };
 
@@ -832,6 +832,6 @@ export const CHRONICLE_CONCLUSION = {
     ar: 'Family Apps — التقنية بروح العائلة.',
     en: 'Family Apps — Technology with a Family Spirit.',
   },
-  developerCredit: 'Developed by Mohammed Elsir',
-  copyright: '© 2026 Family Apps. All rights reserved.',
+  developerCredit: 'Family Apps Official Platform',
+  copyright: '© 2027 Family Apps. All rights reserved.',
 };

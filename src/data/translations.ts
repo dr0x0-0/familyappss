@@ -265,29 +265,29 @@ export const COPY = {
       about: 'About Family Apps',
       privacy: 'Privacy Policy',
       terms: 'Terms of Use',
-      copyright: '© 2026 Family Apps. All rights reserved.',
+      copyright: '© 2027 Family Apps. All rights reserved.',
       legalContent: {
         about: {
           title: 'About Family Apps',
           paragraphs: [
             'Family Apps is an independent digital platform hosting focused applications across daily remembrance, utilities, family organization, writing, and education.',
-            'Founded in January 2026 by Mohammed Elsir, the platform maintains shared standards for clarity, bilingual support, and responsible software publishing.',
+            'Founded in January 2026, the platform maintains shared standards for clarity, bilingual support, and responsible software publishing.',
           ],
         },
         privacy: {
-          title: 'Privacy Policy',
+          title: 'Privacy & Data Protection Policy (v2027.1 · January 2027)',
           paragraphs: [
-            'Language and display preferences remain stored locally within your browser.',
-            'Messages submitted through official contact forms are stored solely for administrative review and response.',
-            'Specific data handling terms for each application are published on its dedicated privacy page.',
+            'Essential browser storage saves language, display mode, consent choice, and temporary human-verification status. Optional third-party advertising units only load after explicit consent and stop immediately if declined.',
+            'Voluntary contact messages are used solely for official support responses. Full third-party transparency and Google ad opt-out links appear on the Privacy Policy page.',
+            'For data access, correction, deletion, or privacy inquiries, contact famliyappssupport@gmail.com.',
           ],
         },
         terms: {
-          title: 'Terms of Use',
+          title: 'Terms of Use (v2027.1 · January 2027)',
           paragraphs: [
-            'Applications listed as In Development or Planned represent active or upcoming projects and are not yet released for download.',
-            'Official download links are published only after package verification and approval.',
-            'All branding, software descriptions, and original interface captures published on this website belong to Family Apps.',
+            'Effective January 2027. By using Family Apps, you agree to respect all intellectual property, avoid bypassing security verification, reverse engineering, scraping, unauthorized repackaging, or invalid ad-click activity.',
+            'Applications listed as In Development or Planned are not yet released for download; official packages are distributed exclusively through verified links inside each application page.',
+            'The platform and applications are provided “AS IS” to the maximum extent permitted by applicable law. Legal notices may be sent to famliyappssupport@gmail.com.',
           ],
         },
       },
@@ -748,29 +748,29 @@ export const COPY = {
       about: 'عن Family Apps',
       privacy: 'سياسة الخصوصية',
       terms: 'شروط الاستخدام',
-      copyright: '© 2026 Family Apps. جميع الحقوق محفوظة.',
+      copyright: '© 2027 Family Apps. جميع الحقوق محفوظة.',
       legalContent: {
         about: {
           title: 'عن Family Apps',
           paragraphs: [
             'Family Apps منصة رقمية مستقلة تضم مجموعة من التطبيقات العملية في مجالات الذكر اليومي والأدوات التقنية والتنظيم والكتابة والتعليم.',
-            'تأسست المنصة في يناير 2026 على يد Mohammed Elsir، وتعتمد معايير موحدة للوضوح ودعم اللغة العربية والإنجليزية والنشر المسؤول.',
+            'تأسست المنصة في يناير 2026، وتعتمد معايير موحدة للوضوح ودعم اللغة العربية والإنجليزية والنشر المسؤول.',
           ],
         },
         privacy: {
-          title: 'سياسة الخصوصية',
+          title: 'سياسة الخصوصية وحماية البيانات (الإصدار 2027.1 · يناير 2027)',
           paragraphs: [
-            'تُحفظ تفضيلات اللغة ووضع العرض محلياً داخل متصفح المستخدم فقط.',
-            'تُخصَّص رسائل نماذج التواصل لأغراض المراجعة والرد الرسمي من قِبل إدارة المنصة.',
-            'تُنشر تفاصيل معالجة البيانات الخاصة بكل تطبيق ضمن صفحة الخصوصية المستقلة له.',
+            'يقتصر التخزين الأساسي في المتصفح على حفظ اللغة ووضع العرض وقرار الموافقة وحالة التحقق البشري للجلسة، ولا تُحمَّل وحدات الإعلانات الخارجية إلا بعد موافقتك الصريحة وتُعطَّل فوراً عند الرفض.',
+            'تُخصَّص رسائل نموذج التواصل للرد الرسمي من فريق الدعم فقط، وتتوفر روابط شفافية Google وإيقاف تخصيص الإعلانات داخل صفحة سياسة الخصوصية الكاملة.',
+            'لطلبات الوصول إلى بياناتك أو تصحيحها أو حذفها، يرجى التواصل عبر famliyappssupport@gmail.com.',
           ],
         },
         terms: {
-          title: 'شروط الاستخدام',
+          title: 'شروط الاستخدام (الإصدار 2027.1 · يناير 2027)',
           paragraphs: [
-            'تُعرض التطبيقات المصنفة كـ «قيد التطوير» أو «مخطط له» لبيان التوجه الحالي ولا تُعد متاحة للتحميل بعد.',
-            'لا تُنشر روابط التحميل الرسمية إلا بعد التحقق من سلامة الحزمة واعتمادها.',
-            'جميع الحقوق المتعلقة بالأسماء والأوصاف واللقطات الرسمية المنشورة على هذا الموقع محفوظة لـ Family Apps.',
+            'سارية اعتباراً من يناير 2027. باستخدامك للمنصة فإنك تلتزم باحترام حقوق الملكية الفكرية، وعدم تجاوز التحقق الأمني أو ممارسة الهندسة العكسية أو الكشط الآلي أو إعادة التوزيع غير المصرح بها أو النقر الاحتيالي على الإعلانات.',
+            'التطبيقات المصنفة كـ «قيد التطوير» أو «مخطط له» غير متاحة للتحميل بعد؛ وتُنشر الحزم الرسمية حصرياً عبر الروابط المعتمدة في صفحة كل تطبيق.',
+            'تُقدَّم المنصة والتطبيقات «كما هي» إلى أقصى حد يجيزه القانون، وتُرفع الإشعارات القانونية عبر famliyappssupport@gmail.com.',
           ],
         },
       },

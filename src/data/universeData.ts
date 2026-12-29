@@ -479,8 +479,8 @@ export const ECOSYSTEM_TIMELINE_MILESTONES: TimelineMilestone[] = [
       ar: 'تأسيس منظومة Family Apps',
     },
     summary: {
-      en: 'Founded by Mohammed Elsir with a unified vision to craft independent digital applications sharing calm clarity and intentional design.',
-      ar: 'تأسست المنظومة على يد المؤسس محمد السر برؤية موحدة لبناء تطبيقات رقمية مستقلة يجمعها الوضوح وجودة التصميم.',
+      en: 'Founded with a unified vision to craft independent digital applications sharing calm clarity and intentional design.',
+      ar: 'تأسست المنظومة برؤية موحدة لبناء تطبيقات رقمية مستقلة يجمعها الوضوح وجودة التصميم.',
     },
     stage: 'founded',
     verifiedFact: true,

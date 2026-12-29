@@ -96,6 +96,13 @@ import { OwnerDashboard } from './components/OwnerDashboard';
 import { AboutEcosystemPage } from './components/AboutEcosystemPage';
 import { PrivacySecurityPage } from './components/PrivacySecurityPage';
 import { TermsOfServicePage } from './components/TermsOfServicePage';
+import { ConsentBanner } from './components/ConsentBanner';
+import {
+  readStoredLegalConsent,
+  saveLegalConsent,
+  type ConsentDecision,
+  type ConsentStatus,
+} from './utils/legalConsent';
 import { DownloadPortal } from './components/DownloadPortal';
 import { WirdHqShell } from './components/wird/WirdHqShell';
 import {
@@ -105,8 +112,8 @@ import {
 } from './data/wirdHqData';
 
 const THEME_STORAGE_KEY = 'fa_sanctuary_mode';
-const STUDIO_PALETTE_KEY = 'fa_studio_palettes_v1';
-const STUDIO_SURFACE_KEY = 'fa_studio_surface_v1';
+const STUDIO_PALETTE_KEY = 'fa_studio_palettes_v3';
+const STUDIO_SURFACE_KEY = 'fa_studio_surface_v3';
 const STUDIO_MOTION_KEY = 'fa_studio_motion_v1';
 const STUDIO_SAVED_KEY = 'fa_studio_saved_profiles_v1';
 
@@ -125,6 +132,20 @@ function readJsonStorage<T>(key: string, fallback: T): T {
   } catch {
     return fallback;
   }
+}
+
+function isLegacyDefaultPalette(p: ThemePaletteTokens | undefined): boolean {
+  if (!p) return false;
+  const bg = p.bg?.toUpperCase();
+  const primary = p.primary?.toUpperCase();
+  const accent = p.accent?.toUpperCase();
+  const isLegacyV1Emerald =
+    (bg === '#FAF9F6' || bg === '#F7F3E9') &&
+    (primary === '#143F30' || primary === '#174D38');
+  const isLegacyV2Cobalt =
+    (bg === '#F8FAFC' && primary === '#0F172A' && accent === '#2563EB') ||
+    (bg === '#090D16' && accent === '#3B82F6');
+  return isLegacyV1Emerald || isLegacyV2Cobalt;
 }
 
 export type SiteRoute =
@@ -249,6 +270,17 @@ export default function App() {
 
   const [studioOpen, setStudioOpen] = useState(false);
   const [spotlightOpen, setSpotlightOpen] = useState(false);
+  const [consentStatus, setConsentStatus] = useState<ConsentStatus>(() => {
+    const stored = readStoredLegalConsent();
+    return stored ? stored.status : 'unset';
+  });
+  const [consentBannerOpen, setConsentBannerOpen] = useState(false);
+
+  const handleLegalConsent = useCallback((decision: ConsentDecision) => {
+    saveLegalConsent(decision);
+    setConsentStatus(decision);
+    setConsentBannerOpen(false);
+  }, []);
   const [replaySeed, setReplaySeed] = useState(0);
 
   const [selectedCategory, setSelectedCategory] = useState<AppCategory | 'all'>('all');
@@ -322,7 +354,11 @@ export default function App() {
         setPublishedConfig(config);
         if (!appliedInitialCloudThemeRef.current || forceApplyTheme) {
           appliedInitialCloudThemeRef.current = true;
-          if (config.dayPalette && config.nightPalette) {
+          if (
+            config.dayPalette &&
+            config.nightPalette &&
+            !isLegacyDefaultPalette(config.dayPalette)
+          ) {
             setPalettesByMode({
               day: config.dayPalette,
               night: config.nightPalette,
@@ -363,7 +399,11 @@ export default function App() {
     const unsubConfig = subscribePublishedSiteConfig((nextConfig) => {
       if (!nextConfig) return;
       setPublishedConfig(nextConfig);
-      if (nextConfig.dayPalette && nextConfig.nightPalette) {
+      if (
+        nextConfig.dayPalette &&
+        nextConfig.nightPalette &&
+        !isLegacyDefaultPalette(nextConfig.dayPalette)
+      ) {
         setPalettesByMode({
           day: nextConfig.dayPalette,
           night: nextConfig.nightPalette,
@@ -810,6 +850,18 @@ export default function App() {
 
   const handleNavigateSection = useCallback(
     (href: string) => {
+      if (href === '/wird' || href === '/wird/') {
+        handleNavigateWird('home');
+        return;
+      }
+      if (href === '/wird/screenshots') {
+        handleNavigateWird('screenshots');
+        return;
+      }
+      if (href === '/wird/features') {
+        handleNavigateWird('features');
+        return;
+      }
       if (href === '#/universe' || href === '#universe') {
         handleOpenUniversePage();
         return;
@@ -1126,6 +1178,7 @@ export default function App() {
                     setCurrentRoute('about');
                     window.location.hash = '#/about';
                   }}
+                  onOpenConsent={() => setConsentBannerOpen(true)}
                 />
               </motion.div>
             ) : currentRoute === 'terms' ? (
@@ -1150,6 +1203,7 @@ export default function App() {
                     setCurrentRoute('about');
                     window.location.hash = '#/about';
                   }}
+                  onOpenConsent={() => setConsentBannerOpen(true)}
                 />
               </motion.div>
             ) : currentRoute === 'universe' ? (
@@ -1400,6 +1454,7 @@ export default function App() {
                             window.location.hash = `#/download/${app.slug}`;
                           }}
                           downloadSettings={downloadButtonSettings}
+                          onNavigateSection={handleNavigateSection}
                         />
                       );
                       break;
@@ -1523,8 +1578,12 @@ export default function App() {
             )}
           </AnimatePresence>
 
-          {/* Dedicated public advertisement placement */}
-          <SponsoredAdSlot lang={lang} />
+          {/* Dedicated public advertisement placement (strictly consent-gated) */}
+          <SponsoredAdSlot
+            lang={lang}
+            consentStatus={consentStatus}
+            onOpenConsent={() => setConsentBannerOpen(true)}
+          />
         </main>
 
         <Footer
@@ -1535,6 +1594,7 @@ export default function App() {
           onOpenStudio={() => setStudioOpen(true)}
           isOwner={isOwner}
           onOpenLegal={setActiveLegal}
+          onOpenConsent={() => setConsentBannerOpen(true)}
           onNavigateSection={handleNavigateSection}
         />
 
@@ -1611,6 +1671,28 @@ export default function App() {
           }}
         />
         <OfflineIndicator lang={lang} />
+
+        <ConsentBanner
+          lang={lang}
+          visible={consentStatus === 'unset' || consentBannerOpen}
+          currentStatus={consentStatus}
+          canClose={consentStatus !== 'unset'}
+          onAccept={() => handleLegalConsent('accepted')}
+          onDecline={() => handleLegalConsent('declined')}
+          onClose={() => setConsentBannerOpen(false)}
+          onOpenPrivacy={() => {
+            setConsentBannerOpen(false);
+            setCurrentRoute('privacy');
+            window.location.hash = '#/privacy';
+            window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
+          }}
+          onOpenTerms={() => {
+            setConsentBannerOpen(false);
+            setCurrentRoute('terms');
+            window.location.hash = '#/terms';
+            window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
+          }}
+        />
       </div>
     </FramerMotionConfig>
     </SiteLiveContentProvider>

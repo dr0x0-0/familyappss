@@ -1,15 +1,7 @@
 import React from 'react';
-import {
-  ArrowLeft,
-  ArrowRight,
-  BookOpen,
-  Download,
-  FileCheck2,
-  Globe,
-  Mail,
-  ShieldCheck,
-} from 'lucide-react';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 import type { Language } from '../types/ecosystem';
+import { SITE_BACKGROUNDS } from '../data/brandBackgrounds';
 
 interface EcosystemFeaturesGridProps {
   lang: Language;
@@ -35,7 +27,6 @@ export const EcosystemFeaturesGrid: React.FC<EcosystemFeaturesGridProps> = ({
     {
       id: 'official-distribution',
       index: '01',
-      icon: Download,
       titleAr: 'قنوات نشر رسمية وموثقة',
       descAr: 'تُنشر الإصدارات المعتمدة داخل صفحة كل تطبيق مع بيان رقم الإصدار وتاريخ التحديث والملاحظات الرسمية.',
       titleEn: 'Verified Release Channels',
@@ -47,7 +38,6 @@ export const EcosystemFeaturesGrid: React.FC<EcosystemFeaturesGridProps> = ({
     {
       id: 'privacy-charter',
       index: '02',
-      icon: ShieldCheck,
       titleAr: 'ميثاق الخصوصية وحماية البيانات',
       descAr: 'وثيقة رسمية توضّح سياسة الموقع في حفظ تفضيلات الزائر والتعامل مع المراسلات المرسلة عبر النماذج.',
       titleEn: 'Privacy Charter',
@@ -59,7 +49,6 @@ export const EcosystemFeaturesGrid: React.FC<EcosystemFeaturesGridProps> = ({
     {
       id: 'terms-of-use',
       index: '03',
-      icon: FileCheck2,
       titleAr: 'شروط الاستخدام والملكية الفكرية',
       descAr: 'ضوابط استخدام صفحات المنصة وحقوق المحتوى والتصاميم واللقطات الرسمية التابعة لـ Family Apps.',
       titleEn: 'Terms of Use & IP',
@@ -71,9 +60,8 @@ export const EcosystemFeaturesGrid: React.FC<EcosystemFeaturesGridProps> = ({
     {
       id: 'bilingual-standards',
       index: '04',
-      icon: Globe,
       titleAr: 'دعم كامل للغتين العربية والإنجليزية',
-      descAr: 'تُبنى جميع الصفحات بدءاً باللغة العربية الفصحى واتجاه RTL، مع نسخة إنجليزية رسمية متكاملة.',
+      descAr: 'تُبنى جميع الصفحات بدءًا باللغة العربية الفصحى واتجاه RTL، مع نسخة إنجليزية رسمية متكاملة.',
       titleEn: 'Arabic & English Support',
       descEn: 'Arabic-first RTL layout with complete, formal English parity across all pages.',
       actionAr: 'عن المنصة',
@@ -83,7 +71,6 @@ export const EcosystemFeaturesGrid: React.FC<EcosystemFeaturesGridProps> = ({
     {
       id: 'documentation',
       index: '05',
-      icon: BookOpen,
       titleAr: 'توثيق صريح لحالة كل مشروع',
       descAr: 'تمييز واضح بين التطبيقات المنشورة، والمشاريع قيد التطوير، والخطط المستقبلية دون بيانات غير موثقة.',
       titleEn: 'Transparent Status Records',
@@ -95,7 +82,6 @@ export const EcosystemFeaturesGrid: React.FC<EcosystemFeaturesGridProps> = ({
     {
       id: 'correspondence',
       index: '06',
-      icon: Mail,
       titleAr: 'قناة مراسلة ودعم رسمية',
       descAr: 'إمكانية إرسال الاستفسارات والملاحظات الفنية مباشرة إلى إدارة المنصة للمتابعة والرد.',
       titleEn: 'Official Correspondence',
@@ -109,46 +95,68 @@ export const EcosystemFeaturesGrid: React.FC<EcosystemFeaturesGridProps> = ({
   return (
     <section
       id="standards"
-      className="border-b border-[var(--fa-border)] bg-[var(--fa-bg-alt)]/55 py-10 px-4 sm:px-6 sm:py-16 lg:px-8 lg:py-20 text-[var(--fa-text)]"
+      className="relative overflow-hidden border-b border-[var(--fa-border)] bg-[var(--fa-bg-alt)]/55 py-14 px-4 sm:px-6 sm:py-20 lg:px-8 lg:py-24 text-[var(--fa-text)] transition-colors duration-200"
     >
-      <div className="mx-auto max-w-[1200px]">
-        <div className="mb-7 sm:mb-12 max-w-2xl space-y-2.5 sm:space-y-3">
+      {/* Standalone Family House Standards Backdrop */}
+      <img
+        src={SITE_BACKGROUNDS.aboutFamilyHouse.src}
+        alt=""
+        aria-hidden="true"
+        width={SITE_BACKGROUNDS.aboutFamilyHouse.width}
+        height={SITE_BACKGROUNDS.aboutFamilyHouse.height}
+        loading="lazy"
+        decoding="async"
+        className="pointer-events-none absolute inset-0 h-full w-full object-cover object-bottom opacity-42 dark:opacity-25 select-none"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 ltr:bg-gradient-to-r rtl:bg-gradient-to-l from-[var(--fa-bg)]/92 via-[var(--fa-bg-alt)]/78 to-[var(--fa-bg)]/86"
+      />
+      <div className="relative z-10 mx-auto max-w-[1280px] grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-12 lg:items-start">
+        {/* Left Sticky Heading Column (Pure Typography, Zero Photos) */}
+        <div className="lg:col-span-4 lg:sticky lg:top-24 space-y-3">
           <p className="text-xs font-semibold text-[var(--fa-primary)]">
+            <span className="tabular-nums">02</span>
+            <span aria-hidden="true" className="mx-2 text-[var(--fa-muted)]">
+              /
+            </span>
             {isAr ? 'معايير النشر والحوكمة' : 'Publishing Standards'}
           </p>
-          <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-[var(--fa-text)]">
+          <h2
+            className="font-display font-semibold tracking-tight leading-[1.18]"
+            style={{ fontSize: 'clamp(1.75rem, 3vw, 2.5rem)', textWrap: 'balance' }}
+          >
             {isAr
-              ? 'أسس رسمية تحكم جميع تطبيقات المنصة'
-              : 'Formal standards guiding every platform release'}
+              ? 'أسس رسمية تحكم جميع تطبيقات المنظومة'
+              : 'Formal standards guiding every release'}
           </h2>
-          <p className="text-sm sm:text-base leading-relaxed text-[var(--fa-muted)]">
+          <p className="text-sm leading-[1.85] text-[var(--fa-muted)]">
             {isAr
-              ? 'نلتزم بتقديم معلومات واضحة ومحدّثة ووثائق قانونية صريحة لكل تطبيق يُنشر ضمن Family Apps.'
+              ? 'نلتزم بتقديم معلومات دقيقة ومحدّثة ووثائق قانونية صريحة لكل تطبيق يُنشر ضمن Family Apps.'
               : 'We maintain accurate product documentation, verified links, and explicit legal policies across Family Apps.'}
           </p>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:gap-5 md:grid-cols-2 lg:grid-cols-3">
-          {standards.map((item) => {
-            const Icon = item.icon;
+        {/* Right Unified Hairline-Divided 2x3 Frosted Glass Matrix */}
+        <div className="lg:col-span-8 overflow-hidden rounded-2xl border border-[var(--fa-border-strong)]/45 bg-[var(--fa-surface)]/86 backdrop-blur-[12px] shadow-[0_14px_38px_-26px_rgba(11,40,29,0.22)] grid grid-cols-1 sm:grid-cols-2">
+          {standards.map((item, idx) => {
+            const isBottomRow = idx >= 4;
+            const isSecondCol = idx % 2 === 1;
             return (
-              <div
+              <article
                 key={item.id}
-                className="flex flex-col justify-between rounded-xl border border-[var(--fa-border)] bg-[var(--fa-surface)] p-4 sm:p-6 transition-colors hover:border-[var(--fa-primary)]"
+                className={`flex flex-col justify-between gap-5 p-6 transition-colors hover:bg-[var(--fa-bg)]/60 ${
+                  !isBottomRow ? 'border-b border-[var(--fa-border)]' : 'border-b sm:border-b-0 border-[var(--fa-border)] last:border-b-0'
+                } ${isSecondCol ? 'sm:border-s sm:border-[var(--fa-border)]' : ''}`}
               >
-                <div className="space-y-3 sm:space-y-4">
-                  <div className="flex items-center justify-between">
-                    <span className="flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--fa-border)] bg-[var(--fa-bg)] text-[var(--fa-primary)]">
-                      <Icon size={18} aria-hidden="true" />
-                    </span>
-                    <span className="font-mono text-xs tabular-nums text-[var(--fa-muted)]">
-                      {item.index}
-                    </span>
-                  </div>
+                <div className="space-y-3">
+                  <span className="tabular-nums text-xs font-semibold text-[var(--fa-accent)]">
+                    {item.index}
+                  </span>
                   <h3 className="font-display text-base font-semibold text-[var(--fa-text)]">
                     {isAr ? item.titleAr : item.titleEn}
                   </h3>
-                  <p className="text-sm leading-relaxed text-[var(--fa-muted)]">
+                  <p className="text-sm leading-[1.75] text-[var(--fa-muted)]">
                     {isAr ? item.descAr : item.descEn}
                   </p>
                 </div>
@@ -157,13 +165,13 @@ export const EcosystemFeaturesGrid: React.FC<EcosystemFeaturesGridProps> = ({
                   <button
                     type="button"
                     onClick={item.onClick}
-                    className="mt-5 inline-flex min-h-[44px] items-center justify-between border-t border-[var(--fa-border)] pt-3 w-full text-xs font-semibold text-[var(--fa-primary)] hover:opacity-80 cursor-pointer"
+                    className="inline-flex min-h-[34px] items-center gap-1.5 text-xs font-semibold text-[var(--fa-primary)] hover:text-[var(--fa-accent)] transition-colors cursor-pointer self-start"
                   >
                     <span>{isAr ? item.actionAr : item.actionEn}</span>
-                    <ForwardArrow size={14} aria-hidden="true" />
+                    <ForwardArrow size={13} aria-hidden="true" />
                   </button>
                 )}
-              </div>
+              </article>
             );
           })}
         </div>

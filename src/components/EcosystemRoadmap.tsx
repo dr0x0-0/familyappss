@@ -1,9 +1,9 @@
 import React from 'react';
 import { motion } from 'motion/react';
-import { CalendarCheck, Layers, Target } from 'lucide-react';
 import type { Language } from '../types/ecosystem';
 import { useSiteOverrides } from '../context/SiteLiveContentContext';
 import { pickBilingualOverride } from '../utils/siteOverrides';
+import { SITE_BACKGROUNDS } from '../data/brandBackgrounds';
 
 interface EcosystemRoadmapProps {
   lang: Language;
@@ -42,7 +42,6 @@ export const EcosystemRoadmap: React.FC<EcosystemRoadmapProps> = ({ lang }) => {
         ? 'بداية الرؤية العامة لتأسيس كيان رقمي مستقل يجمع التطبيقات والخدمات تحت هوية واحدة.'
         : 'Inception of an independent digital ecosystem uniting focused applications under one shared identity.',
       status: 'completed',
-      icon: Layers,
     },
     {
       index: '02',
@@ -52,7 +51,6 @@ export const EcosystemRoadmap: React.FC<EcosystemRoadmapProps> = ({ lang }) => {
         ? 'تطوير وِرد V2 وتحدي الأحرف وتعبيري وFamily App وMy Stories وFLASH والحاسب الحديث ودارنا AI.'
         : 'Developing WIRD V2, Letters Challenge, Ta’beeri, Family App, My Stories, FLASH, Modern Calculator, and Darna AI.',
       status: 'completed',
-      icon: Layers,
     },
     {
       index: '03',
@@ -62,88 +60,90 @@ export const EcosystemRoadmap: React.FC<EcosystemRoadmapProps> = ({ lang }) => {
         ? 'توثيق الموقع الرسمي للمنظومة في أكتوبر، ثم وصول تطبيق جرعة تحفيز إلى مرحلة النشر في 14 نوفمبر 2026.'
         : 'Launching the official website in October followed by the live release of Dose of Motivation on November 14, 2026.',
       status: 'completed',
-      icon: CalendarCheck,
     },
     {
       index: '04',
       phase: isRtl ? 'ديسمبر 2026 وما بعده' : 'Dec 2026 & Horizon',
-      title: isRtl ? 'تطوير الهوية والتوسع المستقبلي' : 'Identity Evolution & Expansion',
+      title: isRtl ? 'إصدار وِرد 4.0 وتحديث الهوية' : 'WIRD v4.0 & Identity Refresh',
       description: isRtl
-        ? 'تحديث التجربة الرقمية للموقع والمنتجات، ومواصلة دراسة وتطوير مشاريع جديدة.'
-        : 'Elevating the digital experience across web and apps while exploring purposeful new releases.',
+        ? 'إطلاق تحديث وِرد 4.0 ومعرضه الرسمي (21 شاشة)، وتجديد واجهة Family Apps مع مواصلة تطوير مشاريع جديدة.'
+        : 'Launching WIRD v4.0 with its 21-screen gallery, refreshing the Family Apps hub, and advancing upcoming releases.',
       status: 'upcoming',
-      icon: Target,
     },
   ];
 
   return (
-    <section className="py-20 px-4 sm:px-6 lg:px-8 bg-[var(--fa-bg)] border-b border-[var(--fa-border)] text-[var(--fa-text)]">
-      <div className="mx-auto max-w-[1200px]">
-        {/* Header */}
-        <div className="text-center max-w-3xl mx-auto mb-14 space-y-3">
-          <p className="text-xs font-semibold tracking-wider text-[var(--fa-accent)]">
-            {kickerText}
-          </p>
+    <section className="relative overflow-hidden py-16 sm:py-24 px-4 sm:px-8 lg:px-12 bg-[var(--fa-bg)] border-b border-[var(--fa-border)] text-[var(--fa-text)]">
+      {/* Standalone Global Horizon & Skyline Backdrop */}
+      <img
+        src={SITE_BACKGROUNDS.globalHorizonSkyline.src}
+        alt=""
+        aria-hidden="true"
+        width={SITE_BACKGROUNDS.globalHorizonSkyline.width}
+        height={SITE_BACKGROUNDS.globalHorizonSkyline.height}
+        loading="lazy"
+        decoding="async"
+        className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-44 dark:opacity-26 select-none"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[var(--fa-bg)]/92 via-[var(--fa-bg)]/74 to-[var(--fa-bg)]/92"
+      />
+      <div className="relative z-10 mx-auto max-w-[1360px] space-y-14">
+        <div className="max-w-2xl space-y-3">
+          <p className="text-xs font-medium text-[var(--fa-accent)]">{kickerText}</p>
           <h2
-            className="font-display text-3xl sm:text-4xl font-semibold tracking-tight text-[var(--fa-text)]"
+            className="font-display text-3xl sm:text-4xl font-semibold tracking-tight leading-tight"
             style={{ textWrap: 'balance' }}
           >
             {titleText}
           </h2>
-          <p className="text-base text-[var(--fa-muted)] leading-relaxed">
-            {subtitleText}
-          </p>
+          <p className="text-[15px] text-[var(--fa-text)]/80 leading-relaxed">{subtitleText}</p>
         </div>
 
-        {/* Timeline Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        {/* Continuous Horizontal Chronology Rail with Frosted Milestone Panels */}
+        <div className="relative grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 lg:gap-6 border-t border-[var(--fa-border)] pt-10">
           {milestones.map((m, index) => {
-            const Icon = m.icon;
             const isCompleted = m.status === 'completed';
             return (
-              <motion.div
+              <motion.article
                 key={m.index}
-                initial={{ opacity: 0, y: 18 }}
+                initial={{ opacity: 0, y: 14 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 'some' }}
-                transition={{ duration: 0.35, delay: index * 0.08 }}
-                style={{ borderRadius: 'var(--fa-radius)' }}
-                className={`bg-[var(--fa-surface)] border p-6 flex flex-col justify-between transition-colors ${
-                  isCompleted ? 'border-[var(--fa-primary)]/45' : 'border-[var(--fa-border)]'
-                }`}
+                transition={{ duration: 0.3, delay: index * 0.06 }}
+                className="relative flex flex-col justify-between gap-6 rounded-2xl border border-[var(--fa-border)] bg-[var(--fa-surface)]/80 backdrop-blur-[12px] p-5 sm:p-6 shadow-[0_10px_28px_-20px_rgba(11,40,29,0.20)]"
               >
                 <div className="space-y-4">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono tabular-nums text-xs font-semibold text-[var(--fa-accent)]">
-                      {m.index} · {m.phase}
+                    <span className="font-display text-3xl font-semibold tabular-nums text-[var(--fa-accent)]">
+                      {m.index}
                     </span>
-                    <div
-                      className={`w-9 h-9 rounded-xl flex items-center justify-center border ${
-                        isCompleted
-                          ? 'border-[var(--fa-primary)] bg-[var(--fa-primary)] text-[var(--fa-on-primary)]'
-                          : 'border-[var(--fa-border)] bg-[var(--fa-bg)] text-[var(--fa-muted)]'
-                      }`}
-                    >
-                      <Icon size={17} />
-                    </div>
+                    <span className="text-xs font-medium text-[var(--fa-muted)] tabular-nums">
+                      {m.phase}
+                    </span>
                   </div>
 
-                  <h3 className="font-display text-base font-semibold text-[var(--fa-text)]">
+                  <h3 className="font-display text-lg font-semibold leading-snug text-[var(--fa-text)]">
                     {m.title}
                   </h3>
 
-                  <p className="text-xs text-[var(--fa-muted)] leading-relaxed">{m.description}</p>
+                  <p className="text-sm text-[var(--fa-muted)] leading-[1.8]">{m.description}</p>
                 </div>
 
-                <div className="pt-4 mt-6 border-t border-[var(--fa-border)] flex items-center justify-between text-xs">
-                  <span className="text-[var(--fa-muted)]">
-                    {isCompleted ? (isRtl ? 'مكتمل' : 'Completed') : isRtl ? 'قيد التطوير' : 'In Progress'}
+                <div className="pt-4 border-t border-[var(--fa-border)] flex items-center justify-between text-xs">
+                  <span className={isCompleted ? 'font-semibold text-[var(--fa-primary)]' : 'text-[var(--fa-muted)]'}>
+                    {isCompleted
+                      ? isRtl
+                        ? 'مكتمل'
+                        : 'Completed'
+                      : isRtl
+                      ? 'قيد التطوير'
+                      : 'In Progress'}
                   </span>
-                  <span className="font-mono tabular-nums font-semibold text-[var(--fa-primary)]">
-                    2026
-                  </span>
+                  <span className="tabular-nums text-[var(--fa-muted)]">2026</span>
                 </div>
-              </motion.div>
+              </motion.article>
             );
           })}
         </div>
