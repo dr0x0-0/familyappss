@@ -55,6 +55,7 @@ export default defineConfig(() => {
           globIgnores: ['**/assets/aistudio/**', '**/google23c18f488f24f01d*.html'],
           navigateFallbackDenylist: [
             /^\/wird\/version\.json$/,
+            /^\/wird\/media\//,
             /^\/google23c18f488f24f01d\.html$/,
             /^\/robots\.txt$/,
             /^\/sitemap\.xml$/,

@@ -349,38 +349,38 @@ export interface WirdMediaSlot {
  */
 export const WIRD_VERIFIED_ASSETS = {
   // Official app icon
-  appIcon: '/assets/aistudio/WIRD_icons_preview_d337d6a3.jpg',
+  appIcon: '/wird/media/wird-icon.jpg',
 
   // Home & Welcome (5)
-  homeDashboard: '/assets/aistudio/Screenshot_________-_________WIRD_c293f380.jpg',
-  worshipPillarsGrid: '/assets/aistudio/Screenshot_________-_________WIRD_95807dd2.jpg',
-  homeStreakAndDate: '/assets/aistudio/Screenshot_________-_________WIRD_09097cb6.jpg',
-  welcomeOnboarding: '/assets/aistudio/Screenshot_________-_________WIRD_a62d2449.jpg',
-  corePillars: '/assets/aistudio/Screenshot_________-_________WIRD_8d900b13.jpg',
+  homeDashboard: '/wird/media/home-dashboard.jpg',
+  worshipPillarsGrid: '/wird/media/worship-pillars-grid.jpg',
+  homeStreakAndDate: '/wird/media/home-streak-and-date.jpg',
+  welcomeOnboarding: '/wird/media/welcome-onboarding.jpg',
+  corePillars: '/wird/media/core-pillars.jpg',
 
   // Quran & Audio (2)
-  quranAudioHub: '/assets/aistudio/Screenshot_________-_________WIRD_9ce7f236.jpg',
-  quranAudioPlayer: '/assets/aistudio/Screenshot_________-_________WIRD_e5bd5a1b.jpg',
+  quranAudioHub: '/wird/media/quran-audio-hub.jpg',
+  quranAudioPlayer: '/wird/media/quran-audio-player.jpg',
 
   // Adhkar, Duas & Tasbih (5)
-  adhkarLibrary: '/assets/aistudio/Screenshot_________-_________WIRD_4f15a9f2.jpg',
-  dailyAthkarList: '/assets/aistudio/Screenshot_________-_________WIRD_689795d6.jpg',
-  morningAthkarReader: '/assets/aistudio/Screenshot_________-_________WIRD_80bf0cba.jpg',
-  duasLibrary: '/assets/aistudio/Screenshot_________-_________WIRD_bafa28f0.jpg',
-  digitalMisbaha: '/assets/aistudio/Screenshot_________-_________WIRD_b3250230.jpg',
+  adhkarLibrary: '/wird/media/adhkar-library.jpg',
+  dailyAthkarList: '/wird/media/daily-athkar-list.jpg',
+  morningAthkarReader: '/wird/media/morning-athkar-reader.jpg',
+  duasLibrary: '/wird/media/duas-library.jpg',
+  digitalMisbaha: '/wird/media/digital-misbaha.jpg',
 
   // Khushu, Prayer Times & Ramadan (3)
-  khushuSanctuary: '/assets/aistudio/Screenshot_________-_________WIRD_96b62f52.jpg',
-  prayerTimesAndAdhan: '/assets/aistudio/Screenshot_________-_________WIRD_ec7516d1.jpg',
-  ramadanCorner: '/assets/aistudio/Screenshot_________-_________WIRD_21e237b3.jpg',
+  khushuSanctuary: '/wird/media/khushu-sanctuary.jpg',
+  prayerTimesAndAdhan: '/wird/media/prayer-times-and-adhan.jpg',
+  ramadanCorner: '/wird/media/ramadan-corner.jpg',
 
   // Alerts, Customization & About (6)
-  audioQuranAlerts: '/assets/aistudio/Screenshot_________-_________WIRD_2b1c40da.jpg',
-  dailyQuranReminders: '/assets/aistudio/Screenshot_________-_________WIRD_ed59d332.jpg',
-  iftarSuhoorAlerts: '/assets/aistudio/Screenshot_________-_________WIRD_3569f4d1.jpg',
-  moreSectionsMenu: '/assets/aistudio/Screenshot_________-_________WIRD_63ce7f26.jpg',
-  themesCustomization: '/assets/aistudio/Screenshot_________-_________WIRD_3e4ba616.jpg',
-  aboutWird: '/assets/aistudio/Screenshot_________-_________WIRD_56942a72.jpg',
+  audioQuranAlerts: '/wird/media/audio-quran-alerts.jpg',
+  dailyQuranReminders: '/wird/media/daily-quran-reminders.jpg',
+  iftarSuhoorAlerts: '/wird/media/iftar-suhoor-alerts.jpg',
+  moreSectionsMenu: '/wird/media/more-sections-menu.jpg',
+  themesCustomization: '/wird/media/themes-customization.jpg',
+  aboutWird: '/wird/media/about-wird.jpg',
 } as const;
 
 export const WIRD_SCREENSHOT_SLOTS: WirdMediaSlot[] = [
