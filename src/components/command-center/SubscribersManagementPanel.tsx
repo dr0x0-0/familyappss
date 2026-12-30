@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -42,31 +42,48 @@ export const SubscribersManagementPanel: React.FC<SubscribersManagementPanelProp
   const isAr = lang === 'ar';
   const [filter, setFilter] = useState<'all' | SubscriberStatus>('all');
   const [providerStatus, setProviderStatus] = useState<ProviderStatus | null>(null);
+  const [providerCheckError, setProviderCheckError] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const getAuthTokenRef = useRef(getAuthToken);
+  getAuthTokenRef.current = getAuthToken;
 
   useEffect(() => {
     let cancelled = false;
     async function checkProvider() {
       try {
-        const token = await getAuthToken();
+        const token = await getAuthTokenRef.current();
         if (!token) return;
         const res = await fetch('/api/email/status', {
           headers: { Authorization: `Bearer ${token}` },
         });
         const contentType = res.headers.get('content-type') || '';
-        if (!res.ok || !contentType.toLowerCase().includes('application/json')) return;
+        if (!res.ok || !contentType.toLowerCase().includes('application/json')) {
+          if (!cancelled) {
+            setProviderCheckError(
+              isAr
+                ? 'تعذر التحقق من حالة مزود البريد الإلكتروني حالياً.'
+                : 'Unable to verify email provider status right now.'
+            );
+          }
+          return;
+        }
         const data = (await res.json()) as ProviderStatus;
-        if (!cancelled) setProviderStatus(data);
-      } catch {
-        // leave null
+        if (!cancelled) {
+          setProviderCheckError(null);
+          setProviderStatus(data);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setProviderCheckError(formatCloudError(err, isAr));
+        }
       }
     }
     void checkProvider();
     return () => {
       cancelled = true;
     };
-  }, [getAuthToken]);
+  }, [isAr]);
 
   const counts = useMemo(() => {
     const verified = subscribers.filter((s) => s.status === 'verified').length;
@@ -171,6 +188,21 @@ export const SubscribersManagementPanel: React.FC<SubscribersManagementPanelProp
       </div>
 
       {/* Honest Email Provider Status Banner */}
+      {providerCheckError && !providerStatus && (
+        <div
+          role="alert"
+          className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 flex items-start gap-3 text-xs"
+        >
+          <AlertTriangle size={18} className="text-amber-600 shrink-0 mt-0.5" />
+          <div className="space-y-1">
+            <div className="font-semibold">
+              {isAr ? 'حالة مزود البريد غير مؤكدة' : 'Email provider status unavailable'}
+            </div>
+            <p className="text-[var(--cmd-muted)]">{providerCheckError}</p>
+          </div>
+        </div>
+      )}
+
       {providerStatus && (
         <div
           className={`rounded-xl border p-4 flex items-start gap-3 text-xs ${

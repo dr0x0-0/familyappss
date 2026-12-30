@@ -47,6 +47,7 @@ import {
 } from '../../services/siteOverridesService';
 import { formatCloudError } from '../../services/firestoreService';
 import type { CommandTabId } from '../../types/commandCenter';
+import { isSafeExternalUrl } from '../../utils/validation';
 
 type EditorSubTab = 'brand' | 'texts' | 'sections' | 'media_styles' | 'blocks' | 'legal' | 'history';
 
@@ -101,6 +102,8 @@ export const LiveSiteEditorPanel: React.FC<LiveSiteEditorPanelProps> = ({
   const [publishing, setPublishing] = useState(false);
   const [resetting, setResetting] = useState(false);
   const [editingBlock, setEditingBlock] = useState<CustomLiveBlock | null>(null);
+  const [blockFormError, setBlockFormError] = useState<string | null>(null);
+  const [confirmDeleteBlockId, setConfirmDeleteBlockId] = useState<string | null>(null);
   const [past, setPast] = useState<SiteOverridesDoc[]>([]);
   const [future, setFuture] = useState<SiteOverridesDoc[]>([]);
   const [selectedStyleSection, setSelectedStyleSection] = useState<HomepageSectionId>('hero');
@@ -242,6 +245,33 @@ export const LiveSiteEditorPanel: React.FC<LiveSiteEditorPanelProps> = ({
 
   const handleSaveCustomBlock = () => {
     if (!editingBlock) return;
+    if (editingBlock.titleEn.trim().length < 2 && editingBlock.titleAr.trim().length < 2) {
+      setBlockFormError(
+        isAr
+          ? 'يرجى إدخال عنوان القسم بالعربية أو الإنجليزية (حرفان على الأقل).'
+          : 'Please enter a block title in Arabic or English (minimum 2 characters).'
+      );
+      return;
+    }
+    const cleanCtaUrl = editingBlock.ctaUrl.trim();
+    if (cleanCtaUrl && !cleanCtaUrl.startsWith('#') && !isSafeExternalUrl(cleanCtaUrl)) {
+      setBlockFormError(
+        isAr
+          ? 'رابط الزر يجب أن يبدأ بـ https:// أو #section.'
+          : 'CTA link must start with https:// or #section.'
+      );
+      return;
+    }
+    const cleanImageUrl = editingBlock.imageUrl.trim();
+    if (cleanImageUrl && !isSafeExternalUrl(cleanImageUrl)) {
+      setBlockFormError(
+        isAr
+          ? 'رابط صورة القسم يجب أن يكون رابط https:// آمن وصالِح.'
+          : 'Section image URL must be a valid https:// URL.'
+      );
+      return;
+    }
+    setBlockFormError(null);
     const exists = draft.customBlocks.some((b) => b.id === editingBlock.id);
     const nextBlocks = exists
       ? draft.customBlocks.map((b) => (b.id === editingBlock.id ? editingBlock : b))
@@ -849,7 +879,10 @@ export const LiveSiteEditorPanel: React.FC<LiveSiteEditorPanelProps> = ({
             <button
               type="button"
               disabled={draft.customBlocks.length >= 10}
-              onClick={() => setEditingBlock(createEmptyBlock(draft.customBlocks.length + 1))}
+              onClick={() => {
+                setBlockFormError(null);
+                setEditingBlock(createEmptyBlock(draft.customBlocks.length + 1));
+              }}
               className="inline-flex min-h-[38px] items-center gap-2 rounded-lg bg-[var(--cmd-primary)] px-4 text-xs font-semibold text-[var(--cmd-on-primary)] cursor-pointer disabled:opacity-50"
             >
               <Plus size={14} />
@@ -865,12 +898,23 @@ export const LiveSiteEditorPanel: React.FC<LiveSiteEditorPanelProps> = ({
                 </strong>
                 <button
                   type="button"
-                  onClick={() => setEditingBlock(null)}
+                  onClick={() => {
+                    setBlockFormError(null);
+                    setEditingBlock(null);
+                  }}
                   className="text-[var(--cmd-muted)] hover:text-[var(--cmd-text)] cursor-pointer"
                 >
                   {isAr ? 'إلغاء' : 'Cancel'}
                 </button>
               </div>
+              {blockFormError && (
+                <div
+                  role="alert"
+                  className="rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs text-red-500 font-medium"
+                >
+                  {blockFormError}
+                </div>
+              )}
 
               <BilingualRow
                 isAr={isAr}
@@ -1047,7 +1091,10 @@ export const LiveSiteEditorPanel: React.FC<LiveSiteEditorPanelProps> = ({
                   <div className="flex items-center gap-2 pt-2 border-t border-[var(--cmd-border)]">
                     <button
                       type="button"
-                      onClick={() => setEditingBlock(block)}
+                      onClick={() => {
+                        setBlockFormError(null);
+                        setEditingBlock(block);
+                      }}
                       className="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--cmd-border)] px-3 font-semibold cursor-pointer"
                     >
                       <Edit3 size={12} />
@@ -1068,18 +1115,39 @@ export const LiveSiteEditorPanel: React.FC<LiveSiteEditorPanelProps> = ({
                       {block.active ? <EyeOff size={12} /> : <Check size={12} />}
                       <span>{block.active ? (isAr ? 'إخفاء' : 'Hide') : isAr ? 'تفعيل' : 'Enable'}</span>
                     </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setDraft({
-                          ...draft,
-                          customBlocks: draft.customBlocks.filter((b) => b.id !== block.id),
-                        })
-                      }
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-red-400/40 text-red-500 cursor-pointer ms-auto"
-                    >
-                      <Trash2 size={12} />
-                    </button>
+                    {confirmDeleteBlockId === block.id ? (
+                      <div className="inline-flex items-center gap-1.5 ms-auto">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setDraft({
+                              ...draft,
+                              customBlocks: draft.customBlocks.filter((b) => b.id !== block.id),
+                            });
+                            setConfirmDeleteBlockId(null);
+                          }}
+                          className="inline-flex h-8 items-center rounded-lg bg-red-600 px-2.5 text-white font-semibold cursor-pointer"
+                        >
+                          {isAr ? 'تأكيد' : 'Confirm'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteBlockId(null)}
+                          className="inline-flex h-8 items-center rounded-lg border border-[var(--cmd-border)] px-2 cursor-pointer"
+                        >
+                          {isAr ? 'إلغاء' : 'Cancel'}
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteBlockId(block.id)}
+                        aria-label={isAr ? 'حذف القسم' : 'Delete block'}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-red-400/40 text-red-500 cursor-pointer ms-auto"
+                      >
+                        <Trash2 size={12} />
+                      </button>
+                    )}
                   </div>
                 </div>
               ))}

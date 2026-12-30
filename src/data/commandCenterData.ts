@@ -332,9 +332,9 @@ export const DEFAULT_IDENTITY_PROFILE: CommandIdentityProfile = {
 };
 
 export const DEFAULT_WELCOME_SETTINGS: CommandWelcomeSettings = {
-  cadence: 'every_entry',
+  cadence: 'disabled',
   showWelcomePanel: true,
-  showExitSummary: true,
+  showExitSummary: false,
   sessionFocus: 'product_development',
 };
 

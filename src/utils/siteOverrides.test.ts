@@ -105,3 +105,17 @@ test('applyCopyOverrides overlays custom bilingual text while preserving default
     'Second live paragraph.',
   ]);
 });
+
+test('sanitizeSiteOverrides preserves paragraph newlines in legal body fields while stripping tags', () => {
+  const sanitized = sanitizeSiteOverrides({
+    legal: {
+      ...createDefaultSiteOverrides().legal,
+      privacyBodyEn: 'First paragraph.\n\n<b>Second paragraph.</b>\nThird line.',
+      termsBodyAr: 'الفقرة الأولى\nالفقرة الثانية',
+    },
+  });
+
+  assert.equal(sanitized.legal.privacyBodyEn, 'First paragraph.\n\nSecond paragraph.\nThird line.');
+  assert.equal(sanitized.legal.termsBodyAr, 'الفقرة الأولى\nالفقرة الثانية');
+});
+

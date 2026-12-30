@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
   Copy,
@@ -68,6 +68,17 @@ export const WirdUpdateSettingsPanel: React.FC<WirdUpdateSettingsPanelProps> = (
   const [blobReason, setBlobReason] = useState<BlobUnconfiguredReason>('missing_token');
   const [blobItems, setBlobItems] = useState<BlobWarehouseItem[]>([]);
   const [blobError, setBlobError] = useState<string | null>(null);
+  const feedbackTimerRef = useRef<number | null>(null);
+  const copiedUrlTimerRef = useRef<number | null>(null);
+  const copiedJsonTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (feedbackTimerRef.current !== null) window.clearTimeout(feedbackTimerRef.current);
+      if (copiedUrlTimerRef.current !== null) window.clearTimeout(copiedUrlTimerRef.current);
+      if (copiedJsonTimerRef.current !== null) window.clearTimeout(copiedJsonTimerRef.current);
+    };
+  }, []);
 
   const openBlobPicker = async () => {
     setBlobPickerOpen(true);
@@ -99,7 +110,13 @@ export const WirdUpdateSettingsPanel: React.FC<WirdUpdateSettingsPanelProps> = (
   const showTempMessage = (msg: string) => {
     setFeedback(msg);
     setErrorMsg(null);
-    window.setTimeout(() => setFeedback(null), 3200);
+    if (feedbackTimerRef.current !== null) {
+      window.clearTimeout(feedbackTimerRef.current);
+    }
+    feedbackTimerRef.current = window.setTimeout(() => {
+      setFeedback(null);
+      feedbackTimerRef.current = null;
+    }, 3200);
   };
 
   const handleCopyText = async (text: string, target: 'url' | 'json') => {
@@ -107,10 +124,18 @@ export const WirdUpdateSettingsPanel: React.FC<WirdUpdateSettingsPanelProps> = (
       await navigator.clipboard.writeText(text);
       if (target === 'url') {
         setCopiedUrl(true);
-        window.setTimeout(() => setCopiedUrl(false), 2000);
+        if (copiedUrlTimerRef.current !== null) window.clearTimeout(copiedUrlTimerRef.current);
+        copiedUrlTimerRef.current = window.setTimeout(() => {
+          setCopiedUrl(false);
+          copiedUrlTimerRef.current = null;
+        }, 2000);
       } else {
         setCopiedJson(true);
-        window.setTimeout(() => setCopiedJson(false), 2000);
+        if (copiedJsonTimerRef.current !== null) window.clearTimeout(copiedJsonTimerRef.current);
+        copiedJsonTimerRef.current = window.setTimeout(() => {
+          setCopiedJson(false);
+          copiedJsonTimerRef.current = null;
+        }, 2000);
       }
     } catch {
       setErrorMsg(isAr ? 'تعذر النسخ التلقائي — انسخ يدوياً.' : 'Clipboard copy unavailable.');

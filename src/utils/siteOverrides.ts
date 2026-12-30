@@ -138,6 +138,17 @@ function cleanText(val: unknown, maxLen: number): string {
   return sanitizePlainText(val).slice(0, maxLen);
 }
 
+function cleanMultilineText(val: unknown, maxLen: number): string {
+  if (typeof val !== 'string') return '';
+  return val
+    .replace(/\r\n/g, '\n')
+    .replace(/<[^>]*>/g, '')
+    .replace(/[^\S\n]+/g, ' ')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+    .slice(0, maxLen);
+}
+
 function cleanUrl(val: unknown, maxLen = 500): string {
   if (typeof val !== 'string') return '';
   return val.trim().slice(0, maxLen);
@@ -297,16 +308,16 @@ export function sanitizeSiteOverrides(raw: Partial<SiteOverridesDoc> | null | un
     legal: {
       aboutTitleEn: cleanText(legal.aboutTitleEn, 120),
       aboutTitleAr: cleanText(legal.aboutTitleAr, 120),
-      aboutBodyEn: cleanText(legal.aboutBodyEn, 1500),
-      aboutBodyAr: cleanText(legal.aboutBodyAr, 1500),
+      aboutBodyEn: cleanMultilineText(legal.aboutBodyEn, 1500),
+      aboutBodyAr: cleanMultilineText(legal.aboutBodyAr, 1500),
       privacyTitleEn: cleanText(legal.privacyTitleEn, 120),
       privacyTitleAr: cleanText(legal.privacyTitleAr, 120),
-      privacyBodyEn: cleanText(legal.privacyBodyEn, 1500),
-      privacyBodyAr: cleanText(legal.privacyBodyAr, 1500),
+      privacyBodyEn: cleanMultilineText(legal.privacyBodyEn, 1500),
+      privacyBodyAr: cleanMultilineText(legal.privacyBodyAr, 1500),
       termsTitleEn: cleanText(legal.termsTitleEn, 120),
       termsTitleAr: cleanText(legal.termsTitleAr, 120),
-      termsBodyEn: cleanText(legal.termsBodyEn, 1500),
-      termsBodyAr: cleanText(legal.termsBodyAr, 1500),
+      termsBodyEn: cleanMultilineText(legal.termsBodyEn, 1500),
+      termsBodyAr: cleanMultilineText(legal.termsBodyAr, 1500),
     },
     updatedBy: typeof raw?.updatedBy === 'string' ? raw.updatedBy.slice(0, 128) : '',
     updatedAtMs: raw?.updatedAtMs,

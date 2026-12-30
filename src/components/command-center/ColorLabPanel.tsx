@@ -283,7 +283,7 @@ export const ColorLabPanel: React.FC<ColorLabPanelProps> = ({
             <button
               type="button"
               disabled={publishingToSite}
-              onClick={() => void onPublishToPublicSite(colorLab.tokens, isDark)}
+              onClick={() => void onPublishToPublicSite(colorLab.tokens, isDark).catch(() => {})}
               className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-[var(--cmd-primary)] px-4 font-semibold text-[var(--cmd-on-primary)] cursor-pointer disabled:opacity-50"
             >
               <Send size={13} />

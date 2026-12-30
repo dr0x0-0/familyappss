@@ -125,6 +125,9 @@ export const PromotionsManagerPanel: React.FC<PromotionsManagerPanelProps> = ({
   const [savingItem, setSavingItem] = useState(false);
   const [syncingStarter, setSyncingStarter] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   // Shared Upload & Blob Warehouse Modal
   const heroImgInputRef = useRef<HTMLInputElement | null>(null);
@@ -247,16 +250,52 @@ export const PromotionsManagerPanel: React.FC<PromotionsManagerPanelProps> = ({
     item: PromotionBoardItem,
     patch: Partial<Pick<PromotionBoardItem, 'pinned' | 'active'>>
   ) => {
-    await onSavePromotion({
-      ...item,
-      ...patch,
-    });
+    setActionError(null);
+    try {
+      await onSavePromotion({
+        ...item,
+        ...patch,
+      });
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : String(err));
+    }
+  };
+
+  const handlePublishHero = async () => {
+    setActionError(null);
+    try {
+      await onPublishHeroMedia(heroDraft);
+    } catch (err) {
+      setActionError(
+        err instanceof Error
+          ? err.message
+          : isAr
+          ? 'تعذر نشر واجهة البداية.'
+          : 'Failed to publish hero media.'
+      );
+    }
+  };
+
+  const handleDelete = async (promoId: string) => {
+    setActionError(null);
+    setDeletingId(promoId);
+    try {
+      await onDeletePromotion(promoId);
+      setConfirmDeleteId(null);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setDeletingId(null);
+    }
   };
 
   const handleSyncStarter = async () => {
+    setActionError(null);
     setSyncingStarter(true);
     try {
       await onSyncStarterPromotions();
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : String(err));
     } finally {
       setSyncingStarter(false);
     }
@@ -317,13 +356,20 @@ export const PromotionsManagerPanel: React.FC<PromotionsManagerPanelProps> = ({
         </div>
       </div>
 
-      {uploadError && (
+      {(uploadError || actionError) && (
         <div
           role="alert"
           className="flex items-center justify-between gap-2 rounded-xl border border-amber-500/50 bg-amber-500/10 px-4 py-3 text-xs text-amber-600 dark:text-amber-300"
         >
-          <span>{uploadError}</span>
-          <button type="button" onClick={() => setUploadError(null)} className="cursor-pointer">
+          <span>{actionError || uploadError}</span>
+          <button
+            type="button"
+            onClick={() => {
+              setUploadError(null);
+              setActionError(null);
+            }}
+            className="cursor-pointer"
+          >
             <X size={14} />
           </button>
         </div>
@@ -350,7 +396,7 @@ export const PromotionsManagerPanel: React.FC<PromotionsManagerPanelProps> = ({
           <button
             type="button"
             disabled={publishingHero}
-            onClick={() => void onPublishHeroMedia(heroDraft)}
+            onClick={() => void handlePublishHero()}
             className="inline-flex min-h-[38px] items-center gap-2 rounded-lg bg-[var(--cmd-accent)] px-4 font-semibold text-[#0B1612] cursor-pointer disabled:opacity-50"
           >
             <Save size={14} />
@@ -1168,16 +1214,41 @@ export const PromotionsManagerPanel: React.FC<PromotionsManagerPanelProps> = ({
                       <span>{isAr ? 'تعديل' : 'Edit'}</span>
                     </button>
 
-                    {isCloudSynced && (
-                      <button
-                        type="button"
-                        onClick={() => void onDeletePromotion(item.id)}
-                        aria-label="Delete"
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--cmd-border)] text-red-500 hover:bg-red-500/10 cursor-pointer"
-                      >
-                        <Trash2 size={12} />
-                      </button>
-                    )}
+                    {isCloudSynced &&
+                      (confirmDeleteId === item.id ? (
+                        <div className="inline-flex items-center gap-1">
+                          <button
+                            type="button"
+                            disabled={deletingId === item.id}
+                            onClick={() => void handleDelete(item.id)}
+                            className="inline-flex h-8 items-center rounded-lg bg-red-600 px-2.5 text-[11px] font-semibold text-white cursor-pointer disabled:opacity-60"
+                          >
+                            {deletingId === item.id
+                              ? isAr
+                                ? '...'
+                                : '...'
+                              : isAr
+                              ? 'تأكيد'
+                              : 'Confirm'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(null)}
+                            className="inline-flex h-8 items-center rounded-lg border border-[var(--cmd-border)] px-2 text-[11px] font-semibold cursor-pointer"
+                          >
+                            {isAr ? 'إلغاء' : 'Cancel'}
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteId(item.id)}
+                          aria-label={isAr ? 'حذف العنصر' : 'Delete promotion'}
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--cmd-border)] text-red-500 hover:bg-red-500/10 cursor-pointer"
+                        >
+                          <Trash2 size={12} />
+                        </button>
+                      ))}
                   </div>
                 </div>
               </div>

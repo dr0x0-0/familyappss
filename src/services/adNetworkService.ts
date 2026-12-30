@@ -51,7 +51,8 @@ export function subscribeAdNetworkConfig(
       onUpdate(parseAdConfigSnapshot(snap.data() as Record<string, unknown>));
     },
     (err) => {
-      handleFirestoreError(err, OperationType.GET, AD_CONFIG_PATH);
+      console.warn('Firestore snapshot warning (ad_config):', err);
+      onUpdate(null);
     }
   );
 }

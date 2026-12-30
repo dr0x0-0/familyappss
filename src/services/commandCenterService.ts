@@ -12,7 +12,7 @@ import {
   where,
   type Timestamp,
 } from 'firebase/firestore';
-import { auth, db, handleFirestoreError, OperationType } from '../firebase';
+import { auth, db, handleFirestoreError, isVerifiedOwner, OperationType } from '../firebase';
 import type {
   ActivityCategory,
   DeveloperActivityItem,
@@ -22,6 +22,7 @@ import type {
   SessionFocusArea,
 } from '../types/commandCenter';
 import { createDefaultPreferences } from '../data/commandCenterData';
+import { buildDeveloperPreferencesWritePayload, resolveDeveloperPrefDocId } from '../utils/commandCenterPrefs';
 import { BLUEPRINT_CONSTRAINTS } from '../utils/ownerPortal';
 import { sanitizePlainText } from '../utils/validation';
 
@@ -140,196 +141,20 @@ export async function fetchDeveloperPreferences(
   }
 }
 
-const VALID_AVATAR_TONES = new Set(['emerald', 'gold', 'slate']);
-const VALID_WELCOME_CADENCES = new Set(['every_entry', 'once_per_day', 'first_login', 'disabled']);
-const VALID_SESSION_FOCUSES = new Set([
-  'product_development',
-  'website_improvements',
-  'application_management',
-  'visual_design',
-  'content_preparation',
-  'maintenance',
-]);
-const VALID_THEME_MODES = new Set(['light', 'dark', 'system']);
-const VALID_ACCENT_KEYS = new Set(['emerald', 'gold', 'neutral', 'custom']);
-const VALID_DENSITIES = new Set(['compact', 'spacious']);
-const VALID_NAV_LAYOUTS = new Set(['sidebar', 'top']);
-const VALID_PERF_MODES = new Set(['premium', 'balanced', 'efficient', 'reduced']);
-const VALID_MOTION_PRESET_IDS = new Set([
-  'emerald_atmosphere',
-  'aurora_flow',
-  'particle_universe',
-  'neural_network',
-  'organic_drift',
-  'floating_geometry',
-  'liquid_motion',
-  'ambient_shimmer',
-  'light_waves',
-  'soft_nebula',
-  'digital_constellation',
-  'flowing_silk',
-  'atmospheric_fog',
-  'abstract_rings',
-  'spatial_grid',
-  'chromatic_waves',
-  'minimal_ambient',
-  'deep_space',
-  'forest_light',
-  'dynamic_mesh',
-  'geometric_motion',
-  'liquid_glass',
-  'cinematic_depth',
-  'minimal_motion',
-  'developer_matrix',
-  'ambient_nature',
-]);
-const VALID_HOVER_STYLES = new Set(['lift', 'glow', 'scale', 'border', 'none']);
-const VALID_ENTRANCE_ANIMS = new Set(['fade_rise', 'spring_pop', 'slide_crisp', 'instant']);
-const VALID_CARD_MOTIONS = new Set(['responsive', 'subtle', 'static']);
-
-function clampNum(value: unknown, min: number, max: number, fallback: number): number {
-  const n = Number(value);
-  if (!Number.isFinite(n)) return fallback;
-  return Math.max(min, Math.min(max, n));
-}
-
-function stripUndefinedDeep<T>(value: T): T {
-  try {
-    return JSON.parse(JSON.stringify(value)) as T;
-  } catch {
-    return value;
-  }
-}
-
 export async function saveDeveloperPreferences(prefs: DeveloperPreferencesDoc): Promise<void> {
   const effectiveOwnerUid = auth.currentUser?.uid || prefs.ownerId;
-  const cleanId = BLUEPRINT_CONSTRAINTS.idRegex.test(effectiveOwnerUid)
-    ? effectiveOwnerUid
-    : prefs.id;
+  const cleanId = resolveDeveloperPrefDocId(prefs, effectiveOwnerUid);
   const path = `dev_preferences/${cleanId}`;
-  const defaults = createDefaultPreferences(effectiveOwnerUid, prefs.identity.displayName);
   cachePreferencesLocally({ ...prefs, id: cleanId, ownerId: effectiveOwnerUid });
+
+  if (!auth.currentUser || !isVerifiedOwner(auth.currentUser)) {
+    return;
+  }
+
   try {
-    const rawHex = String(prefs.appearance.customAccentHex || '').trim();
-    const sanitizedHex = /^#[0-9a-fA-F]{6}$/.test(rawHex)
-      ? rawHex.toUpperCase()
-      : '#174D38';
-
-    const cleanWidgets = Array.isArray(prefs.layout.widgets)
-      ? prefs.layout.widgets
-          .filter((w) => w && typeof w === 'object' && !Array.isArray(w))
-          .slice(0, 12)
-          .map((w) => stripUndefinedDeep(w))
-      : [];
-    const safeWidgets = cleanWidgets.length > 0 ? cleanWidgets : defaults.layout.widgets;
-
-    const cleanPinnedTools = Array.isArray(prefs.layout.pinnedTools)
-      ? prefs.layout.pinnedTools
-          .filter((t): t is DeveloperPreferencesDoc['layout']['pinnedTools'][number] =>
-            typeof t === 'string' && t.trim().length > 0
-          )
-          .slice(0, 10)
-      : [];
-
-    const cleanSavedLayouts = Array.isArray(prefs.layout.savedLayouts)
-      ? prefs.layout.savedLayouts
-          .filter((l) => l && typeof l === 'object' && !Array.isArray(l))
-          .slice(0, 10)
-          .map((l) => stripUndefinedDeep(l))
-      : [];
-
-    const cleanCustomProfiles = Array.isArray(prefs.customMotionProfiles)
-      ? prefs.customMotionProfiles
-          .filter((p) => p && typeof p === 'object' && !Array.isArray(p))
-          .slice(0, 12)
-          .map((p) => stripUndefinedDeep(p))
-      : [];
-
+    const payload = buildDeveloperPreferencesWritePayload(prefs, effectiveOwnerUid);
     await setDoc(doc(db, 'dev_preferences', cleanId), {
-      id: cleanId,
-      ownerId: effectiveOwnerUid,
-      identity: {
-        displayName: sanitizePlainText(prefs.identity.displayName).slice(0, 60) || 'Developer',
-        roleTitleEn: sanitizePlainText(prefs.identity.roleTitleEn).slice(0, 80),
-        roleTitleAr: sanitizePlainText(prefs.identity.roleTitleAr).slice(0, 80),
-        statusNoteEn: sanitizePlainText(prefs.identity.statusNoteEn).slice(0, 120),
-        statusNoteAr: sanitizePlainText(prefs.identity.statusNoteAr).slice(0, 120),
-        avatarInitials: sanitizePlainText(prefs.identity.avatarInitials).slice(0, 4) || 'ME',
-        avatarTone: VALID_AVATAR_TONES.has(prefs.identity.avatarTone)
-          ? prefs.identity.avatarTone
-          : 'emerald',
-        showIdentityCard: Boolean(prefs.identity.showIdentityCard),
-        cardExpanded: Boolean(prefs.identity.cardExpanded),
-      },
-      welcome: {
-        cadence: VALID_WELCOME_CADENCES.has(prefs.welcome.cadence)
-          ? prefs.welcome.cadence
-          : 'every_entry',
-        showWelcomePanel: Boolean(prefs.welcome.showWelcomePanel),
-        showExitSummary: Boolean(prefs.welcome.showExitSummary),
-        sessionFocus: VALID_SESSION_FOCUSES.has(prefs.welcome.sessionFocus)
-          ? prefs.welcome.sessionFocus
-          : 'product_development',
-      },
-      appearance: {
-        themeMode: VALID_THEME_MODES.has(prefs.appearance.themeMode)
-          ? prefs.appearance.themeMode
-          : 'light',
-        accentKey: VALID_ACCENT_KEYS.has(prefs.appearance.accentKey)
-          ? prefs.appearance.accentKey
-          : 'emerald',
-        customAccentHex: sanitizedHex,
-        backgroundIntensity: Math.round(clampNum(prefs.appearance.backgroundIntensity, 0, 100, 70)),
-        surfaceTransparency: Math.round(clampNum(prefs.appearance.surfaceTransparency, 60, 100, 94)),
-        borderStrength: Math.round(clampNum(prefs.appearance.borderStrength, 5, 45, 14)),
-        cardDepth: Math.round(clampNum(prefs.appearance.cardDepth, 0, 3, 1)),
-        cornerRadiusPx: Math.round(clampNum(prefs.appearance.cornerRadiusPx, 6, 28, 16)),
-        shadowIntensity: Math.round(clampNum(prefs.appearance.shadowIntensity, 0, 100, 32)),
-        typographyScale: Math.round(clampNum(prefs.appearance.typographyScale, 85, 120, 100)),
-        density: VALID_DENSITIES.has(prefs.appearance.density)
-          ? prefs.appearance.density
-          : 'spacious',
-        navLayout: VALID_NAV_LAYOUTS.has(prefs.appearance.navLayout)
-          ? prefs.appearance.navLayout
-          : 'sidebar',
-        performanceMode: VALID_PERF_MODES.has(prefs.appearance.performanceMode)
-          ? prefs.appearance.performanceMode
-          : 'balanced',
-      },
-      motionStudio: {
-        presetId: VALID_MOTION_PRESET_IDS.has(prefs.motionStudio.presetId)
-          ? prefs.motionStudio.presetId
-          : 'emerald_atmosphere',
-        intensity: Math.round(clampNum(prefs.motionStudio.intensity, 0, 100, 62)),
-        speed: Number(clampNum(prefs.motionStudio.speed, 0.3, 2.0, 0.9).toFixed(2)),
-        backgroundMovement: Math.round(clampNum(prefs.motionStudio.backgroundMovement, 0, 100, 60)),
-        particleDensity: Math.round(clampNum(prefs.motionStudio.particleDensity, 0, 100, 45)),
-        glowIntensity: Math.round(clampNum(prefs.motionStudio.glowIntensity, 0, 100, 55)),
-        parallaxStrength: Math.round(clampNum(prefs.motionStudio.parallaxStrength, 0, 100, 35)),
-        transitionDurationMs: Math.round(clampNum(prefs.motionStudio.transitionDurationMs, 60, 700, 260)),
-        hoverStyle: VALID_HOVER_STYLES.has(prefs.motionStudio.hoverStyle)
-          ? prefs.motionStudio.hoverStyle
-          : 'lift',
-        entranceAnimation: VALID_ENTRANCE_ANIMS.has(prefs.motionStudio.entranceAnimation)
-          ? prefs.motionStudio.entranceAnimation
-          : 'fade_rise',
-        ambientEffects: Boolean(prefs.motionStudio.ambientEffects),
-        cursorEffects: Boolean(prefs.motionStudio.cursorEffects),
-        animatedBorders: Boolean(prefs.motionStudio.animatedBorders),
-        cardMotion: VALID_CARD_MOTIONS.has(prefs.motionStudio.cardMotion)
-          ? prefs.motionStudio.cardMotion
-          : 'subtle',
-        depthEffects: Boolean(prefs.motionStudio.depthEffects),
-      },
-      customMotionProfiles: cleanCustomProfiles,
-      layout: {
-        widgets: safeWidgets,
-        pinnedTools: cleanPinnedTools,
-        savedLayouts: cleanSavedLayouts,
-        lastActiveTab: String(prefs.layout.lastActiveTab || 'home').slice(0, 32),
-        lastEditedLabelEn: sanitizePlainText(prefs.layout.lastEditedLabelEn).slice(0, 140),
-        lastEditedLabelAr: sanitizePlainText(prefs.layout.lastEditedLabelAr).slice(0, 140),
-      },
+      ...payload,
       updatedAt: serverTimestamp(),
     });
   } catch (error) {

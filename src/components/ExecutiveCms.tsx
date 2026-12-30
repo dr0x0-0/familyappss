@@ -29,6 +29,7 @@ export const ExecutiveCms: React.FC<ExecutiveCmsProps> = ({
   const [editingReview, setEditingReview] = useState<AppReviewItem | null>(null);
   const [editingArticle, setEditingArticle] = useState<SiteArticleItem | null>(null);
   const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
   const [confirmDeleteReviewId, setConfirmDeleteReviewId] = useState<string | null>(null);
   const [confirmDeleteArticleId, setConfirmDeleteArticleId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -37,13 +38,14 @@ export const ExecutiveCms: React.FC<ExecutiveCmsProps> = ({
     e.preventDefault();
     if (!editingReview) return;
     if (!editingReview.authorName.trim() || !editingReview.appId.trim()) {
-      onToast(
-        isAr
-          ? 'يرجى إدخال اسم المقيّم واختيار التطبيق.'
-          : 'Please enter an author name and target application.'
-      );
+      const msg = isAr
+        ? 'يرجى إدخال اسم المقيّم واختيار التطبيق.'
+        : 'Please enter an author name and target application.';
+      setFormError(msg);
+      onToast(msg);
       return;
     }
+    setFormError(null);
     setSaving(true);
     try {
       await saveAppReview(editingReview);
@@ -51,7 +53,9 @@ export const ExecutiveCms: React.FC<ExecutiveCmsProps> = ({
       setEditingReview(null);
       onToast(isAr ? 'تم حفظ التقييم بنجاح' : 'Review saved successfully');
     } catch (err) {
-      onToast(formatCloudError(err, isAr));
+      const msg = formatCloudError(err, isAr);
+      setFormError(msg);
+      onToast(msg);
     } finally {
       setSaving(false);
     }
@@ -61,29 +65,37 @@ export const ExecutiveCms: React.FC<ExecutiveCmsProps> = ({
     e.preventDefault();
     if (!editingArticle) return;
     if (!editingArticle.titleAr.trim() || !editingArticle.titleEn.trim()) {
-      onToast(
-        isAr
-          ? 'يرجى إدخال عنوان المنشور بالعربية والإنجليزية.'
-          : 'Please enter both Arabic and English titles for the post.'
-      );
+      const msg = isAr
+        ? 'يرجى إدخال عنوان المنشور بالعربية والإنجليزية.'
+        : 'Please enter both Arabic and English titles for the post.';
+      setFormError(msg);
+      onToast(msg);
       return;
     }
-    if (!editingArticle.slug.trim()) {
-      onToast(
-        isAr
-          ? 'يرجى إدخال الرابط المختصر (Slug).'
-          : 'Please enter a URL slug.'
-      );
+    const cleanSlug = editingArticle.slug
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9-]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+    if (!/^[a-z0-9-]{1,64}$/.test(cleanSlug)) {
+      const msg = isAr
+        ? 'الرابط المختصر (Slug) يجب أن يحتوي على حروف إنجليزية صغيرة وأرقام وشرطات فقط.'
+        : 'URL Slug must contain only lowercase letters, numbers, and hyphens.';
+      setFormError(msg);
+      onToast(msg);
       return;
     }
+    setFormError(null);
     setSaving(true);
     try {
-      await saveSiteArticle(editingArticle);
+      await saveSiteArticle({ ...editingArticle, slug: cleanSlug });
       await onReloadCms();
       setEditingArticle(null);
       onToast(isAr ? 'تم حفظ المنشور بنجاح' : 'Post saved successfully');
     } catch (err) {
-      onToast(formatCloudError(err, isAr));
+      const msg = formatCloudError(err, isAr);
+      setFormError(msg);
+      onToast(msg);
     } finally {
       setSaving(false);
     }
@@ -157,7 +169,8 @@ export const ExecutiveCms: React.FC<ExecutiveCmsProps> = ({
             </h2>
             <button
               type="button"
-              onClick={() =>
+              onClick={() => {
+                setFormError(null);
                 setEditingReview({
                   id: `rev-${Date.now().toString(36)}`,
                   appId: applications[0]?.id || 'wird',
@@ -166,8 +179,8 @@ export const ExecutiveCms: React.FC<ExecutiveCmsProps> = ({
                   commentEn: 'Calm visual cadence crafted for daily spiritual focus.',
                   commentAr: 'تناسق بصري هادئ مصمم لصفاء الأذكار اليومية.',
                   createdAtMs: Date.now(),
-                })
-              }
+                });
+              }}
               className="inline-flex min-h-[38px] items-center gap-2 rounded-xl bg-[var(--cmd-primary,var(--fa-primary))] px-4 text-xs font-semibold text-[var(--cmd-on-primary,var(--fa-on-primary))] cursor-pointer"
             >
               <Plus size={14} />
@@ -178,6 +191,11 @@ export const ExecutiveCms: React.FC<ExecutiveCmsProps> = ({
           {editingReview && (
             <form onSubmit={handleSaveReview} className="rounded-xl border border-[var(--cmd-border-strong,var(--fa-border-strong))] bg-[var(--cmd-surface,var(--fa-surface))] p-5 space-y-4 text-xs">
               <h3 className="font-semibold">{isAr ? 'تحرير التقييم' : 'Edit Review'}</h3>
+              {formError && (
+                <div role="alert" className="rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-red-500 font-medium">
+                  {formError}
+                </div>
+              )}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <label className="space-y-1">
                   <span>{isAr ? 'التطبيق المستهدف' : 'Target App'}</span>
@@ -206,6 +224,7 @@ export const ExecutiveCms: React.FC<ExecutiveCmsProps> = ({
                   <span>{isAr ? 'اسم المقيم' : 'Author Name'}</span>
                   <input
                     type="text"
+                    maxLength={50}
                     value={editingReview.authorName}
                     onChange={(e) => setEditingReview({ ...editingReview, authorName: e.target.value })}
                     className="w-full rounded-lg border border-[var(--cmd-border,var(--fa-border))] bg-[var(--cmd-bg,var(--fa-bg))] px-3 py-2"
@@ -229,6 +248,7 @@ export const ExecutiveCms: React.FC<ExecutiveCmsProps> = ({
                   <span>{isAr ? 'التعليق (إنجليزي)' : 'Comment (English)'}</span>
                   <textarea
                     rows={2}
+                    maxLength={400}
                     value={editingReview.commentEn}
                     onChange={(e) => setEditingReview({ ...editingReview, commentEn: e.target.value })}
                     className="w-full rounded-lg border border-[var(--cmd-border,var(--fa-border))] bg-[var(--cmd-bg,var(--fa-bg))] p-2.5"
@@ -238,6 +258,7 @@ export const ExecutiveCms: React.FC<ExecutiveCmsProps> = ({
                   <span>{isAr ? 'التعليق (عربي)' : 'Comment (Arabic)'}</span>
                   <textarea
                     rows={2}
+                    maxLength={400}
                     value={editingReview.commentAr}
                     onChange={(e) => setEditingReview({ ...editingReview, commentAr: e.target.value })}
                     className="w-full rounded-lg border border-[var(--cmd-border,var(--fa-border))] bg-[var(--cmd-bg,var(--fa-bg))] p-2.5"
@@ -249,7 +270,14 @@ export const ExecutiveCms: React.FC<ExecutiveCmsProps> = ({
                 <button type="submit" disabled={saving} className="rounded-xl bg-[var(--cmd-primary,var(--fa-primary))] px-4 py-2 font-semibold text-[var(--cmd-on-primary,var(--fa-on-primary))] cursor-pointer">
                   {isAr ? 'حفظ التقييم' : 'Save Review'}
                 </button>
-                <button type="button" onClick={() => setEditingReview(null)} className="rounded-xl border border-[var(--cmd-border,var(--fa-border))] px-4 py-2 cursor-pointer">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFormError(null);
+                    setEditingReview(null);
+                  }}
+                  className="rounded-xl border border-[var(--cmd-border,var(--fa-border))] px-4 py-2 cursor-pointer"
+                >
                   {isAr ? 'إلغاء' : 'Cancel'}
                 </button>
               </div>
@@ -274,7 +302,10 @@ export const ExecutiveCms: React.FC<ExecutiveCmsProps> = ({
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => setEditingReview(rev)}
+                    onClick={() => {
+                      setFormError(null);
+                      setEditingReview(rev);
+                    }}
                     className="rounded-lg border border-[var(--cmd-border,var(--fa-border))] px-3 py-1.5 font-semibold cursor-pointer"
                   >
                     {isAr ? 'تعديل' : 'Edit'}
@@ -330,7 +361,8 @@ export const ExecutiveCms: React.FC<ExecutiveCmsProps> = ({
             </div>
             <button
               type="button"
-              onClick={() =>
+              onClick={() => {
+                setFormError(null);
                 setEditingArticle({
                   id: `art-${Date.now().toString(36)}`,
                   slug: `post-${Date.now().toString(36)}`,
@@ -346,8 +378,8 @@ export const ExecutiveCms: React.FC<ExecutiveCmsProps> = ({
                   mediaVideos: [],
                   published: true,
                   publishedAtMs: Date.now(),
-                })
-              }
+                });
+              }}
               className="inline-flex min-h-[38px] items-center gap-2 rounded-xl bg-[var(--cmd-primary,var(--fa-primary))] px-4 text-xs font-semibold text-[var(--cmd-on-primary,var(--fa-on-primary))] cursor-pointer"
             >
               <Plus size={14} />
@@ -360,6 +392,11 @@ export const ExecutiveCms: React.FC<ExecutiveCmsProps> = ({
               <h3 className="font-semibold text-sm">
                 {isAr ? 'تحرير المنشور وإرفاق الصور والفيديوهات' : 'Edit Post & Attach Photos / Videos'}
               </h3>
+              {formError && (
+                <div role="alert" className="rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-red-500 font-medium">
+                  {formError}
+                </div>
+              )}
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <label className="space-y-1">
@@ -385,6 +422,7 @@ export const ExecutiveCms: React.FC<ExecutiveCmsProps> = ({
                   <input
                     dir="ltr"
                     type="text"
+                    maxLength={64}
                     value={editingArticle.slug}
                     onChange={(e) => setEditingArticle({ ...editingArticle, slug: e.target.value })}
                     className="w-full rounded-lg border border-[var(--cmd-border,var(--fa-border))] bg-[var(--cmd-bg,var(--fa-bg))] px-3 py-2 font-mono"
@@ -409,6 +447,7 @@ export const ExecutiveCms: React.FC<ExecutiveCmsProps> = ({
                   <input
                     dir="rtl"
                     type="text"
+                    maxLength={120}
                     value={editingArticle.titleAr}
                     onChange={(e) => setEditingArticle({ ...editingArticle, titleAr: e.target.value })}
                     className="w-full rounded-lg border border-[var(--cmd-border,var(--fa-border))] bg-[var(--cmd-bg,var(--fa-bg))] px-3 py-2"
@@ -419,6 +458,7 @@ export const ExecutiveCms: React.FC<ExecutiveCmsProps> = ({
                   <input
                     dir="ltr"
                     type="text"
+                    maxLength={120}
                     value={editingArticle.titleEn}
                     onChange={(e) => setEditingArticle({ ...editingArticle, titleEn: e.target.value })}
                     className="w-full rounded-lg border border-[var(--cmd-border,var(--fa-border))] bg-[var(--cmd-bg,var(--fa-bg))] px-3 py-2"
@@ -432,6 +472,7 @@ export const ExecutiveCms: React.FC<ExecutiveCmsProps> = ({
                   <textarea
                     dir="rtl"
                     rows={2}
+                    maxLength={300}
                     value={editingArticle.excerptAr}
                     onChange={(e) => setEditingArticle({ ...editingArticle, excerptAr: e.target.value })}
                     className="w-full rounded-lg border border-[var(--cmd-border,var(--fa-border))] bg-[var(--cmd-bg,var(--fa-bg))] p-2.5"
@@ -442,6 +483,7 @@ export const ExecutiveCms: React.FC<ExecutiveCmsProps> = ({
                   <textarea
                     dir="ltr"
                     rows={2}
+                    maxLength={300}
                     value={editingArticle.excerptEn}
                     onChange={(e) => setEditingArticle({ ...editingArticle, excerptEn: e.target.value })}
                     className="w-full rounded-lg border border-[var(--cmd-border,var(--fa-border))] bg-[var(--cmd-bg,var(--fa-bg))] p-2.5"
@@ -455,6 +497,7 @@ export const ExecutiveCms: React.FC<ExecutiveCmsProps> = ({
                   <textarea
                     dir="rtl"
                     rows={4}
+                    maxLength={5000}
                     value={editingArticle.contentAr}
                     onChange={(e) => setEditingArticle({ ...editingArticle, contentAr: e.target.value })}
                     placeholder={isAr ? 'اكتب تفاصيل التحديث أو مميزات الإصدار...' : 'Write full post details in Arabic...'}
@@ -466,6 +509,7 @@ export const ExecutiveCms: React.FC<ExecutiveCmsProps> = ({
                   <textarea
                     dir="ltr"
                     rows={4}
+                    maxLength={5000}
                     value={editingArticle.contentEn}
                     onChange={(e) => setEditingArticle({ ...editingArticle, contentEn: e.target.value })}
                     placeholder="Write full release notes or article body..."
@@ -490,7 +534,14 @@ export const ExecutiveCms: React.FC<ExecutiveCmsProps> = ({
                 <button type="submit" disabled={saving} className="rounded-xl bg-[var(--cmd-primary,var(--fa-primary))] px-5 py-2.5 font-semibold text-[var(--cmd-on-primary,var(--fa-on-primary))] cursor-pointer">
                   {isAr ? 'حفظ ونشر المنشور' : 'Save & Publish Post'}
                 </button>
-                <button type="button" onClick={() => setEditingArticle(null)} className="rounded-xl border border-[var(--cmd-border,var(--fa-border))] px-4 py-2.5 cursor-pointer">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFormError(null);
+                    setEditingArticle(null);
+                  }}
+                  className="rounded-xl border border-[var(--cmd-border,var(--fa-border))] px-4 py-2.5 cursor-pointer"
+                >
                   {isAr ? 'إلغاء' : 'Cancel'}
                 </button>
               </div>
@@ -547,15 +598,16 @@ export const ExecutiveCms: React.FC<ExecutiveCmsProps> = ({
                   <div className="flex items-center gap-2 shrink-0">
                     <button
                       type="button"
-                      onClick={() =>
+                      onClick={() => {
+                        setFormError(null);
                         setEditingArticle({
                           ...art,
                           appId: art.appId || 'ecosystem',
                           coverImageUrl: art.coverImageUrl || '',
                           mediaImages: art.mediaImages || [],
                           mediaVideos: art.mediaVideos || [],
-                        })
-                      }
+                        });
+                      }}
                       className="rounded-lg border border-[var(--cmd-border,var(--fa-border))] px-3 py-1.5 font-semibold cursor-pointer"
                     >
                       {isAr ? 'تعديل' : 'Edit'}

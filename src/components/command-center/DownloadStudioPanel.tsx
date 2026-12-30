@@ -433,7 +433,12 @@ export const DownloadStudioPanel: React.FC<DownloadStudioPanelProps> = ({
                       min={0}
                       max={120}
                       value={normalized.countdownSeconds}
-                      onChange={(e) => patch({ countdownSeconds: Number(e.target.value) })}
+                      onChange={(e) => {
+                        const raw = Number(e.target.value);
+                        patch({
+                          countdownSeconds: Math.min(120, Math.max(0, Number.isFinite(raw) ? Math.round(raw) : 0)),
+                        });
+                      }}
                       className="w-20 rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-surface)] px-2.5 py-1.5 font-mono text-center font-bold"
                     />
                     <span className="font-mono text-[var(--cmd-muted)]">

@@ -139,14 +139,15 @@ export async function syncConsentedVisitorSession(
       });
       markSynced();
     } catch {
-      // Never disrupt public browsing if rules/offline reject passive write
+      // Silent catch
     }
   }
 }
 
 /**
  * Tracks a genuine download button click or initiated download request with per-session
- * deduplication and bot filtering. Strictly requires analytics consent.
+ * deduplication and bot filtering. Attaches a pseudonymous visitorId ONLY when analytics
+ * consent is active; otherwise logs purely anonymous aggregate event telemetry.
  */
 export async function trackDownloadEvent(
   appSlug: string,
@@ -155,7 +156,7 @@ export async function trackDownloadEvent(
 ): Promise<void> {
   if (isLikelyBot()) return;
   const consent = readStoredLegalConsent();
-  if (!consent || !hasAnalyticsConsent(consent.categories)) return;
+  const analyticsAllowed = Boolean(consent && hasAnalyticsConsent(consent.categories));
 
   const cleanSlug = appSlug.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 64);
   if (!cleanSlug) return;
@@ -171,7 +172,8 @@ export async function trackDownloadEvent(
   }
 
   const eventId = `dl_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
-  const visitorId = isValidVisitorId(explicitVisitorId) ? explicitVisitorId : 'anonymous';
+  const visitorId =
+    analyticsAllowed && isValidVisitorId(explicitVisitorId) ? explicitVisitorId : 'anonymous';
 
   try {
     await setDoc(doc(db, 'download_events', eventId), {

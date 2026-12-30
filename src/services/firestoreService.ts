@@ -327,7 +327,6 @@ export async function fetchCatalogApplications(): Promise<ApplicationItem[]> {
 export function subscribeCatalogApplications(
   onData: (apps: ApplicationItem[]) => void
 ): Unsubscribe {
-  const path = 'applications';
   const q = query(collection(db, 'applications'), limit(40));
   return onSnapshot(
     q,
@@ -335,7 +334,8 @@ export function subscribeCatalogApplications(
       onData(snap.empty ? [] : snap.docs.map(mapDocToApplication));
     },
     (error) => {
-      handleFirestoreError(error, OperationType.LIST, path);
+      console.warn('Firestore snapshot warning (applications):', error);
+      onData([]);
     }
   );
 }
@@ -348,7 +348,15 @@ export async function saveApplicationRecord(
   try {
     await setDoc(doc(db, 'applications', draft.id), {
       id: draft.id,
-      slug: draft.slug.trim().toLowerCase().slice(0, 64),
+      slug:
+        draft.slug
+          .trim()
+          .toLowerCase()
+          .replace(/[^a-z0-9-]+/g, '-')
+          .replace(/^-+|-+$/g, '')
+          .slice(0, 64) ||
+        draft.id.toLowerCase().replace(/[^a-z0-9-]+/g, '-').slice(0, 64) ||
+        'app-entry',
       nameEn: sanitizePlainText(draft.nameEn).slice(0, 80),
       nameAr: sanitizePlainText(draft.nameAr).slice(0, 80),
       taglineEn: sanitizePlainText(draft.taglineEn).slice(0, 180),
@@ -491,40 +499,14 @@ export async function deleteInquiryRecord(id: string): Promise<void> {
 // ---------------------------------------------------------------------------
 // 4. Real Daily Analytics Telemetry (Bounded Writes, Owner-Only Reads)
 // ---------------------------------------------------------------------------
-export function formatCloudError(error: unknown, isAr: boolean): string {
-  const err = error as { code?: string; message?: string } | null;
-  const rawCode = String(err?.code || '').trim();
-  const rawMessage = String(err?.message || '').trim();
-  if (rawCode === 'permission-denied' || rawMessage.includes('permission-denied')) {
-    return isAr
-      ? 'تم رفض الصلاحية (permission-denied) — تحقق من تسجيل الدخول بحساب المالك وقواعد قاعدة البيانات.'
-      : 'Permission denied — verify you are signed in with the owner account and rules are deployed.';
-  }
-  if (rawCode === 'unavailable' || rawMessage.toLowerCase().includes('offline')) {
-    return isAr
-      ? 'لا يوجد اتصال بقاعدة البيانات حالياً — تحقق من الشبكة ثم أعد المحاولة.'
-      : 'Database unavailable — check your network connection and retry.';
-  }
-  if (rawCode === 'failed-precondition' || rawMessage.toLowerCase().includes('index')) {
-    return isAr
-      ? 'يتطلب هذا الاستعلام فهرساً غير متوفر في قاعدة البيانات (failed-precondition).'
-      : 'This query requires a missing Firestore index (failed-precondition).';
-  }
-  if (rawCode) {
-    return isAr ? `خطأ في قاعدة البيانات (${rawCode}).` : `Database error (${rawCode}).`;
-  }
-  if (rawMessage) {
-    return rawMessage.slice(0, 180);
-  }
-  return isAr ? 'تعذر إتمام العملية الآن.' : 'Operation failed.';
-}
+export { formatCloudError } from '../utils/cloudError';
 
 export async function trackDailyEngagement(
   kind: 'pageView' | 'appView' | 'gamePlay' | 'inquiry',
-  meta?: { lang?: Language; isDark?: boolean }
+  meta?: { lang?: Language; isDark?: boolean; force?: boolean }
 ): Promise<void> {
   const dateKey = getTodayDateKey();
-  if (kind === 'pageView') {
+  if (kind === 'pageView' && !meta?.force) {
     try {
       const seenToday = window.sessionStorage.getItem(SESSION_VIEW_TRACKED_KEY);
       if (seenToday === dateKey) return;
@@ -581,9 +563,11 @@ export async function trackDailyEngagement(
         });
         markViewSeen();
       } catch (createErr) {
+        if (meta?.force) throw createErr;
         console.warn('[analytics_daily] create fallback failed:', createErr);
       }
     } else {
+      if (meta?.force) throw err;
       console.warn('[analytics_daily] update failed:', err);
     }
   }

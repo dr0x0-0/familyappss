@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
   Check,
@@ -138,6 +138,15 @@ export const VisualStudioPanel: React.FC<VisualStudioPanelProps> = ({
     'motionHover',
   ]);
   const [transferDoneMsg, setTransferDoneMsg] = useState<string | null>(null);
+  const transferTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (transferTimerRef.current !== null) {
+        window.clearTimeout(transferTimerRef.current);
+      }
+    };
+  }, []);
 
   const resolvedPage = useMemo(
     () => resolvePageVisuals(studio, appearance, motionConfig, selectedPageId),
@@ -368,7 +377,13 @@ export const VisualStudioPanel: React.FC<VisualStudioPanelProps> = ({
         ? 'تم نقل الخصائص المختارة بأمان مع الحفاظ على بنية العناصر.'
         : 'Selective properties transferred cleanly without altering structural layout.'
     );
-    window.setTimeout(() => setTransferDoneMsg(null), 2800);
+    if (transferTimerRef.current !== null) {
+      window.clearTimeout(transferTimerRef.current);
+    }
+    transferTimerRef.current = window.setTimeout(() => {
+      setTransferDoneMsg(null);
+      transferTimerRef.current = null;
+    }, 2800);
   };
 
   const renderInheritanceMark = (overridden: boolean) => (

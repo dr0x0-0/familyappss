@@ -58,6 +58,9 @@ export const DeveloperNotesWorkspace: React.FC<DeveloperNotesWorkspaceProps> = (
   } | null>(null);
   const [newTaskText, setNewTaskText] = useState('');
   const [saving, setSaving] = useState(false);
+  const [panelError, setPanelError] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const filteredNotes = useMemo(() => {
     return notes.filter((note) => {
@@ -105,6 +108,7 @@ export const DeveloperNotesWorkspace: React.FC<DeveloperNotesWorkspaceProps> = (
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editing || !editing.title.trim()) return;
+    setPanelError(null);
     setSaving(true);
     try {
       await onSaveNote({
@@ -120,6 +124,8 @@ export const DeveloperNotesWorkspace: React.FC<DeveloperNotesWorkspaceProps> = (
         checklist: editing.checklist,
       });
       setEditing(null);
+    } catch (err) {
+      setPanelError(err instanceof Error ? err.message : String(err));
     } finally {
       setSaving(false);
     }
@@ -127,13 +133,22 @@ export const DeveloperNotesWorkspace: React.FC<DeveloperNotesWorkspaceProps> = (
 
   const addChecklistRow = () => {
     if (!editing || !newTaskText.trim()) return;
+    if (editing.checklist.length >= 25) {
+      setPanelError(
+        isAr
+          ? 'الحد الأقصى هو 25 مهمة فرعية لكل ملاحظة.'
+          : 'Maximum 25 checklist steps allowed per note.'
+      );
+      return;
+    }
+    setPanelError(null);
     setEditing({
       ...editing,
       checklist: [
         ...editing.checklist,
         {
           id: `t-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
-          text: newTaskText.trim(),
+          text: newTaskText.trim().slice(0, 160),
           done: false,
         },
       ],
@@ -142,40 +157,79 @@ export const DeveloperNotesWorkspace: React.FC<DeveloperNotesWorkspaceProps> = (
   };
 
   const toggleChecklistInline = async (note: DeveloperNoteItem, taskId: string) => {
+    setPanelError(null);
     const nextChecklist = note.checklist.map((c) =>
       c.id === taskId ? { ...c, done: !c.done } : c
     );
-    await onSaveNote({
-      id: note.id,
-      isNew: false,
-      ownerId: ownerUid,
-      title: note.title,
-      body: note.body,
-      pinned: note.pinned,
-      priority: note.priority,
-      focusArea: note.focusArea,
-      reminderLabel: note.reminderLabel,
-      checklist: nextChecklist,
-    });
+    try {
+      await onSaveNote({
+        id: note.id,
+        isNew: false,
+        ownerId: ownerUid,
+        title: note.title,
+        body: note.body,
+        pinned: note.pinned,
+        priority: note.priority,
+        focusArea: note.focusArea,
+        reminderLabel: note.reminderLabel,
+        checklist: nextChecklist,
+      });
+    } catch (err) {
+      setPanelError(err instanceof Error ? err.message : String(err));
+    }
   };
 
   const togglePinInline = async (note: DeveloperNoteItem) => {
-    await onSaveNote({
-      id: note.id,
-      isNew: false,
-      ownerId: ownerUid,
-      title: note.title,
-      body: note.body,
-      pinned: !note.pinned,
-      priority: note.priority,
-      focusArea: note.focusArea,
-      reminderLabel: note.reminderLabel,
-      checklist: note.checklist,
-    });
+    setPanelError(null);
+    try {
+      await onSaveNote({
+        id: note.id,
+        isNew: false,
+        ownerId: ownerUid,
+        title: note.title,
+        body: note.body,
+        pinned: !note.pinned,
+        priority: note.priority,
+        focusArea: note.focusArea,
+        reminderLabel: note.reminderLabel,
+        checklist: note.checklist,
+      });
+    } catch (err) {
+      setPanelError(err instanceof Error ? err.message : String(err));
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    setPanelError(null);
+    setDeletingId(id);
+    try {
+      await onDeleteNote(id);
+      setConfirmDeleteId(null);
+    } catch (err) {
+      setPanelError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setDeletingId(null);
+    }
   };
 
   return (
     <div data-testid="developer-notes-workspace" className="space-y-6">
+      {panelError && (
+        <div
+          role="alert"
+          className="flex items-center justify-between gap-2 rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-xs text-red-600 dark:text-red-300"
+        >
+          <span>{panelError}</span>
+          <button
+            type="button"
+            onClick={() => setPanelError(null)}
+            className="cursor-pointer shrink-0"
+          >
+            <X size={14} />
+          </button>
+        </div>
+      )}
+
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-[var(--cmd-radius)] border border-[var(--cmd-border)] bg-[var(--cmd-surface)] p-5">
         <div className="space-y-1">
@@ -319,6 +373,7 @@ export const DeveloperNotesWorkspace: React.FC<DeveloperNotesWorkspaceProps> = (
             <div className="flex gap-2">
               <input
                 type="text"
+                maxLength={160}
                 value={newTaskText}
                 onChange={(e) => setNewTaskText(e.target.value)}
                 onKeyDown={(e) => {
@@ -332,8 +387,9 @@ export const DeveloperNotesWorkspace: React.FC<DeveloperNotesWorkspaceProps> = (
               />
               <button
                 type="button"
+                disabled={editing.checklist.length >= 25}
                 onClick={addChecklistRow}
-                className="min-h-[34px] rounded border border-[var(--cmd-border)] bg-[var(--cmd-surface)] px-3 font-semibold hover:border-[var(--cmd-accent)] cursor-pointer"
+                className="min-h-[34px] rounded border border-[var(--cmd-border)] bg-[var(--cmd-surface)] px-3 font-semibold hover:border-[var(--cmd-accent)] cursor-pointer disabled:opacity-50"
               >
                 {isAr ? 'إضافة خطوة' : 'Add Step'}
               </button>
@@ -541,14 +597,34 @@ export const DeveloperNotesWorkspace: React.FC<DeveloperNotesWorkspaceProps> = (
                     >
                       <Edit3 size={12} />
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => void onDeleteNote(note.id)}
-                      aria-label="Delete note"
-                      className="inline-flex h-7 w-7 items-center justify-center rounded border border-[var(--cmd-border)] text-red-500 cursor-pointer"
-                    >
-                      <Trash2 size={12} />
-                    </button>
+                    {confirmDeleteId === note.id ? (
+                      <div className="inline-flex items-center gap-1">
+                        <button
+                          type="button"
+                          disabled={deletingId === note.id}
+                          onClick={() => void handleDelete(note.id)}
+                          className="inline-flex h-7 items-center rounded bg-red-600 px-2 text-[10px] font-semibold text-white cursor-pointer disabled:opacity-60"
+                        >
+                          {isAr ? 'تأكيد' : 'Confirm'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteId(null)}
+                          className="inline-flex h-7 items-center rounded border border-[var(--cmd-border)] px-1.5 text-[10px] cursor-pointer"
+                        >
+                          {isAr ? 'إلغاء' : 'Cancel'}
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteId(note.id)}
+                        aria-label={isAr ? 'حذف الملاحظة' : 'Delete note'}
+                        className="inline-flex h-7 w-7 items-center justify-center rounded border border-[var(--cmd-border)] text-red-500 cursor-pointer"
+                      >
+                        <Trash2 size={12} />
+                      </button>
+                    )}
                   </div>
                 </div>
 

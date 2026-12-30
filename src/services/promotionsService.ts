@@ -104,7 +104,6 @@ export async function fetchPromotionsBoard(): Promise<PromotionBoardItem[]> {
 export function subscribePromotionsBoard(
   onData: (items: PromotionBoardItem[]) => void
 ): Unsubscribe {
-  const path = 'promotions_board';
   const q = query(collection(db, 'promotions_board'), limit(40));
   return onSnapshot(
     q,
@@ -112,7 +111,8 @@ export function subscribePromotionsBoard(
       onData(snap.empty ? [] : sortPromotionsBoard(snap.docs.map(mapDocToPromotion)));
     },
     (error) => {
-      handleFirestoreError(error, OperationType.LIST, path);
+      console.warn('Firestore snapshot warning (promotions_board):', error);
+      onData([]);
     }
   );
 }

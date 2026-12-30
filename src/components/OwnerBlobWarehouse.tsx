@@ -78,6 +78,17 @@ export const OwnerBlobWarehouse: React.FC<OwnerBlobWarehouseProps> = ({
   const [tokenMeta, setTokenMeta] = useState<BlobTokenMeta | null>(null);
   const [items, setItems] = useState<BlobWarehouseItem[]>([]);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [confirmDeletePath, setConfirmDeletePath] = useState<string | null>(null);
+  const [deletingPath, setDeletingPath] = useState<string | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [kindFilter, setKindFilter] = useState<'all' | BlobItemKind>('all');
@@ -166,7 +177,13 @@ export const OwnerBlobWarehouse: React.FC<OwnerBlobWarehouseProps> = ({
     try {
       await navigator.clipboard.writeText(fullUrl);
       setCopiedUrl(rawUrl);
-      window.setTimeout(() => setCopiedUrl(null), 1800);
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+      copyTimerRef.current = window.setTimeout(() => {
+        setCopiedUrl(null);
+        copyTimerRef.current = null;
+      }, 1800);
     } catch {
       // Ignore restricted clipboard
     }
@@ -174,8 +191,10 @@ export const OwnerBlobWarehouse: React.FC<OwnerBlobWarehouseProps> = ({
 
   const handleDeleteItem = async (item: BlobWarehouseItem) => {
     setErrorMsg(null);
+    setDeletingPath(item.pathname);
     try {
       await deleteBlobWarehouseItem(item);
+      setConfirmDeletePath(null);
       setItems((prev) => prev.filter((p) => p.pathname !== item.pathname));
       setSelectedPaths((prev) => {
         const next = new Set(prev);
@@ -185,6 +204,8 @@ export const OwnerBlobWarehouse: React.FC<OwnerBlobWarehouseProps> = ({
       onToast(lang === 'ar' ? `تم حذف ${item.fileName}` : `Deleted ${item.fileName}`);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : String(err));
+    } finally {
+      setDeletingPath(null);
     }
   };
 
@@ -652,14 +673,40 @@ export const OwnerBlobWarehouse: React.FC<OwnerBlobWarehouseProps> = ({
                         <span>{isCopied ? copy.copiedUrl : copy.copyUrlBtn}</span>
                       </button>
 
-                      <button
-                        type="button"
-                        onClick={() => void handleDeleteItem(item)}
-                        aria-label={`${copy.deleteFileBtn} ${item.fileName}`}
-                        className="inline-flex h-[36px] w-[36px] items-center justify-center rounded-lg border border-[var(--fa-border)] text-red-500 hover:border-red-400 cursor-pointer"
-                      >
-                        <Trash2 size={14} />
-                      </button>
+                      {confirmDeletePath === item.pathname ? (
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            disabled={deletingPath === item.pathname}
+                            onClick={() => void handleDeleteItem(item)}
+                            className="inline-flex min-h-[36px] items-center rounded-lg bg-red-600 px-3 text-xs font-semibold text-white cursor-pointer disabled:opacity-60"
+                          >
+                            {deletingPath === item.pathname
+                              ? lang === 'ar'
+                                ? '...'
+                                : '...'
+                              : lang === 'ar'
+                              ? 'تأكيد الحذف'
+                              : 'Confirm'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeletePath(null)}
+                            className="inline-flex min-h-[36px] items-center rounded-lg border border-[var(--fa-border)] px-2.5 text-xs font-semibold cursor-pointer"
+                          >
+                            {lang === 'ar' ? 'إلغاء' : 'Cancel'}
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeletePath(item.pathname)}
+                          aria-label={`${copy.deleteFileBtn} ${item.fileName}`}
+                          className="inline-flex h-[36px] w-[36px] items-center justify-center rounded-lg border border-[var(--fa-border)] text-red-500 hover:border-red-400 cursor-pointer"
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      )}
                     </div>
                   </div>
                 );

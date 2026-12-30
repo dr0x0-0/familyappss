@@ -470,28 +470,30 @@ export default function App() {
     };
   }, []);
 
-  // Passive session page-view & direct app-view telemetry (gated strictly on user analytics consent)
+  // Passive aggregate page-view & app-view counters (zero cookies/PII) + consent-gated visitor session sync
   useEffect(() => {
-    if (!portalOpen && hasAnalyticsConsent(consentCategories)) {
-      const visitorId = getOrCreateConsentedVisitorId(consentCategories);
+    if (!portalOpen) {
       void trackDailyEngagement('pageView', { lang, isDark: sanctuaryMode });
-      if (visitorId) {
-        void import('./services/analyticsService').then((m) =>
-          m.syncConsentedVisitorSession(visitorId, {
-            lang,
-            isDark: sanctuaryMode,
-            consentDecision: consentStatus,
-            categories: consentCategories,
-          })
-        );
-      }
-      if (currentRoute === 'wird' || currentRoute === 'app') {
+      if (currentRoute === 'wird' || currentRoute === 'app' || currentRoute === 'download') {
         void trackDailyEngagement('appView', { lang });
       }
+      if (hasAnalyticsConsent(consentCategories) || consentCategories.preferences) {
+        const visitorId = getOrCreateConsentedVisitorId(consentCategories);
+        if (visitorId) {
+          void import('./services/analyticsService').then((m) =>
+            m.syncConsentedVisitorSession(visitorId, {
+              lang,
+              isDark: sanctuaryMode,
+              consentDecision: consentStatus,
+              categories: consentCategories,
+            })
+          );
+        }
+      }
     }
-    // Intentionally recorded once per load or when user newly grants analytics consent
+    // Intentionally recorded on route load or consent update without double counting re-renders
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [consentCategories.analytics, consentCategories.preferences]);
+  }, [portalOpen, currentRoute, consentCategories.analytics, consentCategories.preferences]);
 
   // Listen for private Owner Portal & Application Page URL changes or hidden Ctrl+Shift+O shortcut
   useEffect(() => {
@@ -1047,7 +1049,11 @@ export default function App() {
             onUpdateDownloadSettings={setDownloadButtonSettings}
             onRefreshPublicData={() => refreshPublicData(true)}
             onOpenVisualStudioOnSite={() => {
-              setInitialOwnerTab('color_lab');
+              setActiveAppSlug(null);
+              setCurrentRoute('home');
+              setWirdSubRoute('home');
+              exitOwnerPortal();
+              setLiveEditMode(true);
             }}
             onOpenLiveEditOnSite={() => {
               setActiveAppSlug(null);

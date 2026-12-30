@@ -7,9 +7,7 @@ import {
   BarChart3,
   BookOpen,
   Check,
-  CloudUpload,
   Compass,
-  Copy,
   ExternalLink,
   Focus,
   Gem,
@@ -26,7 +24,6 @@ import {
   Menu,
   Moon,
   Palette,
-  Plus,
   Redo2,
   RefreshCw,
   Save,
@@ -34,22 +31,17 @@ import {
   Settings2,
   Shield,
   ShieldCheck,
+  Sparkles,
   StickyNote,
   Sun,
   Terminal,
-  Trash2,
   Undo2,
   Users,
-  Wrench,
   X,
 } from 'lucide-react';
 import {
   normalizeDownloadButtonSettings,
-  type AppCategory,
   type ApplicationItem,
-  type AppPlatform,
-  type AppPreviewMode,
-  type AppStatus,
   type DownloadButtonSettings,
   type Language,
 } from '../types/ecosystem';
@@ -71,9 +63,8 @@ import type {
   DeveloperPreferencesDoc,
   SessionActionSummaryItem,
   SessionFocusArea,
-  WelcomeCadence,
 } from '../types/commandCenter';
-import { auth, FIREBASE_RUNTIME_META } from '../firebase';
+import { auth } from '../firebase';
 import {
   deleteApplicationRecord,
   deleteInquiryRecord,
@@ -99,6 +90,7 @@ import type {
   PromotionDraftInput,
 } from '../types/promotions';
 import {
+  cachePreferencesLocally,
   deleteDeveloperNote,
   fetchDeveloperActivity,
   fetchDeveloperNotes,
@@ -119,7 +111,6 @@ import {
 } from '../data/commandCenterData';
 import {
   getTodayDateKey,
-  summarizeAnalytics,
   validateApplicationDraft,
   type ApplicationDraftInput,
   type DailyAnalyticsRow,
@@ -151,7 +142,11 @@ import {
   DeveloperWelcomeOverlay,
   SessionExitReflectionModal,
 } from './command-center/DeveloperWelcomeOverlay';
-import { CommandHome } from './command-center/CommandHome';
+import { OverviewCommandPanel } from './command-center/OverviewCommandPanel';
+import { AnalyticsDashboardPanel } from './command-center/AnalyticsDashboardPanel';
+import { ApplicationsCatalogPanel } from './command-center/ApplicationsCatalogPanel';
+import { InquiriesListPanel } from './command-center/InquiriesListPanel';
+import { SitePublishSettingsPanel } from './command-center/SitePublishSettingsPanel';
 import { AppearanceLayoutLab } from './command-center/AppearanceLayoutLab';
 import { DeveloperNotesWorkspace } from './command-center/DeveloperNotesWorkspace';
 import { DeveloperActivityTimeline } from './command-center/DeveloperActivityTimeline';
@@ -159,14 +154,12 @@ import { DeveloperToolbox } from './command-center/DeveloperToolbox';
 import { ColorLabPanel } from './command-center/ColorLabPanel';
 import { VisualStudioPanel } from './command-center/VisualStudioPanel';
 import { CreativeProfilesHub } from './command-center/CreativeProfilesHub';
-import { MediaGalleryEditor } from './command-center/MediaGalleryEditor';
-import { DownloadStudioPanel } from './command-center/DownloadStudioPanel';
-import { WirdUpdateSettingsPanel } from './command-center/WirdUpdateSettingsPanel';
 import { PromotionsManagerPanel } from './command-center/PromotionsManagerPanel';
 import { LiveSiteEditorPanel } from './command-center/LiveSiteEditorPanel';
 import { VisitorsManagementPanel } from './command-center/VisitorsManagementPanel';
 import { SubscribersManagementPanel } from './command-center/SubscribersManagementPanel';
 import { SupportTicketsPanel } from './command-center/SupportTicketsPanel';
+import { DashboardTabErrorBoundary } from './command-center/DashboardTabErrorBoundary';
 import { AdNetworkPanel } from './command-center/AdNetworkPanel';
 import type { SiteOverridesDoc } from '../types/siteOverrides';
 import type {
@@ -249,6 +242,18 @@ function createEmptyAppDraft(): ApplicationDraftInput {
   };
 }
 
+interface NavGroupConfig {
+  id: string;
+  labelAr: string;
+  labelEn: string;
+  items: Array<{
+    id: CommandTabId;
+    label: string;
+    Icon: React.ComponentType<{ size?: number; className?: string }>;
+    badge?: number;
+  }>;
+}
+
 export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
   lang,
   onToggleLanguage,
@@ -274,7 +279,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
   const copy = getOwnerCopy(lang).console;
   const siteCopy = COPY[lang];
 
-  // Command Center 2.0 + Creative Studio Persistent State
+  // Command Center Preferences + Creative Studio State
   const [prefs, setPrefs] = useState<DeveloperPreferencesDoc>(() =>
     readCachedPreferences(user.uid, user.displayName)
   );
@@ -310,16 +315,15 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
       }
     };
   }, []);
+
   const [activeTab, setActiveTab] = useState<CommandTabId>(initialTab ?? 'home');
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
 
   useEffect(() => {
-    if (initialTab) {
-      setActiveTab(initialTab);
-    }
+    if (initialTab) setActiveTab(initialTab);
   }, [initialTab]);
 
-  // Welcome, Focus Mode & Session State
+  // Welcome & Focus Mode State
   const [systemPrefersDark, setSystemPrefersDark] = useState<boolean>(() =>
     typeof window !== 'undefined'
       ? window.matchMedia('(prefers-color-scheme: dark)').matches
@@ -334,7 +338,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
   const sessionStartedAtRef = useRef<number>(Date.now());
   const [sessionActions, setSessionActions] = useState<SessionActionSummaryItem[]>([]);
 
-  // Operational Ecosystem Data States (Preserved 100%)
+  // Operational Ecosystem Data States
   const [analyticsRows, setAnalyticsRows] = useState<DailyAnalyticsRow[]>([]);
   const [loadingAnalytics, setLoadingAnalytics] = useState(true);
   const [inquiries, setInquiries] = useState<InquiryDoc[]>([]);
@@ -359,10 +363,15 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
   const [inquiryFilter, setInquiryFilter] = useState<'all' | InquiryStatus>('all');
   const [inquirySearch, setInquirySearch] = useState('');
 
-  // Catalog CRUD state
+  // Catalog & Blob Picker State
   const [editingApp, setEditingApp] = useState<ApplicationDraftInput | null>(null);
   const [appFormError, setAppFormError] = useState<string | null>(null);
   const [savingApp, setSavingApp] = useState(false);
+  const [syncingCatalog, setSyncingCatalog] = useState(false);
+  const [confirmDeleteAppId, setConfirmDeleteAppId] = useState<string | null>(null);
+  const [deletingAppId, setDeletingAppId] = useState<string | null>(null);
+  const [confirmDeleteInquiryId, setConfirmDeleteInquiryId] = useState<string | null>(null);
+  const [deletingInquiryId, setDeletingInquiryId] = useState<string | null>(null);
   const [downloadBlobPickerOpen, setDownloadBlobPickerOpen] = useState(false);
   const [downloadBlobLoading, setDownloadBlobLoading] = useState(false);
   const [downloadBlobConfigured, setDownloadBlobConfigured] = useState(true);
@@ -371,27 +380,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
   const [downloadBlobItems, setDownloadBlobItems] = useState<BlobWarehouseItem[]>([]);
   const [downloadBlobError, setDownloadBlobError] = useState<string | null>(null);
 
-  const openDownloadBlobPicker = useCallback(async () => {
-    setDownloadBlobPickerOpen(true);
-    setDownloadBlobLoading(true);
-    setDownloadBlobError(null);
-    try {
-      const res = await listBlobWarehouse({ limit: 120 });
-      setDownloadBlobConfigured(res.configured);
-      setDownloadBlobReason(res.reason || 'missing_token');
-      setDownloadBlobItems(
-        res.blobs.filter(
-          (item) => item.kind === 'package' || item.kind === 'archive' || item.kind === 'document'
-        )
-      );
-    } catch (err) {
-      setDownloadBlobError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setDownloadBlobLoading(false);
-    }
-  }, []);
-
-  // Site Config Banner & Sponsorship state
+  // Published Config & Hero Media State
   const [announcementEnabled, setAnnouncementEnabled] = useState(
     publishedConfig?.announcementEnabled ?? false
   );
@@ -427,19 +416,33 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
   const [promotionsList, setPromotionsList] = useState<PromotionBoardItem[]>([]);
   const [publishingHero, setPublishingHero] = useState(false);
   const [publishingPalette, setPublishingPalette] = useState(false);
+  const [publishing, setPublishing] = useState(false);
   const [loadErrors, setLoadErrors] = useState<string[]>([]);
   const configDirtyRef = useRef(false);
 
-  const [publishing, setPublishing] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
+  const prefsSaveTimerRef = useRef<number | null>(null);
+  const copiedLinkTimerRef = useRef<number | null>(null);
 
   const showToast = useCallback((msg: string) => {
     setToastMsg(msg);
-    window.setTimeout(() => setToastMsg(null), 4200);
+    if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => {
+      setToastMsg(null);
+      toastTimerRef.current = null;
+    }, 4200);
   }, []);
 
-  // Keep settings form synchronized with live Firestore publishedConfig when user has no unsaved edits
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
+      if (prefsSaveTimerRef.current !== null) window.clearTimeout(prefsSaveTimerRef.current);
+      if (copiedLinkTimerRef.current !== null) window.clearTimeout(copiedLinkTimerRef.current);
+    };
+  }, []);
+
   useEffect(() => {
     if (!publishedConfig || configDirtyRef.current) return;
     setAnnouncementEnabled(Boolean(publishedConfig.announcementEnabled));
@@ -464,17 +467,13 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
     });
   }, [publishedConfig, downloadSettings]);
 
-  // OS Media Listeners
   useEffect(() => {
     const darkMq = window.matchMedia('(prefers-color-scheme: dark)');
     const onDark = (e: MediaQueryListEvent) => setSystemPrefersDark(e.matches);
     darkMq.addEventListener('change', onDark);
-    return () => {
-      darkMq.removeEventListener('change', onDark);
-    };
+    return () => darkMq.removeEventListener('change', onDark);
   }, []);
 
-  // Focus Mode Timer
   useEffect(() => {
     if (!focusModeActive) {
       setFocusElapsedSec(0);
@@ -484,7 +483,6 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
     return () => window.clearInterval(id);
   }, [focusModeActive]);
 
-  // Helper to log real developer actions in Firestore + live state + session exit summary
   const recordRealAction = useCallback(
     async (
       category: ActivityCategory,
@@ -516,19 +514,24 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
     [user.uid]
   );
 
-  // Debounced/immediate persist helper for Command Center preferences
   const commitPrefs = useCallback(
-    (next: DeveloperPreferencesDoc) => {
+    (next: DeveloperPreferencesDoc, options?: { silentError?: boolean }) => {
       const stamped = { ...next, updatedAtMs: Date.now() };
       setPrefs(stamped);
-      void saveDeveloperPreferences(stamped).catch((err) => {
-        showToast(formatCloudError(err, isAr));
-      });
+      cachePreferencesLocally(stamped);
+      if (prefsSaveTimerRef.current !== null) window.clearTimeout(prefsSaveTimerRef.current);
+      prefsSaveTimerRef.current = window.setTimeout(() => {
+        prefsSaveTimerRef.current = null;
+        void saveDeveloperPreferences(stamped).catch((err) => {
+          if (!options?.silentError) showToast(formatCloudError(err, isAr));
+        });
+      }, 600);
     },
     [isAr, showToast]
   );
 
-  // Persist Creative Studio document cleanly with Undo/Redo & debounced cloud sync
+  const getOwnerAuthToken = useCallback(() => user.getIdToken(), [user]);
+
   const persistStudioNow = useCallback(
     async (docToSave: CreativeStudioDocument) => {
       setSaveState('saving');
@@ -556,16 +559,12 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
       saveUnsavedCreativeStudioDraft(stamped);
       setSaveState('unsaved');
 
-      if (saveTimerRef.current !== null) {
-        window.clearTimeout(saveTimerRef.current);
-      }
+      if (saveTimerRef.current !== null) window.clearTimeout(saveTimerRef.current);
       saveTimerRef.current = window.setTimeout(() => {
         void persistStudioNow(stamped);
       }, 1300);
 
-      if (note) {
-        void recordRealAction('design', note, stamped.motionExtreme.ambientId);
-      }
+      if (note) void recordRealAction('design', note, stamped.motionExtreme.ambientId);
     },
     [persistStudioNow, recordRealAction]
   );
@@ -610,9 +609,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
       else handleUndoStudio();
     };
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
-      if (saveState === 'unsaved' || saveState === 'saving') {
-        e.preventDefault();
-      }
+      if (saveState === 'unsaved' || saveState === 'saving') e.preventDefault();
     };
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('beforeunload', onBeforeUnload);
@@ -661,10 +658,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
       commitStudio(
         {
           ...studio,
-          colorLab: {
-            ...studio.colorLab,
-            tokens: { ...prof.colors },
-          },
+          colorLab: { ...studio.colorLab, tokens: { ...prof.colors } },
           motionExtreme: {
             ...studio.motionExtreme,
             ambientId: prof.motionExtreme.ambientId,
@@ -682,7 +676,6 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
     [commitPrefs, commitStudio, isAr, prefs, showToast, studio]
   );
 
-  // Load CMS (merges errors cleanly without clobbering unrelated dashboard errors)
   const reloadCms = useCallback(async () => {
     const revPrefix = isAr ? 'التقييمات:' : 'Reviews:';
     const artPrefix = isAr ? 'المقالات:' : 'Articles:';
@@ -701,7 +694,6 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
     ]);
   }, [isAr]);
 
-  // Initial Dashboard Hydration (Parallel Firestore Loads with honest error reporting)
   const loadDashboardData = useCallback(async () => {
     setLoadingAnalytics(true);
     setLoadingInquiries(true);
@@ -801,20 +793,31 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
 
       if (ticketsRes.status === 'fulfilled') setSupportTickets(ticketsRes.value);
       else nextErrors.push(`${isAr ? 'تذاكر الدعم' : 'Support Tickets'}: ${formatCloudError(ticketsRes.reason, isAr)}`);
-      if (blobRes.status === 'fulfilled' && blobRes.value.configured) {
-        const bytes = blobRes.value.blobs.reduce((acc, item) => acc + (Number(item.size) || 0), 0);
-        setBlobTotalBytes(bytes);
-        setBlobObjectCount(blobRes.value.blobs.length);
+
+      if (blobRes.status === 'fulfilled') {
+        if (blobRes.value.configured) {
+          const bytes = blobRes.value.blobs.reduce((acc, item) => acc + (Number(item.size) || 0), 0);
+          setBlobTotalBytes(bytes);
+          setBlobObjectCount(blobRes.value.blobs.length);
+        } else {
+          setBlobTotalBytes(null);
+          setBlobObjectCount(null);
+          if (blobRes.value.reason === 'invalid_token') {
+            nextErrors.push(
+              isAr
+                ? 'مستودع Blob: رمز الوصول مرفوض أو يخص مخزناً مختلفاً.'
+                : 'Blob Warehouse: access token rejected or mismatched store.'
+            );
+          }
+        }
       } else {
         setBlobTotalBytes(null);
         setBlobObjectCount(null);
+        nextErrors.push(`${isAr ? 'مستودع Blob' : 'Blob Warehouse'}: ${formatCloudError(blobRes.reason, isAr)}`);
       }
 
-      if (nextErrors.length > 0) {
-        setLoadErrors(nextErrors);
-      }
+      if (nextErrors.length > 0) setLoadErrors(nextErrors);
 
-      // Evaluate Dynamic Welcome Overlay strictly per cadence rules (never re-triggering on reloads)
       const todayKey = getTodayDateKey();
       let lastSeenDay: string | null = null;
       let shownThisSession = false;
@@ -856,7 +859,6 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
     void loadDashboardData();
   }, [loadDashboardData]);
 
-  // Effective previewable studio & appearance (non-destructive profile/experiment sandboxing)
   const effectiveStudio = useMemo<CreativeStudioDocument>(() => {
     if (previewProfile) {
       return {
@@ -912,7 +914,6 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
     return prefs.appearance;
   }, [prefs.appearance, previewExperiment, previewProfile]);
 
-  // Derived Theme Tokens for `.fa-command-center`
   const resolvedDark =
     effectiveAppearance.themeMode === 'dark'
       ? true
@@ -968,7 +969,6 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
       '--comp-card-bg': resolvedCardComponent.surfaceBg,
       '--comp-card-border': resolvedCardComponent.borderColor,
       '--comp-card-radius': `${resolvedCardComponent.radiusPx}px`,
-      // Scoped compatibility variables for embedded components (`ExecutiveCms`, `OwnerBlobWarehouse`)
       '--fa-bg': c.background,
       '--fa-bg-alt': c.surfaceElevated,
       '--fa-surface': c.surface,
@@ -992,7 +992,6 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
     resolvedDark,
   ]);
 
-  // Derived Dynamic Greeting
   const visitStatus = useMemo(() => {
     const todayKey = getTodayDateKey();
     try {
@@ -1009,6 +1008,11 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
   const newInquiriesCount = useMemo(
     () => inquiries.filter((i) => i.status === 'new').length,
     [inquiries]
+  );
+
+  const openTicketsCount = useMemo(
+    () => supportTickets.filter((t) => t.status !== 'resolved').length,
+    [supportTickets]
   );
 
   const greeting = useMemo(
@@ -1040,14 +1044,6 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
     ]
   );
 
-  // Analytics & Inquiries Memos
-  const stats = useMemo(() => summarizeAnalytics(analyticsRows), [analyticsRows]);
-  const last14 = useMemo(() => analyticsRows.slice(-14), [analyticsRows]);
-  const maxBar = useMemo(
-    () => Math.max(1, ...last14.map((r) => Math.max(r.pageViews, r.appViews))),
-    [last14]
-  );
-
   const filteredInquiries = useMemo(() => {
     return inquiries.filter((item) => {
       if (inquiryFilter !== 'all' && item.status !== inquiryFilter) return false;
@@ -1068,28 +1064,49 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
     return `${window.location.origin}/?portal=owner`;
   }, []);
 
-  // Navigation Helper updating recent work state
   const handleSelectTab = useCallback(
     (nextTab: CommandTabId) => {
       setActiveTab(nextTab);
       setMobileDrawerOpen(false);
       const meta = COMMAND_TAB_METADATA[nextTab];
       if (nextTab !== 'home' && meta) {
-        commitPrefs({
-          ...prefs,
-          layout: {
-            ...prefs.layout,
-            lastActiveTab: nextTab,
-            lastEditedLabelEn: meta.labelEn,
-            lastEditedLabelAr: meta.labelAr,
+        commitPrefs(
+          {
+            ...prefs,
+            layout: {
+              ...prefs.layout,
+              lastActiveTab: nextTab,
+              lastEditedLabelEn: meta.labelEn,
+              lastEditedLabelAr: meta.labelAr,
+            },
           },
-        });
+          { silentError: true }
+        );
       }
     },
     [commitPrefs, prefs]
   );
 
-  // Operational Handlers wired with Real Activity Audit Logs & honest error reporting
+  const openDownloadBlobPicker = useCallback(async () => {
+    setDownloadBlobPickerOpen(true);
+    setDownloadBlobLoading(true);
+    setDownloadBlobError(null);
+    try {
+      const res = await listBlobWarehouse({ limit: 120 });
+      setDownloadBlobConfigured(res.configured);
+      setDownloadBlobReason(res.reason || 'missing_token');
+      setDownloadBlobItems(
+        res.blobs.filter(
+          (item) => item.kind === 'package' || item.kind === 'archive' || item.kind === 'document'
+        )
+      );
+    } catch (err) {
+      setDownloadBlobError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setDownloadBlobLoading(false);
+    }
+  }, []);
+
   const handleInquiryStatus = async (id: string, status: InquiryStatus) => {
     try {
       await updateInquiryStatus(id, status);
@@ -1101,12 +1118,17 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
   };
 
   const handleDeleteInquiry = async (id: string) => {
+    setDeletingInquiryId(id);
     try {
       await deleteInquiryRecord(id);
+      setConfirmDeleteInquiryId(null);
       setInquiries((prev) => prev.filter((item) => item.id !== id));
       void recordRealAction('inquiries', 'Deleted inquiry', id, id);
+      showToast(isAr ? 'تم حذف الرسالة' : 'Inquiry deleted');
     } catch (err) {
       showToast(formatCloudError(err, isAr));
+    } finally {
+      setDeletingInquiryId(null);
     }
   };
 
@@ -1142,8 +1164,10 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
   };
 
   const handleDeleteApp = async (app: ApplicationItem) => {
+    setDeletingAppId(app.id);
     try {
       await deleteApplicationRecord(app.id);
+      setConfirmDeleteAppId(null);
       await onRefreshPublicData();
       void recordRealAction(
         'catalog',
@@ -1154,10 +1178,13 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
       showToast(isAr ? 'تم حذف التطبيق من السحابة' : 'Application deleted');
     } catch (err) {
       showToast(formatCloudError(err, isAr));
+    } finally {
+      setDeletingAppId(null);
     }
   };
 
   const handleSyncStarterCatalog = async () => {
+    setSyncingCatalog(true);
     try {
       await syncStarterCatalogToFirestore(user.uid);
       await onRefreshPublicData();
@@ -1169,6 +1196,8 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
       showToast(isAr ? 'تم استيراد التطبيقات الأساسية بنجاح' : 'Starter catalog synced');
     } catch (err) {
       showToast(formatCloudError(err, isAr));
+    } finally {
+      setSyncingCatalog(false);
     }
   };
 
@@ -1270,6 +1299,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
       );
     } catch (err) {
       showToast(formatCloudError(err, isAr));
+      throw err;
     } finally {
       setPublishingPalette(false);
     }
@@ -1312,6 +1342,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
       showToast(isAr ? 'تم نشر واجهة البداية للزوار' : 'Hero visual & slogan published');
     } catch (err) {
       showToast(formatCloudError(err, isAr));
+      throw err;
     } finally {
       setPublishingHero(false);
     }
@@ -1331,7 +1362,9 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
       );
       showToast(isAr ? 'تم حفظ الإعلان ونشره في الصفحة الرئيسية' : 'Promotion entry published');
     } catch (err) {
-      showToast(formatCloudError(err, isAr));
+      const msg = formatCloudError(err, isAr);
+      showToast(msg);
+      throw new Error(msg);
     }
   };
 
@@ -1348,7 +1381,9 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
       );
       showToast(isAr ? 'تم حذف العنصر' : 'Promotion deleted');
     } catch (err) {
-      showToast(formatCloudError(err, isAr));
+      const msg = formatCloudError(err, isAr);
+      showToast(msg);
+      throw new Error(msg);
     }
   };
 
@@ -1365,7 +1400,9 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
       );
       showToast(isAr ? 'تم استيراد جميع الحملات الجاهزة إلى السحابة' : 'Starter campaigns synced');
     } catch (err) {
-      showToast(formatCloudError(err, isAr));
+      const msg = formatCloudError(err, isAr);
+      showToast(msg);
+      throw new Error(msg);
     }
   };
 
@@ -1398,7 +1435,9 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
       );
       showToast(isAr ? 'تم حفظ الملاحظة' : 'Developer note saved');
     } catch (err) {
-      showToast(formatCloudError(err, isAr));
+      const msg = formatCloudError(err, isAr);
+      showToast(msg);
+      throw new Error(msg);
     }
   };
 
@@ -1413,8 +1452,11 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
         existing?.title || id,
         id
       );
+      showToast(isAr ? 'تم حذف الملاحظة' : 'Developer note deleted');
     } catch (err) {
-      showToast(formatCloudError(err, isAr));
+      const msg = formatCloudError(err, isAr);
+      showToast(msg);
+      throw new Error(msg);
     }
   };
 
@@ -1422,7 +1464,11 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
     try {
       await navigator.clipboard.writeText(privateUrl);
       setCopiedLink(true);
-      window.setTimeout(() => setCopiedLink(false), 1800);
+      if (copiedLinkTimerRef.current !== null) window.clearTimeout(copiedLinkTimerRef.current);
+      copiedLinkTimerRef.current = window.setTimeout(() => {
+        setCopiedLink(false);
+        copiedLinkTimerRef.current = null;
+      }, 1800);
       showToast(isAr ? 'تم نسخ رابط بوابة المالك' : 'Private portal link copied');
     } catch {
       // Ignore restricted clipboard
@@ -1430,62 +1476,106 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
   };
 
   const handleAttemptExitSite = () => {
-    if (prefs.welcome.showExitSummary) {
-      setExitSummaryOpen(true);
-    } else {
-      onViewPublicSite();
-    }
+    if (prefs.welcome.showExitSummary) setExitSummaryOpen(true);
+    else onViewPublicSite();
   };
 
   const handleSignOut = async () => {
-    await signOut(auth);
-    onViewPublicSite();
+    try {
+      await signOut(auth);
+      onViewPublicSite();
+    } catch (err) {
+      showToast(formatCloudError(err, isAr));
+    }
   };
 
-  // Simplified 10-Section Owner Dashboard Navigation
-  const openTicketsCount = useMemo(
-    () => supportTickets.filter((t) => t.status !== 'resolved').length,
-    [supportTickets]
+  // Grouped Clean SaaS Navigation (All functional capabilities accessible)
+  const navGroups: NavGroupConfig[] = useMemo(
+    () => [
+      {
+        id: 'command',
+        labelAr: 'القيادة والتحليلات',
+        labelEn: 'Command & Analytics',
+        items: [
+          { id: 'home', label: isAr ? 'نظرة عامة' : 'Overview', Icon: Home },
+          { id: 'analytics', label: isAr ? 'التحليلات' : 'Analytics', Icon: BarChart3 },
+        ],
+      },
+      {
+        id: 'website',
+        labelAr: 'الموقع والمحتوى',
+        labelEn: 'Website & Content',
+        items: [
+          { id: 'site_editor', label: isAr ? 'محرر الموقع' : 'Website Editor', Icon: Globe },
+          {
+            id: 'catalog',
+            label: isAr ? 'التطبيقات' : 'Applications',
+            Icon: AppWindow,
+            badge: cloudApplications.length,
+          },
+          { id: 'cms', label: isAr ? 'المقالات والتقييمات' : 'Articles & Reviews', Icon: BookOpen },
+          {
+            id: 'promotions',
+            label: isAr ? 'لوحة التحديثات' : 'Updates & Promos',
+            Icon: Sparkles,
+            badge: promotionsList.length || undefined,
+          },
+          { id: 'blob', label: isAr ? 'مستودع الملفات' : 'Blob Storage', Icon: HardDrive },
+          { id: 'settings', label: isAr ? 'إعدادات النشر' : 'Site Settings', Icon: Settings2 },
+        ],
+      },
+      {
+        id: 'audience',
+        labelAr: 'الجمهور والدخل',
+        labelEn: 'Audience & Revenue',
+        items: [
+          {
+            id: 'support',
+            label: isAr ? 'الدعم والرسائل' : 'Support & Inbox',
+            Icon: LifeBuoy,
+            badge: openTicketsCount + newInquiriesCount || undefined,
+          },
+          {
+            id: 'subscribers',
+            label: isAr ? 'المشتركون' : 'Subscribers',
+            Icon: Mail,
+            badge: subscribers.length || undefined,
+          },
+          {
+            id: 'visitors',
+            label: isAr ? 'الزوار' : 'Visitors',
+            Icon: Users,
+            badge: visitors.length || undefined,
+          },
+          { id: 'ads', label: isAr ? 'شبكة الإعلانات' : 'Ad Network', Icon: Megaphone },
+        ],
+      },
+      {
+        id: 'studio',
+        labelAr: 'الاستوديو والنظام',
+        labelEn: 'Studio & System',
+        items: [
+          { id: 'color_lab', label: isAr ? 'الألوان ونشر الثيم' : 'Color Lab', Icon: Palette },
+          { id: 'visual_studio', label: isAr ? 'الاستوديو البصري' : 'Visual Studio', Icon: LayoutTemplate },
+          { id: 'appearance', label: isAr ? 'المظهر والتخطيط' : 'Appearance', Icon: LayoutGrid },
+          { id: 'profiles_hub', label: isAr ? 'الملفات المحفوظة' : 'Profiles Hub', Icon: Layers },
+          { id: 'notes', label: isAr ? 'الملاحظات' : 'Notes', Icon: StickyNote },
+          { id: 'activity', label: isAr ? 'سجل النشاط' : 'Activity Log', Icon: Activity },
+        ],
+      },
+    ],
+    [
+      cloudApplications.length,
+      isAr,
+      newInquiriesCount,
+      openTicketsCount,
+      promotionsList.length,
+      subscribers.length,
+      visitors.length,
+    ]
   );
 
-  const navItems: Array<{
-    id: CommandTabId;
-    label: string;
-    Icon: React.ComponentType<{ size?: number; className?: string }>;
-    badge?: number;
-  }> = [
-    { id: 'home', label: isAr ? 'نظرة عامة' : 'Overview', Icon: Home },
-    { id: 'site_editor', label: isAr ? 'محرر الموقع' : 'Website Editor', Icon: Globe },
-    { id: 'color_lab', label: isAr ? 'إدارة الألوان' : 'Colors', Icon: Palette },
-    { id: 'blob', label: isAr ? 'مستودع التطبيقات' : 'Repository', Icon: HardDrive },
-    {
-      id: 'catalog',
-      label: isAr ? 'إدارة التطبيقات' : 'Applications',
-      Icon: AppWindow,
-      badge: cloudApplications.length,
-    },
-    { id: 'analytics', label: isAr ? 'التحليلات' : 'Analytics', Icon: BarChart3 },
-    { id: 'ads', label: isAr ? 'إدارة الإعلانات' : 'Ad Network', Icon: Megaphone },
-    {
-      id: 'visitors',
-      label: isAr ? 'الزوار' : 'Visitors',
-      Icon: Users,
-      badge: visitors.length || undefined,
-    },
-    {
-      id: 'subscribers',
-      label: isAr ? 'المشتركون' : 'Subscribers',
-      Icon: Mail,
-      badge: subscribers.length || undefined,
-    },
-    {
-      id: 'support',
-      label: isAr ? 'الدعم الفني' : 'Support',
-      Icon: LifeBuoy,
-      badge: openTicketsCount + newInquiriesCount || undefined,
-    },
-    { id: 'settings', label: isAr ? 'إعدادات النظام' : 'Settings', Icon: Settings2 },
-  ];
+  const flatNavItems = useMemo(() => navGroups.flatMap((g) => g.items), [navGroups]);
 
   const isCompact = effectiveAppearance.density === 'compact';
   const showSidebarDesktop = !focusModeActive && effectiveAppearance.navLayout === 'sidebar';
@@ -1520,8 +1610,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
         resolvedDark ? 'dark' : ''
       }`}
     >
-
-      {/* Entry Welcome Overlay */}
+      {/* Optional Welcome Overlay */}
       {welcomeModalOpen && (
         <DeveloperWelcomeOverlay
           lang={lang}
@@ -1547,7 +1636,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
         />
       )}
 
-      {/* Optional Exit Reflection Modal */}
+      {/* Optional Exit Summary */}
       {exitSummaryOpen && (
         <SessionExitReflectionModal
           lang={lang}
@@ -1558,7 +1647,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
         />
       )}
 
-      {/* Interrupted Draft Recovery Bar */}
+      {/* Draft Recovery Bar */}
       {recoveredDraft && (
         <div
           role="region"
@@ -1567,7 +1656,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
         >
           <span className="font-semibold">
             {isAr
-              ? 'تم العثور على تعديلات إبداعية غير محفوظة سحابياً من الجلسة السابقة.'
+              ? 'تم العثور على تعديلات غير محفوظة سحابياً من الجلسة السابقة.'
               : 'Recovered unsaved Creative Studio changes from an interrupted session.'}
           </span>
           <div className="flex items-center gap-2">
@@ -1596,7 +1685,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
         </div>
       )}
 
-      {/* Top Command Header Bar */}
+      {/* Slim Top Command Header Bar */}
       <header className="sticky top-0 z-30 border-b border-[var(--cmd-border)] bg-[var(--cmd-nav,var(--cmd-surface))] backdrop-blur-md">
         <div className="mx-auto max-w-[1440px] px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
@@ -1639,70 +1728,69 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            {/* Explicit Save State Indicator */}
             <button
               type="button"
               onClick={() => void persistStudioNow(studio)}
               title={isAr ? 'حالة الحفظ السحابي' : 'Studio cloud persistence state'}
               className="hidden md:inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-bg)] px-2.5 text-[11px] font-semibold cursor-pointer whitespace-nowrap"
             >
-              <Save size={12} className={saveState === 'error' ? 'text-red-500' : 'text-[var(--cmd-primary)]'} />
+              <Save
+                size={12}
+                className={saveState === 'error' ? 'text-red-500' : 'text-[var(--cmd-primary)]'}
+              />
               <span>
                 {saveState === 'saving'
                   ? isAr
-                    ? 'جاري الحفظ...'
+                    ? 'جارٍ الحفظ...'
                     : 'Saving...'
                   : saveState === 'unsaved'
                   ? isAr
                     ? 'حفظ التغييرات'
-                    : 'Unsaved · Save'
+                    : 'Unsaved'
                   : saveState === 'error'
                   ? isAr
                     ? 'فشل · إعادة'
-                    : 'Retry Save'
+                    : 'Retry'
                   : isAr
                   ? 'محفوظ'
                   : 'Saved'}
               </span>
             </button>
 
-            <button
-              type="button"
-              disabled={undoStack.length === 0}
-              onClick={handleUndoStudio}
-              title={isAr ? 'تراجع (Ctrl+Z)' : 'Undo (Ctrl+Z)'}
-              className="hidden sm:inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-bg)] disabled:opacity-35 cursor-pointer"
-            >
-              <Undo2 size={13} />
-            </button>
-            <button
-              type="button"
-              disabled={redoStack.length === 0}
-              onClick={handleRedoStudio}
-              title={isAr ? 'إعادة (Ctrl+Shift+Z)' : 'Redo (Ctrl+Shift+Z)'}
-              className="hidden sm:inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-bg)] disabled:opacity-35 cursor-pointer"
-            >
-              <Redo2 size={13} />
-            </button>
+            {(undoStack.length > 0 || redoStack.length > 0) && (
+              <div className="hidden sm:inline-flex items-center gap-1">
+                <button
+                  type="button"
+                  disabled={undoStack.length === 0}
+                  onClick={handleUndoStudio}
+                  title={isAr ? 'تراجع (Ctrl+Z)' : 'Undo (Ctrl+Z)'}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-bg)] disabled:opacity-35 cursor-pointer"
+                >
+                  <Undo2 size={13} />
+                </button>
+                <button
+                  type="button"
+                  disabled={redoStack.length === 0}
+                  onClick={handleRedoStudio}
+                  title={isAr ? 'إعادة (Ctrl+Shift+Z)' : 'Redo (Ctrl+Shift+Z)'}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-bg)] disabled:opacity-35 cursor-pointer"
+                >
+                  <Redo2 size={13} />
+                </button>
+              </div>
+            )}
 
-            {/* Focus Mode Button / Active Timer */}
             <button
               type="button"
               onClick={() => setFocusModeActive((v) => !v)}
-              className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold cursor-pointer whitespace-nowrap shrink-0 ${
+              className={`hidden sm:inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold cursor-pointer whitespace-nowrap shrink-0 ${
                 focusModeActive
                   ? 'border-[var(--cmd-primary)] bg-[var(--cmd-primary)] text-[var(--cmd-on-primary)]'
                   : 'border-[var(--cmd-border)] bg-[var(--cmd-bg)] hover:border-[var(--cmd-accent)]'
               }`}
             >
               <Focus size={13} />
-              <span>
-                {focusModeActive
-                  ? `${isAr ? 'خروج من التركيز' : 'Exit Focus'} (${formatTimer(focusElapsedSec)})`
-                  : isAr
-                  ? 'وضع التركيز'
-                  : 'Focus'}
-              </span>
+              {focusModeActive && <span className="tabular-nums">{formatTimer(focusElapsedSec)}</span>}
             </button>
 
             {!focusModeActive && (
@@ -1724,7 +1812,11 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                       );
                       if (savedRaw) {
                         const parsed = JSON.parse(savedRaw) as FullColorTokens;
-                        if (parsed && typeof parsed.background === 'string' && typeof parsed.primary === 'string') {
+                        if (
+                          parsed &&
+                          typeof parsed.background === 'string' &&
+                          typeof parsed.primary === 'string'
+                        ) {
                           restoredTokens = parsed;
                         }
                       }
@@ -1733,10 +1825,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                     }
                     commitPrefs({
                       ...prefs,
-                      appearance: {
-                        ...prefs.appearance,
-                        themeMode: nextMode,
-                      },
+                      appearance: { ...prefs.appearance, themeMode: nextMode },
                     });
                     commitStudio({
                       ...studio,
@@ -1750,7 +1839,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                       },
                     });
                   }}
-                  title={isAr ? 'تبديل الوضع الليلي/النهاري' : 'Toggle Light/Dark Command Theme'}
+                  title={isAr ? 'تبديل الوضع الليلي/النهاري' : 'Toggle Theme'}
                   className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-bg)] hover:border-[var(--cmd-accent)] cursor-pointer shrink-0"
                 >
                   {resolvedDark ? <Sun size={15} /> : <Moon size={15} />}
@@ -1767,8 +1856,8 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                 <button
                   type="button"
                   disabled={publishing}
-                  onClick={handlePublishGlobalConfig}
-                  className="hidden sm:inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-[var(--cmd-primary)] px-3.5 text-xs font-semibold text-[var(--cmd-on-primary)] cursor-pointer whitespace-nowrap shrink-0"
+                  onClick={() => void handlePublishGlobalConfig()}
+                  className="hidden sm:inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-[var(--cmd-primary)] px-3.5 text-xs font-semibold text-[var(--cmd-on-primary)] cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-50"
                 >
                   <Send size={13} />
                   <span>{publishing ? copy.publishing : copy.publishBannerBtn}</span>
@@ -1785,7 +1874,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
 
                 <button
                   type="button"
-                  onClick={handleSignOut}
+                  onClick={() => void handleSignOut()}
                   title={copy.signOut}
                   className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--cmd-border)] text-red-500 hover:border-red-400 cursor-pointer shrink-0"
                 >
@@ -1803,14 +1892,14 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
             className="hidden lg:block border-t border-[var(--cmd-border)] bg-[var(--cmd-surface)]/95"
           >
             <div className="mx-auto max-w-[1440px] px-6 py-2 flex items-center gap-1 overflow-x-auto">
-              {navItems.map(({ id, label, Icon, badge }) => {
+              {flatNavItems.map(({ id, label, Icon, badge }) => {
                 const active = activeTab === id;
                 return (
                   <button
                     key={id}
                     type="button"
                     onClick={() => handleSelectTab(id)}
-                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                       active
                         ? 'bg-[var(--cmd-primary)] text-[var(--cmd-on-primary)]'
                         : 'text-[var(--cmd-text)] hover:bg-[var(--cmd-bg)]'
@@ -1831,14 +1920,14 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
         )}
       </header>
 
-      {/* Mobile Slide-Over Drawer */}
+      {/* Mobile Slide-Over Grouped Drawer */}
       {mobileDrawerOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
           <div
             className="fixed inset-0 bg-black/50"
             onClick={() => setMobileDrawerOpen(false)}
           />
-          <aside className="relative z-10 w-72 max-w-[85vw] bg-[var(--cmd-surface)] border-e border-[var(--cmd-border)] p-4 flex flex-col justify-between overflow-y-auto">
+          <aside className="relative z-10 w-76 max-w-[85vw] bg-[var(--cmd-surface)] border-e border-[var(--cmd-border)] p-4 flex flex-col justify-between overflow-y-auto">
             <div className="space-y-4">
               <div className="flex items-center justify-between border-b border-[var(--cmd-border)] pb-3">
                 <strong className="font-display text-sm font-semibold">
@@ -1852,26 +1941,33 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                   <X size={15} />
                 </button>
               </div>
-              <nav className="space-y-1">
-                {navItems.map(({ id, label, Icon, badge }) => (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => handleSelectTab(id)}
-                    className={`w-full flex items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-xs font-semibold cursor-pointer ${
-                      activeTab === id
-                        ? 'bg-[var(--cmd-primary)] text-[var(--cmd-on-primary)]'
-                        : 'hover:bg-[var(--cmd-bg)]'
-                    }`}
-                  >
-                    <span className="flex items-center gap-2.5">
-                      <Icon size={14} />
-                      <span>{label}</span>
-                    </span>
-                    {badge !== undefined && badge > 0 && (
-                      <span className="font-mono text-[11px] tabular-nums">{badge}</span>
-                    )}
-                  </button>
+              <nav className="space-y-4">
+                {navGroups.map((group) => (
+                  <div key={group.id} className="space-y-1">
+                    <div className="px-3 text-[10px] font-semibold uppercase tracking-wider text-[var(--cmd-muted)]">
+                      {isAr ? group.labelAr : group.labelEn}
+                    </div>
+                    {group.items.map(({ id, label, Icon, badge }) => (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => handleSelectTab(id)}
+                        className={`w-full flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-xs font-semibold cursor-pointer ${
+                          activeTab === id
+                            ? 'bg-[var(--cmd-primary)] text-[var(--cmd-on-primary)]'
+                            : 'hover:bg-[var(--cmd-bg)]'
+                        }`}
+                      >
+                        <span className="flex items-center gap-2.5">
+                          <Icon size={14} />
+                          <span>{label}</span>
+                        </span>
+                        {badge !== undefined && badge > 0 && (
+                          <span className="font-mono text-[11px] tabular-nums">{badge}</span>
+                        )}
+                      </button>
+                    ))}
+                  </div>
                 ))}
               </nav>
             </div>
@@ -1890,19 +1986,19 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
         </div>
       )}
 
-      {/* Main Command Center Shell */}
+      {/* Main Restructured Shell */}
       <div
         className={`relative z-10 mx-auto w-full max-w-[1440px] flex-1 px-4 sm:px-6 ${
           isCompact ? 'py-4' : 'py-6 sm:py-8'
         } pb-20 lg:pb-10 grid grid-cols-1 ${
-          showSidebarDesktop ? 'lg:grid-cols-[252px_1fr] gap-6' : 'gap-6'
+          showSidebarDesktop ? 'lg:grid-cols-[260px_1fr] gap-6' : 'gap-6'
         }`}
       >
-        {/* Desktop Sidebar */}
+        {/* Grouped Desktop Sidebar */}
         {showSidebarDesktop && (
           <aside className="hidden lg:block space-y-4">
-            {/* Compact Identity Card in Sidebar */}
-            <div className="rounded-[var(--cmd-radius)] border border-[var(--cmd-border)] bg-[var(--cmd-surface)] p-4 space-y-2.5">
+            {/* Compact Identity Box */}
+            <div className="rounded-[var(--cmd-radius)] border border-[var(--cmd-border)] bg-[var(--cmd-surface)] p-4 space-y-2">
               <div className="flex items-center gap-3">
                 <div className="h-9 w-9 rounded-lg bg-[var(--cmd-primary)] text-[var(--cmd-on-primary)] flex items-center justify-center font-display text-xs font-bold shrink-0">
                   {prefs.identity.avatarInitials}
@@ -1922,58 +2018,69 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
               </div>
             </div>
 
-            {/* Sidebar Navigation List */}
+            {/* Grouped Navigation */}
             <nav
               aria-label="Command sections sidebar"
-              className="rounded-[var(--cmd-radius)] border border-[var(--cmd-border)] bg-[var(--cmd-surface)] p-2 space-y-0.5"
+              className="rounded-[var(--cmd-radius)] border border-[var(--cmd-border)] bg-[var(--cmd-surface)] p-3 space-y-4"
             >
-              {navItems.map(({ id, label, Icon, badge }) => {
-                const active = activeTab === id;
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => handleSelectTab(id)}
-                    className={`w-full flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-xs font-semibold transition-colors cursor-pointer ${
-                      active
-                        ? 'bg-[var(--cmd-primary)] text-[var(--cmd-on-primary)]'
-                        : 'text-[var(--cmd-text)] hover:bg-[var(--cmd-bg)]'
-                    }`}
-                  >
-                    <span className="flex items-center gap-2.5 min-w-0">
-                      <Icon size={14} className="shrink-0" />
-                      <span className="truncate">{label}</span>
-                    </span>
-                    {badge !== undefined && badge > 0 && (
-                      <span
-                        className={`font-mono text-[11px] tabular-nums ${
-                          active ? 'opacity-90' : 'text-[var(--cmd-muted)]'
+              {navGroups.map((group, groupIdx) => (
+                <div
+                  key={group.id}
+                  className={groupIdx > 0 ? 'pt-3 border-t border-[var(--cmd-border)] space-y-1' : 'space-y-1'}
+                >
+                  <div className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--cmd-muted)]">
+                    {isAr ? group.labelAr : group.labelEn}
+                  </div>
+                  {group.items.map(({ id, label, Icon, badge }) => {
+                    const active = activeTab === id;
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => handleSelectTab(id)}
+                        className={`w-full flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                          active
+                            ? 'bg-[var(--cmd-primary)] text-[var(--cmd-on-primary)]'
+                            : 'text-[var(--cmd-text)] hover:bg-[var(--cmd-bg)]'
                         }`}
                       >
-                        {badge}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
+                        <span className="flex items-center gap-2 min-w-0">
+                          <Icon size={14} className="shrink-0" />
+                          <span className="truncate">{label}</span>
+                        </span>
+                        {badge !== undefined && badge > 0 && (
+                          <span
+                            className={`font-mono text-[11px] tabular-nums ${
+                              active ? 'opacity-90' : 'text-[var(--cmd-muted)]'
+                            }`}
+                          >
+                            {badge}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              ))}
             </nav>
 
+            {/* Direct Live Website Editor Action */}
             <button
               type="button"
-              onClick={onOpenVisualStudioOnSite}
-              className="w-full flex items-center justify-center gap-2 rounded-[var(--cmd-radius)] border border-[var(--cmd-accent)]/60 bg-[var(--cmd-surface)] px-3 py-2.5 text-xs font-semibold hover:border-[var(--cmd-accent)] cursor-pointer"
+              onClick={() => {
+                if (onOpenLiveEditOnSite) onOpenLiveEditOnSite();
+                else onOpenVisualStudioOnSite();
+              }}
+              className="w-full flex items-center justify-center gap-2 rounded-[var(--cmd-radius)] border border-[var(--cmd-accent)] bg-[var(--cmd-surface)] px-3 py-2.5 text-xs font-semibold hover:bg-[var(--cmd-primary)] hover:text-[var(--cmd-on-primary)] transition-colors cursor-pointer"
             >
-              <Palette size={14} className="text-[var(--cmd-accent)]" />
-              <span>{copy.openVisualStudio}</span>
+              <Globe size={14} className="shrink-0" />
+              <span>{isAr ? 'فتح المحرر المباشر للموقع' : 'Edit Live Site Directly'}</span>
             </button>
           </aside>
         )}
 
         {/* Active Workspace Viewport */}
-        <main
-          key={activeTab}
-          className="min-w-0 space-y-6 transition-opacity duration-150"
-        >
+        <main key={activeTab} className="min-w-0 space-y-6 transition-opacity duration-150">
           {loadErrors.length > 0 && (
             <div
               role="alert"
@@ -1988,14 +2095,24 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                       : 'Some real-time database queries failed:'}
                   </span>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => void loadDashboardData()}
-                  className="inline-flex min-h-[32px] items-center gap-1.5 rounded-lg border border-red-500/40 bg-[var(--cmd-surface)] px-3 font-semibold text-[var(--cmd-text)] cursor-pointer"
-                >
-                  <RefreshCw size={12} />
-                  <span>{isAr ? 'إعادة المحاولة' : 'Retry'}</span>
-                </button>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => void loadDashboardData()}
+                    className="inline-flex min-h-[32px] items-center gap-1.5 rounded-lg border border-red-500/40 bg-[var(--cmd-surface)] px-3 font-semibold text-[var(--cmd-text)] cursor-pointer"
+                  >
+                    <RefreshCw size={12} />
+                    <span>{isAr ? 'إعادة المحاولة' : 'Retry'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={isAr ? 'إخفاء التنبيه' : 'Dismiss warning'}
+                    onClick={() => setLoadErrors([])}
+                    className="inline-flex h-[32px] w-[32px] items-center justify-center rounded-lg border border-red-500/40 bg-[var(--cmd-surface)] text-[var(--cmd-text)] cursor-pointer"
+                  >
+                    <X size={13} />
+                  </button>
+                </div>
               </div>
               <ul className="list-disc ps-5 space-y-0.5">
                 {loadErrors.map((errText, idx) => (
@@ -2005,1524 +2122,435 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
             </div>
           )}
 
-          {/* ============================================================== */}
-          {/* TAB 1: COMMAND HOME                                            */}
-          {/* ============================================================== */}
-          {activeTab === 'home' && (
-            <CommandHome
-              lang={lang}
-              prefs={prefs}
-              studio={effectiveStudio}
-              personalization={effectiveStudio.personalization}
-              greeting={greeting}
-              applications={cloudApplications}
-              newInquiriesCount={newInquiriesCount}
-              notes={notes}
-              activities={activities}
-              focusModeActive={focusModeActive}
-              publishedConfigAtMs={publishedConfig?.updatedAtMs ?? null}
-              onSelectTab={handleSelectTab}
-              onToggleFocusMode={() => setFocusModeActive((v) => !v)}
-              onCycleGreeting={() => setGreetingSeedOffset((n) => n + 1)}
-              onUpdateIdentity={(nextIdentity: CommandIdentityProfile) => {
-                commitPrefs({ ...prefs, identity: nextIdentity });
-                void recordRealAction(
-                  'workspace',
-                  isAr ? 'تحديث هوية المطور' : 'Updated developer identity',
-                  nextIdentity.displayName
-                );
-                showToast(isAr ? 'تم تحديث ملف المطور' : 'Developer identity saved');
-              }}
-              onChangeSessionFocus={(focus: SessionFocusArea) => {
-                commitPrefs({
-                  ...prefs,
-                  welcome: { ...prefs.welcome, sessionFocus: focus },
-                });
-              }}
-            />
-          )}
-
-          {/* ============================================================== */}
-          {/* LIVE SITE EDITOR (POST-PUBLISH WEBSITE CMS)                    */}
-          {/* ============================================================== */}
-          {activeTab === 'site_editor' && (
-            <LiveSiteEditorPanel
-              lang={lang}
-              ownerUid={user.uid}
-              initialOverrides={siteOverrides}
-              onRefreshPublicData={onRefreshPublicData}
-              onOpenLiveEditOnSite={() => {
-                if (onOpenLiveEditOnSite) {
-                  onOpenLiveEditOnSite();
-                } else {
-                  onViewPublicSite();
-                }
-              }}
-              onJumpToTab={handleSelectTab}
-              onNotify={showToast}
-              onRecordAction={(action, target) => {
-                void recordRealAction('cms', action, target);
-              }}
-            />
-          )}
-
-          {/* ============================================================== */}
-          {/* VISUAL STUDIO (PAGES / SECTIONS / COMPONENTS / STYLE TRANSFER) */}
-          {/* ============================================================== */}
-          {activeTab === 'visual_studio' && (
-            <VisualStudioPanel
-              lang={lang}
-              studio={effectiveStudio}
-              appearance={effectiveAppearance}
-              motionConfig={prefs.motionStudio}
-              canUndo={undoStack.length > 0}
-              canRedo={redoStack.length > 0}
-              onUndo={handleUndoStudio}
-              onRedo={handleRedoStudio}
-              onUpdateStudio={(nextStudio, note) => commitStudio(nextStudio, note)}
-              onAddFavorite={handleAddFavorite}
-            />
-          )}
-
-          {/* ============================================================== */}
-          {/* COLOR LAB PRO (26 TOKENS + HARMONIES + ACCESSIBILITY AUDIT)     */}
-          {/* ============================================================== */}
-          {activeTab === 'color_lab' && (
-            <ColorLabPanel
-              lang={lang}
-              colorLab={effectiveStudio.colorLab}
-              isDark={resolvedDark}
-              publishingToSite={publishingPalette}
-              onUpdateColorLab={(nextLab, note) =>
-                commitStudio({ ...studio, colorLab: nextLab }, note)
-              }
-              onFavoritePalette={(name, tokens) => handleAddFavorite('palette', name, tokens)}
-              onPublishToPublicSite={handlePublishColorLabToSite}
-            />
-          )}
-
-          {/* ============================================================== */}
-          {/* PROFILES HUB (10 PROFILES, SURPRISE ME, 8 VARIATIONS, SANDBOX) */}
-          {/* ============================================================== */}
-          {activeTab === 'profiles_hub' && (
-            <CreativeProfilesHub
-              lang={lang}
-              studio={effectiveStudio}
-              appearance={effectiveAppearance}
-              isDark={resolvedDark}
-              previewProfile={previewProfile}
-              previewExperiment={previewExperiment}
-              onStartPreviewProfile={(p) => {
-                setPreviewExperiment(null);
-                setPreviewProfile(p);
-              }}
-              onApplyProfile={handleApplyWorkspaceProfile}
-              onStartPreviewExperiment={(exp) => {
-                setPreviewProfile(null);
-                setPreviewExperiment(exp);
-              }}
-              onPromoteExperiment={(exp) => {
-                commitStudio(
-                  {
-                    ...studio,
-                    colorLab: { ...studio.colorLab, tokens: { ...exp.colors } },
-                    motionExtreme: {
-                      ...studio.motionExtreme,
-                      ambientId: exp.ambientId,
-                      transitionId: exp.transitionId,
-                      interactiveEffects: [...exp.interactiveEffects],
-                    },
-                  },
-                  isAr ? `ترقية التجربة للحي: ${exp.name}` : `Promoted experiment: ${exp.name}`
-                );
-                showToast(isAr ? 'تم اعتماد التجربة بنجاح' : 'Experiment promoted to live');
-              }}
-              onUpdateStudio={(nextStudio, note) => commitStudio(nextStudio, note)}
-              onApplySurpriseConfig={(cfg) => {
-                commitPrefs({
-                  ...prefs,
-                  appearance: {
-                    ...prefs.appearance,
-                    cornerRadiusPx: cfg.cornerRadiusPx,
-                    shadowIntensity: cfg.shadowIntensity,
-                  },
-                  motionStudio: {
-                    ...prefs.motionStudio,
-                    presetId: cfg.ambientId,
-                  },
-                });
-                commitStudio(
-                  {
-                    ...studio,
-                    colorLab: { ...studio.colorLab, tokens: { ...cfg.colors } },
-                    motionExtreme: {
-                      ...studio.motionExtreme,
-                      ambientId: cfg.ambientId,
-                      transitionId: cfg.transitionId,
-                      interactiveEffects: [...cfg.interactiveEffects],
-                    },
-                  },
-                  `Applied Surprise Me: ${cfg.titleEn}`
-                );
-                showToast(isAr ? `تم تطبيق: ${cfg.titleAr}` : `Applied: ${cfg.titleEn}`);
-              }}
-              onAddFavorite={handleAddFavorite}
-            />
-          )}
-
-          {/* ============================================================== */}
-          {/* TAB 2: APPLICATIONS DIRECTORY CRUD                             */}
-          {/* ============================================================== */}
-          {activeTab === 'catalog' && (
-            <div className="space-y-6">
-              <div className="flex flex-wrap items-center gap-2 border-b border-[var(--cmd-border)] pb-3 text-xs">
-                <button
-                  type="button"
-                  onClick={() => handleSelectTab('catalog')}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--cmd-primary)] px-3.5 py-2 font-semibold text-[var(--cmd-on-primary)] cursor-pointer"
-                >
-                  <AppWindow size={14} />
-                  <span>{isAr ? 'دليل التطبيقات' : 'Applications Directory'}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleSelectTab('cms')}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-surface)] px-3.5 py-2 font-semibold hover:border-[var(--cmd-accent)] cursor-pointer"
-                >
-                  <BookOpen size={14} />
-                  <span>{isAr ? 'المقالات والتقييمات (CMS)' : 'Articles & Reviews (CMS)'}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleSelectTab('promotions')}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-surface)] px-3.5 py-2 font-semibold hover:border-[var(--cmd-accent)] cursor-pointer"
-                >
-                  <Megaphone size={14} />
-                  <span>
-                    {isAr
-                      ? `الإعلانات والتحديثات (${promotionsList.length})`
-                      : `Ads & Updates (${promotionsList.length})`}
-                  </span>
-                </button>
-              </div>
-              <div className="flex flex-wrap items-end justify-between gap-4 rounded-[var(--cmd-radius)] border border-[var(--cmd-border)] bg-[var(--cmd-surface)] p-5">
-                <div className="space-y-1">
-                  <h1 className="font-display text-xl sm:text-2xl font-semibold">
-                    {copy.catalog.heading}
-                  </h1>
-                  <p className="text-xs sm:text-sm text-[var(--cmd-muted)]">
-                    {copy.catalog.subtitle}
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => void handleSyncStarterCatalog()}
-                    className="inline-flex min-h-[38px] items-center gap-2 rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-bg)] px-3.5 text-xs font-semibold hover:border-[var(--cmd-accent)] cursor-pointer whitespace-nowrap"
-                  >
-                    <CloudUpload size={14} />
-                    <span>{copy.catalog.syncStarterBtn}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAppFormError(null);
-                      setEditingApp(createEmptyAppDraft());
-                    }}
-                    className="inline-flex min-h-[38px] items-center gap-2 rounded-lg bg-[var(--cmd-primary)] px-4 text-xs font-semibold text-[var(--cmd-on-primary)] cursor-pointer whitespace-nowrap"
-                  >
-                    <Plus size={14} />
-                    <span>{copy.catalog.addNewBtn}</span>
-                  </button>
-                </div>
-              </div>
-
-              {editingApp && (
-                <form
-                  onSubmit={handleSaveApplication}
-                  className="rounded-[var(--cmd-radius)] border border-[var(--cmd-accent)] bg-[var(--cmd-surface)] p-5 sm:p-6 space-y-4"
-                >
-                  <h2 className="font-display text-lg font-semibold">
-                    {cloudApplications.some((a) => a.id === editingApp.id)
-                      ? copy.catalog.editingTitle
-                      : copy.catalog.creatingTitle}
-                  </h2>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-                    <label className="space-y-1">
-                      <span className="font-semibold">{copy.catalog.fields.id}</span>
-                      <input
-                        dir="ltr"
-                        type="text"
-                        value={editingApp.id}
-                        onChange={(e) => setEditingApp({ ...editingApp, id: e.target.value })}
-                        className="min-h-[38px] w-full rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-bg)] px-3 font-mono"
-                      />
-                    </label>
-                    <label className="space-y-1">
-                      <span className="font-semibold">{copy.catalog.fields.slug}</span>
-                      <input
-                        dir="ltr"
-                        type="text"
-                        value={editingApp.slug}
-                        onChange={(e) => setEditingApp({ ...editingApp, slug: e.target.value })}
-                        className="min-h-[38px] w-full rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-bg)] px-3 font-mono"
-                      />
-                    </label>
-                    <label className="space-y-1">
-                      <span className="font-semibold">{copy.catalog.fields.nameEn}</span>
-                      <input
-                        dir="ltr"
-                        type="text"
-                        value={editingApp.nameEn}
-                        onChange={(e) => setEditingApp({ ...editingApp, nameEn: e.target.value })}
-                        className="min-h-[38px] w-full rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-bg)] px-3"
-                      />
-                    </label>
-                    <label className="space-y-1">
-                      <span className="font-semibold">{copy.catalog.fields.nameAr}</span>
-                      <input
-                        dir="rtl"
-                        type="text"
-                        value={editingApp.nameAr}
-                        onChange={(e) => setEditingApp({ ...editingApp, nameAr: e.target.value })}
-                        className="min-h-[38px] w-full rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-bg)] px-3"
-                      />
-                    </label>
-                    <label className="space-y-1">
-                      <span className="font-semibold">{copy.catalog.fields.taglineEn}</span>
-                      <input
-                        dir="ltr"
-                        type="text"
-                        value={editingApp.taglineEn}
-                        onChange={(e) =>
-                          setEditingApp({ ...editingApp, taglineEn: e.target.value })
-                        }
-                        className="min-h-[38px] w-full rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-bg)] px-3"
-                      />
-                    </label>
-                    <label className="space-y-1">
-                      <span className="font-semibold">{copy.catalog.fields.taglineAr}</span>
-                      <input
-                        dir="rtl"
-                        type="text"
-                        value={editingApp.taglineAr}
-                        onChange={(e) =>
-                          setEditingApp({ ...editingApp, taglineAr: e.target.value })
-                        }
-                        className="min-h-[38px] w-full rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-bg)] px-3"
-                      />
-                    </label>
-                    <label className="space-y-1">
-                      <span className="font-semibold">{copy.catalog.fields.descriptionEn}</span>
-                      <textarea
-                        dir="ltr"
-                        rows={2}
-                        value={editingApp.descriptionEn}
-                        onChange={(e) =>
-                          setEditingApp({ ...editingApp, descriptionEn: e.target.value })
-                        }
-                        className="w-full rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-bg)] p-2.5"
-                      />
-                    </label>
-                    <label className="space-y-1">
-                      <span className="font-semibold">{copy.catalog.fields.descriptionAr}</span>
-                      <textarea
-                        dir="rtl"
-                        rows={2}
-                        value={editingApp.descriptionAr}
-                        onChange={(e) =>
-                          setEditingApp({ ...editingApp, descriptionAr: e.target.value })
-                        }
-                        className="w-full rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-bg)] p-2.5"
-                      />
-                    </label>
-                    <label className="space-y-1">
-                      <span className="font-semibold">{copy.catalog.fields.category}</span>
-                      <select
-                        value={editingApp.category}
-                        onChange={(e) =>
-                          setEditingApp({
-                            ...editingApp,
-                            category: e.target.value as AppCategory,
-                          })
-                        }
-                        className="min-h-[38px] w-full rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-bg)] px-3"
-                      >
-                        {(
-                          [
-                            'productivity',
-                            'utility',
-                            'creative',
-                            'education',
-                            'entertainment',
-                            'lifestyle',
-                          ] as AppCategory[]
-                        ).map((cat) => (
-                          <option key={cat} value={cat}>
-                            {siteCopy.catalog.categoryLabels[cat]}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <label className="space-y-1">
-                      <span className="font-semibold">{copy.catalog.fields.status}</span>
-                      <select
-                        value={editingApp.status}
-                        onChange={(e) =>
-                          setEditingApp({ ...editingApp, status: e.target.value as AppStatus })
-                        }
-                        className="min-h-[38px] w-full rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-bg)] px-3"
-                      >
-                        <option value="published">{siteCopy.catalog.statusLabels.published}</option>
-                        <option value="in_development">
-                          {siteCopy.catalog.statusLabels.in_development}
-                        </option>
-                        <option value="planned">{siteCopy.catalog.statusLabels.planned}</option>
-                      </select>
-                    </label>
-                    <label className="space-y-1">
-                      <span className="font-semibold">{copy.catalog.fields.previewMode}</span>
-                      <select
-                        value={editingApp.previewMode}
-                        onChange={(e) =>
-                          setEditingApp({
-                            ...editingApp,
-                            previewMode: e.target.value as AppPreviewMode,
-                          })
-                        }
-                        className="min-h-[38px] w-full rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-bg)] px-3"
-                      >
-                        {(
-                          ['notes', 'solar', 'grid', 'orbit', 'tiles', 'acoustic'] as AppPreviewMode[]
-                        ).map((mode) => (
-                          <option key={mode} value={mode}>
-                            {mode}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <label className="space-y-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-semibold">{copy.catalog.fields.downloadUrl}</span>
-                        <button
-                          type="button"
-                          onClick={() => void openDownloadBlobPicker()}
-                          className="text-[11px] font-semibold text-[var(--cmd-primary)] hover:underline cursor-pointer"
-                        >
-                          {copy.catalog.pickFromBlob}
-                        </button>
-                      </div>
-                      <input
-                        dir="ltr"
-                        type="text"
-                        inputMode="url"
-                        value={editingApp.downloadUrl}
-                        onChange={(e) =>
-                          setEditingApp({ ...editingApp, downloadUrl: e.target.value })
-                        }
-                        placeholder="https://... or /api/blob/file?pathname=..."
-                        className="min-h-[38px] w-full rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-bg)] px-3 font-mono"
-                      />
-                    </label>
-                    <label className="space-y-1">
-                      <span className="font-semibold">{copy.catalog.fields.featuresEn}</span>
-                      <textarea
-                        dir="ltr"
-                        rows={2}
-                        value={editingApp.featuresEn.join('\n')}
-                        onChange={(e) =>
-                          setEditingApp({
-                            ...editingApp,
-                            featuresEn: e.target.value.split('\n').filter(Boolean),
-                          })
-                        }
-                        className="w-full rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-bg)] p-2.5"
-                      />
-                    </label>
-                    <label className="space-y-1">
-                      <span className="font-semibold">{copy.catalog.fields.featuresAr}</span>
-                      <textarea
-                        dir="rtl"
-                        rows={2}
-                        value={editingApp.featuresAr.join('\n')}
-                        onChange={(e) =>
-                          setEditingApp({
-                            ...editingApp,
-                            featuresAr: e.target.value.split('\n').filter(Boolean),
-                          })
-                        }
-                        className="w-full rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-bg)] p-2.5"
-                      />
-                    </label>
-                  </div>
-
-                  {/* Application Post / Rich Editorial Content */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                    <label className="space-y-1">
-                      <span className="font-semibold">
-                        {isAr ? 'منشور وتفاصيل التطبيق (عربي)' : 'App Post & Update Story (Arabic)'}
-                      </span>
-                      <textarea
-                        dir="rtl"
-                        rows={4}
-                        value={editingApp.postContentAr || ''}
-                        onChange={(e) =>
-                          setEditingApp({ ...editingApp, postContentAr: e.target.value })
-                        }
-                        placeholder={
-                          isAr
-                            ? 'اكتب منشوراً أو قصة الإصدار لعرضها داخل صفحة التطبيق...'
-                            : 'Write an Arabic story or update post for this app...'
-                        }
-                        className="w-full rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-bg)] p-2.5"
-                      />
-                    </label>
-                    <label className="space-y-1">
-                      <span className="font-semibold">
-                        {isAr ? 'منشور وتفاصيل التطبيق (إنجليزي)' : 'App Post & Update Story (English)'}
-                      </span>
-                      <textarea
-                        dir="ltr"
-                        rows={4}
-                        value={editingApp.postContentEn || ''}
-                        onChange={(e) =>
-                          setEditingApp({ ...editingApp, postContentEn: e.target.value })
-                        }
-                        placeholder="Write release stories, walkthrough notes, or highlights shown on the app page..."
-                        className="w-full rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-bg)] p-2.5"
-                      />
-                    </label>
-                  </div>
-
-                  {/* Cover Photo + Multi-Photo Gallery + Video Showcase Studio */}
-                  <MediaGalleryEditor
-                    lang={lang}
-                    coverImageUrl={editingApp.imageUrl}
-                    onChangeCoverImageUrl={(url) =>
-                      setEditingApp({ ...editingApp, imageUrl: url })
-                    }
-                    images={editingApp.mediaImages || []}
-                    onChangeImages={(mediaImages) =>
-                      setEditingApp({ ...editingApp, mediaImages })
-                    }
-                    videos={editingApp.mediaVideos || []}
-                    onChangeVideos={(mediaVideos) =>
-                      setEditingApp({ ...editingApp, mediaVideos })
-                    }
-                    folderHint={`apps/${editingApp.slug || 'app'}`}
-                  />
-
-                  <div className="flex flex-wrap items-center gap-6 text-xs pt-1">
-                    <label className="inline-flex items-center gap-2 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={editingApp.featured}
-                        onChange={(e) =>
-                          setEditingApp({ ...editingApp, featured: e.target.checked })
-                        }
-                      />
-                      <span>{copy.catalog.fields.featured}</span>
-                    </label>
-                    <label className="inline-flex items-center gap-2 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={editingApp.isSampleEntry}
-                        onChange={(e) =>
-                          setEditingApp({ ...editingApp, isSampleEntry: e.target.checked })
-                        }
-                      />
-                      <span>{copy.catalog.fields.isSampleEntry}</span>
-                    </label>
-                  </div>
-
-                  {appFormError && (
-                    <p role="alert" className="text-xs font-medium text-red-500">
-                      {appFormError}
-                    </p>
-                  )}
-
-                  <div className="flex flex-wrap items-center gap-3 pt-2">
-                    <button
-                      type="submit"
-                      disabled={savingApp}
-                      className="min-h-[38px] rounded-lg bg-[var(--cmd-primary)] px-5 text-xs font-semibold text-[var(--cmd-on-primary)] cursor-pointer"
-                    >
-                      {copy.catalog.saveAppBtn}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setEditingApp(null)}
-                      className="min-h-[38px] rounded-lg border border-[var(--cmd-border)] px-4 text-xs font-semibold cursor-pointer"
-                    >
-                      {copy.catalog.cancelBtn}
-                    </button>
-                  </div>
-                </form>
-              )}
-
-              {cloudApplications.length === 0 ? (
-                <div className="rounded-[var(--cmd-radius)] border border-[var(--cmd-border)] bg-[var(--cmd-surface)] p-6 text-xs text-[var(--cmd-muted)]">
-                  {copy.catalog.emptyCloud}
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {cloudApplications.map((app) => (
-                    <div
-                      key={app.id}
-                      className="rounded-[var(--cmd-radius)] border border-[var(--cmd-border)] bg-[var(--cmd-surface)] p-4 flex flex-col justify-between gap-3"
-                    >
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-2 text-[11px] text-[var(--cmd-muted)]">
-                          <span>{siteCopy.catalog.categoryLabels[app.category]}</span>
-                          <span>·</span>
-                          <span className="font-semibold text-[var(--cmd-accent)]">
-                            {siteCopy.catalog.statusLabels[app.status]}
-                          </span>
-                          {app.featured && (
-                            <>
-                              <span>·</span>
-                              <span>{isAr ? 'مميز' : 'Featured'}</span>
-                            </>
-                          )}
-                        </div>
-                        <h3 className="font-display text-lg font-semibold">{app.name[lang]}</h3>
-                        <p className="text-xs text-[var(--cmd-muted)]">{app.tagline[lang]}</p>
-                        {((app.mediaImages?.length || 0) > 0 || (app.mediaVideos?.length || 0) > 0 || Boolean(app.postContent?.[lang])) && (
-                          <p className="text-[11px] text-[var(--cmd-accent)] pt-0.5">
-                            {isAr
-                              ? `الوسائط: ${app.mediaImages?.length || 0} صور · ${app.mediaVideos?.length || 0} فيديو`
-                              : `Media: ${app.mediaImages?.length || 0} photos · ${app.mediaVideos?.length || 0} videos`}
-                          </p>
-                        )}
-                      </div>
-
-                      <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[var(--cmd-border)] pt-3">
-                        <button
-                          type="button"
-                          onClick={() => handleSelectTab('cms')}
-                          className="min-h-[34px] rounded-lg border border-[var(--cmd-border)] px-3 text-xs font-semibold cursor-pointer hover:border-[var(--cmd-accent)]"
-                        >
-                          {isAr ? 'المنشورات' : 'Posts'}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            window.location.hash = `#/theater/${encodeURIComponent(app.slug)}`;
-                            onViewPublicSite();
-                          }}
-                          className="min-h-[34px] rounded-lg border border-[var(--cmd-border)] px-3 text-xs font-semibold text-[var(--cmd-accent)] cursor-pointer hover:border-[var(--cmd-accent)]"
-                        >
-                          {siteCopy.universe.inspector.launchTheaterBtn}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setEditingApp({
-                              id: app.id,
-                              slug: app.slug,
-                              nameEn: app.name.en,
-                              nameAr: app.name.ar,
-                              taglineEn: app.tagline.en,
-                              taglineAr: app.tagline.ar,
-                              descriptionEn: app.description.en,
-                              descriptionAr: app.description.ar,
-                              category: app.category,
-                              status: app.status,
-                              platforms: app.platforms as AppPlatform[],
-                              featuresEn: app.features.en,
-                              featuresAr: app.features.ar,
-                              previewMode: app.previewMode,
-                              imageUrl: app.imageUrl || '',
-                              downloadUrl: app.downloadUrl || '',
-                              isSampleEntry: app.isSampleEntry,
-                              featured: Boolean(app.featured),
-                              accentTone: app.accentTone,
-                              mediaImages: app.mediaImages || [],
-                              mediaVideos: app.mediaVideos || [],
-                              postContentEn: app.postContent?.en || '',
-                              postContentAr: app.postContent?.ar || '',
-                            })
-                          }
-                          className="min-h-[34px] rounded-lg border border-[var(--cmd-border)] px-3 text-xs font-semibold cursor-pointer hover:border-[var(--cmd-accent)]"
-                        >
-                          {copy.catalog.editBtn}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => void handleDeleteApp(app)}
-                          className="min-h-[34px] rounded-lg border border-[var(--cmd-border)] px-3 text-xs font-semibold text-red-500 cursor-pointer"
-                        >
-                          {copy.catalog.deleteBtn}
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* ============================================================== */}
-          {/* TAB 3: BLOB WAREHOUSE                                          */}
-          {/* ============================================================== */}
-          {activeTab === 'blob' && (
-            <OwnerBlobWarehouse
-              lang={lang}
-              ownerUid={user.uid}
-              onCreateAppDraft={(draft) => {
-                setAppFormError(null);
-                setEditingApp(draft);
-                handleSelectTab('catalog');
-              }}
-              onAfterBatchImport={async () => {
-                await onRefreshPublicData();
-                void recordRealAction('blob', 'Batch imported Blob artifacts to catalog', 'blob-import');
-              }}
-              onToast={showToast}
-            />
-          )}
-
-          {/* ============================================================== */}
-          {/* TAB 4: EXECUTIVE CMS                                           */}
-          {/* ============================================================== */}
-          {activeTab === 'cms' && (
-            <ExecutiveCms
-              lang={lang}
-              reviews={reviews}
-              articles={articles}
-              applications={cloudApplications}
-              onReloadCms={async () => {
-                await reloadCms();
-                void recordRealAction('cms', isAr ? 'تحديث محتوى CMS' : 'Updated CMS content', 'cms');
-              }}
-              onToast={showToast}
-            />
-          )}
-
-          {/* ============================================================== */}
-          {/* TAB 4B: PROMOTIONS, LIVE VIDEOS, UPDATES & OCCASIONS BOARD     */}
-          {/* ============================================================== */}
-          {activeTab === 'promotions' && (
-            <PromotionsManagerPanel
-              lang={lang}
-              promotions={promotionsList}
-              applications={cloudApplications}
-              heroMedia={heroMediaConfig}
-              publishingHero={publishingHero}
-              onPublishHeroMedia={handlePublishHeroMedia}
-              onSavePromotion={handleSavePromotion}
-              onDeletePromotion={handleDeletePromotion}
-              onSyncStarterPromotions={handleSyncStarterPromotions}
-            />
-          )}
-
-          {/* ============================================================== */}
-          {/* REAL ADVERTISING NETWORK CONTROL PANEL (ADSTERRA)              */}
-          {/* ============================================================== */}
-          {activeTab === 'ads' && (
-            <AdNetworkPanel
-              lang={lang}
-              ownerUid={user.uid}
-              onConfigSaved={() => {
-                void onRefreshPublicData();
-              }}
-              onToast={showToast}
-              onRecordAction={(action, target) => {
-                void recordRealAction('settings', action, target);
-              }}
-            />
-          )}
-
-          {/* ============================================================== */}
-          {/* TAB 5: INQUIRIES INBOX                                         */}
-          {/* ============================================================== */}
-          {activeTab === 'inquiries' && (
-            <div className="space-y-5">
-              <div className="rounded-[var(--cmd-radius)] border border-[var(--cmd-border)] bg-[var(--cmd-surface)] p-5 space-y-1">
-                <h1 className="font-display text-xl sm:text-2xl font-semibold">
-                  {copy.inquiries.heading}
-                </h1>
-                <p className="text-xs sm:text-sm text-[var(--cmd-muted)]">
-                  {copy.inquiries.subtitle}
-                </p>
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--cmd-radius)] border border-[var(--cmd-border)] bg-[var(--cmd-surface)] p-3.5 text-xs">
-                <input
-                  type="search"
-                  value={inquirySearch}
-                  onChange={(e) => setInquirySearch(e.target.value)}
-                  placeholder={copy.inquiries.searchPlaceholder}
-                  className="min-h-[38px] flex-1 min-w-[200px] rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-bg)] px-3"
-                />
-                <div className="flex flex-wrap gap-1.5">
-                  {(['all', 'new', 'reviewed', 'archived'] as const).map((status) => (
-                    <button
-                      key={status}
-                      type="button"
-                      onClick={() => setInquiryFilter(status)}
-                      className={`min-h-[34px] rounded-lg px-3 font-semibold cursor-pointer ${
-                        inquiryFilter === status
-                          ? 'bg-[var(--cmd-primary)] text-[var(--cmd-on-primary)]'
-                          : 'bg-[var(--cmd-bg)] text-[var(--cmd-text)]'
-                      }`}
-                    >
-                      {copy.inquiries.filters[status]}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {loadingInquiries ? (
-                <div className="rounded-[var(--cmd-radius)] border border-[var(--cmd-border)] bg-[var(--cmd-surface)] p-8 text-center text-xs text-[var(--cmd-muted)]">
-                  {copy.analytics.loading}
-                </div>
-              ) : filteredInquiries.length === 0 ? (
-                <div className="rounded-[var(--cmd-radius)] border border-[var(--cmd-border)] bg-[var(--cmd-surface)] p-8 text-center text-sm text-[var(--cmd-muted)]">
-                  {copy.inquiries.empty}
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  {filteredInquiries.map((inq) => (
-                    <div
-                      key={inq.id}
-                      className="rounded-[var(--cmd-radius)] border border-[var(--cmd-border)] bg-[var(--cmd-surface)] p-5 space-y-3"
-                    >
-                      <div className="flex flex-wrap items-start justify-between gap-3">
-                        <div>
-                          <div className="flex flex-wrap items-center gap-2 text-sm">
-                            <strong>{inq.name}</strong>
-                            <span dir="ltr" className="font-mono text-xs text-[var(--cmd-muted)]">
-                              {inq.email}
-                            </span>
-                          </div>
-                          <div className="flex items-center gap-2 text-[11px] text-[var(--cmd-muted)] mt-0.5 tabular-nums">
-                            <span>{copy.inquiries.topics[inq.topic]}</span>
-                            <span>·</span>
-                            <span>{new Date(inq.createdAtMs).toLocaleString()}</span>
-                          </div>
-                        </div>
-
-                        <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--cmd-accent)]">
-                          {copy.inquiries.filters[inq.status]}
-                        </span>
-                      </div>
-
-                      <p className="text-xs sm:text-sm leading-relaxed">{inq.message}</p>
-
-                      <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
-                        <a
-                          href={`mailto:${encodeURIComponent(inq.email)}?subject=Family%20Apps`}
-                          className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg bg-[var(--cmd-primary)] px-3 font-semibold text-[var(--cmd-on-primary)]"
-                        >
-                          <Mail size={13} />
-                          <span>{copy.inquiries.replyEmail}</span>
-                        </a>
-                        {inq.status !== 'reviewed' && (
-                          <button
-                            type="button"
-                            onClick={() => void handleInquiryStatus(inq.id, 'reviewed')}
-                            className="min-h-[34px] rounded-lg border border-[var(--cmd-border)] px-3 font-semibold cursor-pointer"
-                          >
-                            {copy.inquiries.markReviewed}
-                          </button>
-                        )}
-                        {inq.status !== 'archived' && (
-                          <button
-                            type="button"
-                            onClick={() => void handleInquiryStatus(inq.id, 'archived')}
-                            className="min-h-[34px] rounded-lg border border-[var(--cmd-border)] px-3 font-semibold cursor-pointer"
-                          >
-                            {copy.inquiries.markArchived}
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => void handleDeleteInquiry(inq.id)}
-                          aria-label={copy.inquiries.deleteBtn}
-                          className="min-h-[34px] inline-flex items-center gap-1 rounded-lg border border-[var(--cmd-border)] px-3 text-red-500 cursor-pointer ms-auto"
-                        >
-                          <Trash2 size={13} />
-                          <span>{copy.inquiries.deleteBtn}</span>
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* ============================================================== */}
-          {/* TAB 6: REAL ANALYTICS                                          */}
-          {/* ============================================================== */}
-          {activeTab === 'analytics' && (
-            <div className="space-y-6">
-              <div className="flex flex-wrap items-end justify-between gap-4 rounded-[var(--cmd-radius)] border border-[var(--cmd-border)] bg-[var(--cmd-surface)] p-5">
-                <div className="space-y-1">
-                  <h1 className="font-display text-xl sm:text-2xl font-semibold">
-                    {copy.analytics.heading}
-                  </h1>
-                  <p className="text-xs sm:text-sm text-[var(--cmd-muted)]">
-                    {copy.analytics.subtitle}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => void loadDashboardData()}
-                  disabled={loadingAnalytics}
-                  className="inline-flex min-h-[38px] items-center gap-2 rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-bg)] px-4 text-xs font-semibold hover:border-[var(--cmd-accent)] cursor-pointer"
-                >
-                  <RefreshCw size={14} className={loadingAnalytics ? 'animate-spin' : ''} />
-                  <span>{copy.analytics.refreshBtn}</span>
-                </button>
-              </div>
-
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                {[
-                  {
-                    label: copy.analytics.kpis.visits,
-                    val: analyticsRows.length > 0 ? stats.totalPageViews : '—',
-                  },
-                  {
-                    label: copy.analytics.kpis.appViews,
-                    val: analyticsRows.length > 0 ? stats.totalAppViews : '—',
-                  },
-                  {
-                    label: isAr ? 'نقرات التحميل' : 'Download Clicks',
-                    val: downloadEvents.filter((e) => e.eventType === 'download_click').length,
-                  },
-                  {
-                    label: isAr ? 'طلبات التحميل الفعلية' : 'Download Requests',
-                    val: downloadEvents.filter((e) => e.eventType === 'download_request').length,
-                  },
-                  {
-                    label: isAr ? 'التطبيقات المنشورة' : 'Published Apps',
-                    val: cloudApplications.filter((a) => a.status === 'published').length,
-                  },
-                  {
-                    label: isAr ? 'الزوار الموافقون' : 'Consented Visitors',
-                    val: visitors.length > 0 ? visitors.length : '—',
-                  },
-                  {
-                    label: isAr ? 'المشتركون المؤكدون' : 'Verified Subscribers',
-                    val: subscribers.filter((s) => s.status === 'verified').length,
-                  },
-                  {
-                    label: isAr ? 'تذاكر الدعم والرسائل' : 'Tickets & Inquiries',
-                    val: supportTickets.length + inquiries.length,
-                  },
-                ].map((kpi) => (
-                  <div
-                    key={kpi.label}
-                    className="rounded-[var(--cmd-radius)] border border-[var(--cmd-border)] bg-[var(--cmd-surface)] p-4.5"
-                  >
-                    <span className="block text-xs text-[var(--cmd-muted)]">{kpi.label}</span>
-                    <strong className="font-display text-3xl font-semibold tabular-nums mt-1 block">
-                      {kpi.val}
-                    </strong>
-                  </div>
-                ))}
-              </div>
-
-              {/* Honest Real Blob Storage Usage Summary */}
-              <div className="rounded-[var(--cmd-radius)] border border-[var(--cmd-border)] bg-[var(--cmd-surface)] p-5 flex flex-wrap items-center justify-between gap-4">
-                <div>
-                  <div className="text-xs font-semibold text-[var(--cmd-muted)]">
-                    {isAr ? 'استخدام مستودع التخزين (Vercel Blob)' : 'Repository Storage Usage (Vercel Blob)'}
-                  </div>
-                  <div className="font-display text-2xl font-semibold mt-1 tabular-nums">
-                    {blobTotalBytes !== null
-                      ? `${(blobTotalBytes / (1024 * 1024)).toFixed(2)} MB`
-                      : isAr
-                      ? 'لا توجد بيانات متاحة'
-                      : 'No data available.'}
-                  </div>
-                </div>
-                <div className="text-xs text-[var(--cmd-muted)]">
-                  {blobObjectCount !== null
-                    ? isAr
-                      ? `عدد الملفات الفعلي: ${blobObjectCount}`
-                      : `Live objects counted: ${blobObjectCount}`
-                    : isAr
-                    ? 'اربط BLOB_READ_WRITE_TOKEN في الخادم لقراءة الحجم الفعلي.'
-                    : 'Configure BLOB_READ_WRITE_TOKEN on the server to display real usage.'}
-                </div>
-              </div>
-
-              {last14.length === 0 && !loadingAnalytics ? (
-                <div className="rounded-[var(--cmd-radius)] border border-[var(--cmd-border)] bg-[var(--cmd-surface)] p-8 text-center space-y-2">
-                  <h2 className="font-display text-lg font-semibold">
-                    {copy.analytics.emptyTitle}
-                  </h2>
-                  <p className="text-xs sm:text-sm text-[var(--cmd-muted)] max-w-md mx-auto">
-                    {copy.analytics.emptyBody}
-                  </p>
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-                  <div className="lg:col-span-2 rounded-[var(--cmd-radius)] border border-[var(--cmd-border)] bg-[var(--cmd-surface)] p-5 space-y-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                      <h2 className="font-display text-base font-semibold">
-                        {copy.analytics.chartTitle}
-                      </h2>
-                      <div className="flex items-center gap-4 text-[var(--cmd-muted)]">
-                        <span className="inline-flex items-center gap-1.5">
-                          <span className="h-2.5 w-2.5 rounded-sm bg-[var(--cmd-primary)]" />
-                          {copy.analytics.chartVisits}
-                        </span>
-                        <span className="inline-flex items-center gap-1.5">
-                          <span className="h-2.5 w-2.5 rounded-sm bg-[var(--cmd-accent)]" />
-                          {copy.analytics.chartEngagement}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="h-52 flex items-end gap-2 pt-4">
-                      {last14.map((row) => {
-                        const visitsH = Math.round((row.pageViews / maxBar) * 100);
-                        const engH = Math.round((row.appViews / maxBar) * 100);
-                        return (
-                          <div
-                            key={row.dateKey}
-                            className="flex-1 flex flex-col items-center gap-1.5 h-full justify-end"
-                            title={`${row.dateKey}: ${row.pageViews} visits`}
-                          >
-                            <div className="w-full flex items-end justify-center gap-0.5 h-full">
-                              <div
-                                className="w-2.5 sm:w-3 rounded-t bg-[var(--cmd-primary)] transition-all"
-                                style={{ height: `${Math.max(4, visitsH)}%` }}
-                              />
-                              <div
-                                className="w-2.5 sm:w-3 rounded-t bg-[var(--cmd-accent)] transition-all"
-                                style={{ height: `${Math.max(4, engH)}%` }}
-                              />
-                            </div>
-                            <span dir="ltr" className="font-mono text-[10px] text-[var(--cmd-muted)] tabular-nums">
-                              {row.dateKey.slice(5)}
-                            </span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  <div className="rounded-[var(--cmd-radius)] border border-[var(--cmd-border)] bg-[var(--cmd-surface)] p-5 space-y-4">
-                    <h2 className="font-display text-base font-semibold">
-                      {copy.analytics.audienceTitle}
-                    </h2>
-                    <div className="space-y-3 text-xs">
-                      <div className="space-y-1">
-                        <div className="flex justify-between">
-                          <span className="text-[var(--cmd-muted)]">{copy.analytics.arabicShare}</span>
-                          <strong className="tabular-nums">{stats.arPercentage}%</strong>
-                        </div>
-                        <div className="h-2 rounded-full bg-[var(--cmd-bg-alt)] overflow-hidden">
-                          <div
-                            className="h-full bg-[var(--cmd-primary)]"
-                            style={{ width: `${stats.arPercentage}%` }}
-                          />
-                        </div>
-                      </div>
-                      <div className="space-y-1">
-                        <div className="flex justify-between">
-                          <span className="text-[var(--cmd-muted)]">{copy.analytics.nightShare}</span>
-                          <strong className="tabular-nums">{stats.nightPercentage}%</strong>
-                        </div>
-                        <div className="h-2 rounded-full bg-[var(--cmd-bg-alt)] overflow-hidden">
-                          <div
-                            className="h-full bg-[var(--cmd-accent)]"
-                            style={{ width: `${stats.nightPercentage}%` }}
-                          />
-                        </div>
-                      </div>
-                      <div className="grid grid-cols-2 gap-3 pt-2 border-t border-[var(--cmd-border)]">
-                        <div>
-                          <span className="block text-[11px] text-[var(--cmd-muted)]">
-                            {copy.analytics.avgDaily}
-                          </span>
-                          <strong className="text-base tabular-nums">{stats.avgDailyViews}</strong>
-                        </div>
-                        <div>
-                          <span className="block text-[11px] text-[var(--cmd-muted)]">
-                            {copy.analytics.peakDay}
-                          </span>
-                          <strong dir="ltr" className="font-mono text-xs tabular-nums">
-                            {stats.peakDateKey || copy.analytics.noPeak}
-                          </strong>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* ============================================================== */}
-          {/* TAB 7: PRIVATE DEVELOPER NOTES                                 */}
-          {/* ============================================================== */}
-          {activeTab === 'notes' && (
-            <DeveloperNotesWorkspace
-              lang={lang}
-              ownerUid={user.uid}
-              notes={notes}
-              loading={loadingNotes}
-              onSaveNote={handleSaveNote}
-              onDeleteNote={handleDeleteNote}
-            />
-          )}
-
-          {/* ============================================================== */}
-          {/* TAB 8: DEVELOPER ACTIVITY TIMELINE                             */}
-          {/* ============================================================== */}
-          {activeTab === 'activity' && (
-            <DeveloperActivityTimeline
-              lang={lang}
-              events={activities}
-              loading={loadingActivities}
-              onRefresh={async () => {
-                setLoadingActivities(true);
-                try {
-                  const rows = await fetchDeveloperActivity(user.uid);
-                  setActivities(rows);
-                } finally {
-                  setLoadingActivities(false);
-                }
-              }}
-            />
-          )}
-
-          {/* ============================================================== */}
-          {/* TAB: VISITORS MANAGEMENT                                       */}
-          {/* ============================================================== */}
-          {activeTab === 'visitors' && (
-            <VisitorsManagementPanel
-              lang={lang}
-              visitors={visitors}
-              loading={loadingVisitors}
-              onRefresh={() => void loadDashboardData()}
-            />
-          )}
-
-          {/* ============================================================== */}
-          {/* TAB: EMAIL SUBSCRIBERS                                         */}
-          {/* ============================================================== */}
-          {activeTab === 'subscribers' && (
-            <SubscribersManagementPanel
-              lang={lang}
-              subscribers={subscribers}
-              loading={loadingSubscribers}
-              getAuthToken={() => user.getIdToken()}
-              onRefresh={() => void loadDashboardData()}
-              onNotify={showToast}
-            />
-          )}
-
-          {/* ============================================================== */}
-          {/* TAB: TECHNICAL SUPPORT & LEGACY INBOX                          */}
-          {/* ============================================================== */}
-          {activeTab === 'support' && (
-            <SupportTicketsPanel
-              lang={lang}
-              tickets={supportTickets}
-              loading={loadingTickets}
-              legacyInquiriesCount={inquiries.length}
-              onRefresh={() => void loadDashboardData()}
-              onNotify={showToast}
-              renderLegacyInquiries={() => (
-                <div className="space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--cmd-radius)] border border-[var(--cmd-border)] bg-[var(--cmd-surface)] p-3.5 text-xs">
-                    <input
-                      type="search"
-                      value={inquirySearch}
-                      onChange={(e) => setInquirySearch(e.target.value)}
-                      placeholder={copy.inquiries.searchPlaceholder}
-                      className="min-h-[38px] flex-1 min-w-[200px] rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-bg)] px-3"
-                    />
-                    <div className="flex flex-wrap gap-1.5">
-                      {(['all', 'new', 'reviewed', 'archived'] as const).map((status) => (
-                        <button
-                          key={status}
-                          type="button"
-                          onClick={() => setInquiryFilter(status)}
-                          className={`min-h-[34px] rounded-lg px-3 font-semibold cursor-pointer ${
-                            inquiryFilter === status
-                              ? 'bg-[var(--cmd-primary)] text-[var(--cmd-on-primary)]'
-                              : 'bg-[var(--cmd-bg)] text-[var(--cmd-text)]'
-                          }`}
-                        >
-                          {copy.inquiries.filters[status]}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {loadingInquiries ? (
-                    <div className="rounded-[var(--cmd-radius)] border border-[var(--cmd-border)] bg-[var(--cmd-surface)] p-8 text-center text-xs text-[var(--cmd-muted)]">
-                      {copy.analytics.loading}
-                    </div>
-                  ) : filteredInquiries.length === 0 ? (
-                    <div className="rounded-[var(--cmd-radius)] border border-[var(--cmd-border)] bg-[var(--cmd-surface)] p-8 text-center text-sm text-[var(--cmd-muted)]">
-                      {copy.inquiries.empty}
-                    </div>
-                  ) : (
-                    <div className="space-y-3">
-                      {filteredInquiries.map((inq) => (
-                        <div
-                          key={inq.id}
-                          className="rounded-[var(--cmd-radius)] border border-[var(--cmd-border)] bg-[var(--cmd-surface)] p-5 space-y-3"
-                        >
-                          <div className="flex flex-wrap items-start justify-between gap-3">
-                            <div>
-                              <div className="flex flex-wrap items-center gap-2 text-sm">
-                                <strong>{inq.name}</strong>
-                                <span dir="ltr" className="font-mono text-xs text-[var(--cmd-muted)]">
-                                  {inq.email}
-                                </span>
-                              </div>
-                              <div className="flex items-center gap-2 text-[11px] text-[var(--cmd-muted)] mt-0.5 tabular-nums">
-                                <span>{copy.inquiries.topics[inq.topic]}</span>
-                                <span>·</span>
-                                <span>{new Date(inq.createdAtMs).toLocaleString()}</span>
-                              </div>
-                            </div>
-                            <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--cmd-accent)]">
-                              {copy.inquiries.filters[inq.status]}
-                            </span>
-                          </div>
-                          <p className="text-xs sm:text-sm leading-relaxed">{inq.message}</p>
-                          <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
-                            <a
-                              href={`mailto:${encodeURIComponent(inq.email)}?subject=Family%20Apps`}
-                              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg bg-[var(--cmd-primary)] px-3 font-semibold text-[var(--cmd-on-primary)]"
-                            >
-                              <Mail size={13} />
-                              <span>{copy.inquiries.replyEmail}</span>
-                            </a>
-                            {inq.status !== 'reviewed' && (
-                              <button
-                                type="button"
-                                onClick={() => void handleInquiryStatus(inq.id, 'reviewed')}
-                                className="min-h-[34px] rounded-lg border border-[var(--cmd-border)] px-3 font-semibold cursor-pointer"
-                              >
-                                {copy.inquiries.markReviewed}
-                              </button>
-                            )}
-                            {inq.status !== 'archived' && (
-                              <button
-                                type="button"
-                                onClick={() => void handleInquiryStatus(inq.id, 'archived')}
-                                className="min-h-[34px] rounded-lg border border-[var(--cmd-border)] px-3 font-semibold cursor-pointer"
-                              >
-                                {copy.inquiries.markArchived}
-                              </button>
-                            )}
-                            <button
-                              type="button"
-                              onClick={() => void handleDeleteInquiry(inq.id)}
-                              aria-label={copy.inquiries.deleteBtn}
-                              className="min-h-[34px] inline-flex items-center gap-1 rounded-lg border border-[var(--cmd-border)] px-3 text-red-500 cursor-pointer ms-auto"
-                            >
-                              <Trash2 size={13} />
-                              <span>{copy.inquiries.deleteBtn}</span>
-                            </button>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
-            />
-          )}
-
-          {/* ============================================================== */}
-          {/* TAB 10: APPEARANCE, LAYOUT & PERSONALIZATION LAB               */}
-          {/* ============================================================== */}
-          {activeTab === 'appearance' && (
-            <AppearanceLayoutLab
-              lang={lang}
-              appearance={effectiveAppearance}
-              layout={prefs.layout}
-              personalization={effectiveStudio.personalization}
-              resolvedDark={resolvedDark}
-              onUpdateAppearance={(nextApp: CommandAppearanceSettings, note?: string) => {
-                commitPrefs({ ...prefs, appearance: nextApp });
-                if (note) void recordRealAction('workspace', note, 'appearance');
-              }}
-              onUpdateLayout={(nextLayout: CommandLayoutSettings, note?: string) => {
-                commitPrefs({ ...prefs, layout: nextLayout });
-                if (note) void recordRealAction('workspace', note, 'layout');
-              }}
-              onUpdatePersonalization={(nextPers, note) => {
-                commitStudio({ ...studio, personalization: nextPers }, note);
-              }}
-              onRestoreOfficialIdentity={() => {
-                const reset = createDefaultPreferences(user.uid, user.displayName);
-                const resetStudio = createDefaultCreativeStudio(user.uid);
-                commitPrefs({
-                  ...prefs,
-                  appearance: DEFAULT_APPEARANCE_SETTINGS,
-                  motionStudio: reset.motionStudio,
-                });
-                commitStudio({
-                  ...studio,
-                  colorLab: resetStudio.colorLab,
-                  motionExtreme: resetStudio.motionExtreme,
-                  pageOverrides: {},
-                  sectionOverrides: {},
-                  componentOverrides: {},
-                });
-                showToast(
-                  isAr ? 'تمت استعادة هوية Family Apps الرسمية' : 'Family Apps identity restored'
-                );
-              }}
-            />
-          )}
-
-          {/* ============================================================== */}
-          {/* TAB 11: DEVELOPER TOOLBOX                                      */}
-          {/* ============================================================== */}
-          {activeTab === 'toolbox' && (
-            <DeveloperToolbox
-              lang={lang}
-              appsCount={cloudApplications.length}
-              newInquiriesCount={newInquiriesCount}
-              notesCount={notes.length}
-              onSelectTab={handleSelectTab}
-              onOpenVisualStudioOnSite={onOpenVisualStudioOnSite}
-              onSyncStarterCatalog={handleSyncStarterCatalog}
-              onCopyPrivatePortalUrl={() => void handleCopyPrivateUrl()}
-            />
-          )}
-
-          {/* ============================================================== */}
-          {/* TAB 12: GLOBAL SITE PUBLISHER, WELCOME CADENCE & SETTINGS      */}
-          {/* ============================================================== */}
-          {activeTab === 'settings' && (
-            <div className="space-y-6">
-              <div className="rounded-[var(--cmd-radius)] border border-[var(--cmd-border)] bg-[var(--cmd-surface)] p-5 space-y-1">
-                <h1 className="font-display text-xl sm:text-2xl font-semibold">
-                  {copy.settings.heading}
-                </h1>
-                <p className="text-xs sm:text-sm text-[var(--cmd-muted)]">
-                  {copy.settings.subtitle}
-                </p>
-              </div>
-
-              {/* Quick Access to Preserved Workspace Modules */}
-              <div className="rounded-[var(--cmd-radius)] border border-[var(--cmd-border)] bg-[var(--cmd-surface)] p-5 space-y-3 text-xs">
-                <h2 className="font-display text-base font-semibold">
-                  {isAr ? 'أدوات مساحة العمل المحفوظة' : 'Additional Workspace Tools'}
-                </h2>
-                <div className="flex flex-wrap gap-2">
-                  {(
-                    [
-                      { id: 'appearance', ar: 'المظهر والتخطيط', en: 'Appearance & Layout', Icon: LayoutGrid },
-                      { id: 'visual_studio', ar: 'الاستوديو البصري', en: 'Visual Studio', Icon: LayoutTemplate },
-                      { id: 'profiles_hub', ar: 'الملفات المحفوظة', en: 'Profiles Hub', Icon: Layers },
-                      { id: 'notes', ar: 'الملاحظات الخاصة', en: 'Developer Notes', Icon: StickyNote },
-                      { id: 'activity', ar: 'سجل النشاط', en: 'Activity Log', Icon: Activity },
-                      { id: 'toolbox', ar: 'صندوق الأدوات', en: 'Toolbox', Icon: Wrench },
-                    ] as const
-                  ).map(({ id, ar, en, Icon }) => (
-                    <button
-                      key={id}
-                      type="button"
-                      onClick={() => handleSelectTab(id)}
-                      className="inline-flex min-h-[38px] items-center gap-2 rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-bg)] px-3.5 font-semibold hover:border-[var(--cmd-accent)] cursor-pointer"
-                    >
-                      <Icon size={14} className="text-[var(--cmd-primary)]" />
-                      <span>{isAr ? ar : en}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Welcome & Session Experience Settings */}
-              <div className="rounded-[var(--cmd-radius)] border border-[var(--cmd-border)] bg-[var(--cmd-surface)] p-5 space-y-4 text-xs">
-                <h2 className="font-display text-base font-semibold">
-                  {isAr ? 'إعدادات الترحيب الديناميكي وتجربة الجلسة' : 'Dynamic Welcome & Session Settings'}
-                </h2>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
-                  {(
-                    [
-                      { id: 'every_entry', en: 'Every Dashboard Entry', ar: 'عند كل دخول' },
-                      { id: 'once_per_day', en: 'Once Per Day', ar: 'مرة واحدة يومياً' },
-                      { id: 'first_login', en: 'First Login in Session', ar: 'أول تسجيل دخول' },
-                      { id: 'disabled', en: 'Disabled Overlay', ar: 'تعطيل النافذة' },
-                    ] as Array<{ id: WelcomeCadence; en: string; ar: string }>
-                  ).map((opt) => (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() =>
-                        commitPrefs({
-                          ...prefs,
-                          welcome: { ...prefs.welcome, cadence: opt.id },
-                        })
-                      }
-                      className={`min-h-[38px] rounded-lg border px-3 font-semibold cursor-pointer ${
-                        prefs.welcome.cadence === opt.id
-                          ? 'border-[var(--cmd-primary)] bg-[var(--cmd-primary)] text-[var(--cmd-on-primary)]'
-                          : 'border-[var(--cmd-border)] bg-[var(--cmd-bg)]'
-                      }`}
-                    >
-                      {isAr ? opt.ar : opt.en}
-                    </button>
-                  ))}
-                </div>
-
-                <div className="flex flex-wrap gap-6 pt-1">
-                  <label className="inline-flex items-center gap-2 cursor-pointer font-medium">
-                    <input
-                      type="checkbox"
-                      checked={prefs.welcome.showWelcomePanel}
-                      onChange={(e) =>
-                        commitPrefs({
-                          ...prefs,
-                          welcome: { ...prefs.welcome, showWelcomePanel: e.target.checked },
-                        })
-                      }
-                    />
-                    <span>{isAr ? 'إظهار لوحة الترحيب في الرئيسية' : 'Show Welcome Panel on Home'}</span>
-                  </label>
-                  <label className="inline-flex items-center gap-2 cursor-pointer font-medium">
-                    <input
-                      type="checkbox"
-                      checked={prefs.welcome.showExitSummary}
-                      onChange={(e) =>
-                        commitPrefs({
-                          ...prefs,
-                          welcome: { ...prefs.welcome, showExitSummary: e.target.checked },
-                        })
-                      }
-                    />
-                    <span>{isAr ? 'عرض ملخص الجلسة عند المغادرة' : 'Show Session Summary on Exit'}</span>
-                  </label>
-                  <label className="inline-flex items-center gap-2 cursor-pointer font-medium">
-                    <input
-                      type="checkbox"
-                      checked={prefs.identity.showIdentityCard}
-                      onChange={(e) =>
-                        commitPrefs({
-                          ...prefs,
-                          identity: { ...prefs.identity, showIdentityCard: e.target.checked },
-                        })
-                      }
-                    />
-                    <span>{isAr ? 'إظهار بطاقة هوية المطور' : 'Show Developer Identity Card'}</span>
-                  </label>
-                </div>
-              </div>
-
-              {/* Public Site Design Publisher & Cloud Profiles */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                <div className="rounded-[var(--cmd-radius)] border border-[var(--cmd-border)] bg-[var(--cmd-surface)] p-5 space-y-4">
-                  <h2 className="font-display text-base font-semibold">{copy.design.heading}</h2>
-                  <div className="flex flex-wrap items-center gap-3">
-                    <span
-                      className="h-8 w-8 rounded-lg border border-black/15"
-                      style={{ backgroundColor: dayPalette.bg }}
-                    />
-                    <span
-                      className="h-8 w-8 rounded-lg border border-black/15"
-                      style={{ backgroundColor: dayPalette.primary }}
-                    />
-                    <span
-                      className="h-8 w-8 rounded-lg border border-black/15"
-                      style={{ backgroundColor: dayPalette.accent }}
-                    />
-                    <span
-                      className="h-8 w-8 rounded-lg border border-white/15"
-                      style={{ backgroundColor: nightPalette.bg }}
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2 text-xs">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        configDirtyRef.current = true;
-                        setDefaultDarkMode(false);
-                      }}
-                      className={`min-h-[36px] rounded-lg border font-semibold cursor-pointer ${
-                        !defaultDarkMode
-                          ? 'border-[var(--cmd-primary)] bg-[var(--cmd-primary)] text-[var(--cmd-on-primary)]'
-                          : 'border-[var(--cmd-border)] bg-[var(--cmd-bg)]'
-                      }`}
-                    >
-                      {copy.design.dayDefault}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        configDirtyRef.current = true;
-                        setDefaultDarkMode(true);
-                      }}
-                      className={`min-h-[36px] rounded-lg border font-semibold cursor-pointer ${
-                        defaultDarkMode
-                          ? 'border-[var(--cmd-primary)] bg-[var(--cmd-primary)] text-[var(--cmd-on-primary)]'
-                          : 'border-[var(--cmd-border)] bg-[var(--cmd-bg)]'
-                      }`}
-                    >
-                      {copy.design.nightDefault}
-                    </button>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={onOpenVisualStudioOnSite}
-                    className="w-full flex min-h-[38px] items-center justify-center gap-2 rounded-lg bg-[var(--cmd-accent)] text-[#0B1612] px-4 text-xs font-semibold cursor-pointer"
-                  >
-                    <Palette size={14} />
-                    <span>{copy.design.openStudioBtn}</span>
-                  </button>
-                </div>
-
-                <div className="rounded-[var(--cmd-radius)] border border-[var(--cmd-border)] bg-[var(--cmd-surface)] p-5 space-y-3">
-                  <h2 className="font-display text-base font-semibold">
-                    {copy.design.savedProfilesTitle}
-                  </h2>
-                  {cloudProfiles.length === 0 ? (
-                    <p className="text-xs text-[var(--cmd-muted)]">{copy.design.noCloudProfiles}</p>
-                  ) : (
-                    <ul className="space-y-2">
-                      {cloudProfiles.map((prof) => (
-                        <li
-                          key={prof.id}
-                          className="flex items-center justify-between gap-2 rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-bg)] p-2.5 text-xs"
-                        >
-                          <div className="flex items-center gap-2 min-w-0">
-                            <span
-                              className="h-5 w-5 rounded border border-black/15 shrink-0"
-                              style={{ backgroundColor: prof.palette.primary }}
-                            />
-                            <span className="truncate font-semibold">{prof.name}</span>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => onApplyCloudProfile(prof)}
-                            className="rounded-lg bg-[var(--cmd-primary)] px-3 py-1 text-[11px] font-semibold text-[var(--cmd-on-primary)] cursor-pointer"
-                          >
-                            {copy.design.applyBtn}
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              </div>
-
-              {/* Download Button & Countdown Screen Studio */}
-              <DownloadStudioPanel
+          <DashboardTabErrorBoundary
+            lang={lang}
+            resetKey={activeTab}
+            onGoHome={() => handleSelectTab('home')}
+          >
+            {activeTab === 'home' && (
+              <OverviewCommandPanel
                 lang={lang}
-                settings={btnSettings}
-                publishing={publishing}
-                onChange={(updated) => {
+                prefs={prefs}
+                greeting={greeting}
+                applications={cloudApplications}
+                analyticsRows={analyticsRows}
+                downloadEvents={downloadEvents}
+                supportTickets={supportTickets}
+                inquiries={inquiries}
+                subscribers={subscribers}
+                visitors={visitors}
+                notes={notes}
+                activities={activities}
+                blobTotalBytes={blobTotalBytes}
+                blobObjectCount={blobObjectCount}
+                publishedConfigAtMs={publishedConfig?.updatedAtMs ?? null}
+                loadingData={loadingAnalytics}
+                publishingConfig={publishing}
+                syncingCatalog={syncingCatalog}
+                onSelectTab={handleSelectTab}
+                onRefreshData={() => void loadDashboardData()}
+                onSyncStarterCatalog={handleSyncStarterCatalog}
+                onPublishGlobalConfig={handlePublishGlobalConfig}
+                onOpenLiveEditOnSite={onOpenLiveEditOnSite}
+                onCycleGreeting={() => setGreetingSeedOffset((n) => n + 1)}
+                onUpdateIdentity={(nextIdentity: CommandIdentityProfile) => {
+                  commitPrefs({ ...prefs, identity: nextIdentity });
+                  void recordRealAction(
+                    'workspace',
+                    isAr ? 'تحديث هوية المطور' : 'Updated developer identity',
+                    nextIdentity.displayName
+                  );
+                  showToast(isAr ? 'تم تحديث ملف المطور' : 'Developer identity saved');
+                }}
+                onChangeSessionFocus={(focus: SessionFocusArea) => {
+                  commitPrefs({
+                    ...prefs,
+                    welcome: { ...prefs.welcome, sessionFocus: focus },
+                  });
+                }}
+              />
+            )}
+
+            {activeTab === 'analytics' && (
+              <AnalyticsDashboardPanel
+                lang={lang}
+                sanctuaryMode={sanctuaryMode}
+                analyticsRows={analyticsRows}
+                downloadEvents={downloadEvents}
+                applications={cloudApplications}
+                visitors={visitors}
+                subscribers={subscribers}
+                supportTickets={supportTickets}
+                inquiries={inquiries}
+                articlesCount={articles.length}
+                reviewsCount={reviews.length}
+                blobTotalBytes={blobTotalBytes}
+                blobObjectCount={blobObjectCount}
+                loading={loadingAnalytics}
+                onRefresh={loadDashboardData}
+                onToast={showToast}
+              />
+            )}
+
+            {activeTab === 'site_editor' && (
+              <LiveSiteEditorPanel
+                lang={lang}
+                ownerUid={user.uid}
+                initialOverrides={siteOverrides}
+                onRefreshPublicData={onRefreshPublicData}
+                onOpenLiveEditOnSite={() => {
+                  if (onOpenLiveEditOnSite) onOpenLiveEditOnSite();
+                  else onViewPublicSite();
+                }}
+                onJumpToTab={handleSelectTab}
+                onNotify={showToast}
+                onRecordAction={(action, target) => {
+                  void recordRealAction('cms', action, target);
+                }}
+              />
+            )}
+
+            {activeTab === 'catalog' && (
+              <ApplicationsCatalogPanel
+                lang={lang}
+                cloudApplications={cloudApplications}
+                downloadEvents={downloadEvents}
+                promotionsCount={promotionsList.length}
+                copy={copy}
+                siteCopy={siteCopy}
+                editingApp={editingApp}
+                setEditingApp={setEditingApp}
+                savingApp={savingApp}
+                appFormError={appFormError}
+                setAppFormError={setAppFormError}
+                confirmDeleteAppId={confirmDeleteAppId}
+                setConfirmDeleteAppId={setConfirmDeleteAppId}
+                deletingAppId={deletingAppId}
+                syncingCatalog={syncingCatalog}
+                createEmptyAppDraft={createEmptyAppDraft}
+                onSelectTab={handleSelectTab}
+                onViewPublicSite={onViewPublicSite}
+                onSyncStarterCatalog={handleSyncStarterCatalog}
+                onSaveApplication={handleSaveApplication}
+                onDeleteApp={handleDeleteApp}
+                onOpenDownloadBlobPicker={openDownloadBlobPicker}
+              />
+            )}
+
+            {activeTab === 'blob' && (
+              <OwnerBlobWarehouse
+                lang={lang}
+                ownerUid={user.uid}
+                onCreateAppDraft={(draft) => {
+                  setAppFormError(null);
+                  setEditingApp(draft);
+                  handleSelectTab('catalog');
+                }}
+                onAfterBatchImport={async () => {
+                  await onRefreshPublicData();
+                  void recordRealAction('blob', 'Batch imported Blob artifacts to catalog', 'blob-import');
+                }}
+                onToast={showToast}
+              />
+            )}
+
+            {activeTab === 'cms' && (
+              <ExecutiveCms
+                lang={lang}
+                reviews={reviews}
+                articles={articles}
+                applications={cloudApplications}
+                onReloadCms={async () => {
+                  await reloadCms();
+                  void recordRealAction('cms', isAr ? 'تحديث محتوى CMS' : 'Updated CMS content', 'cms');
+                }}
+                onToast={showToast}
+              />
+            )}
+
+            {activeTab === 'promotions' && (
+              <PromotionsManagerPanel
+                lang={lang}
+                promotions={promotionsList}
+                applications={cloudApplications}
+                heroMedia={heroMediaConfig}
+                publishingHero={publishingHero}
+                onPublishHeroMedia={handlePublishHeroMedia}
+                onSavePromotion={handleSavePromotion}
+                onDeletePromotion={handleDeletePromotion}
+                onSyncStarterPromotions={handleSyncStarterPromotions}
+              />
+            )}
+
+            {activeTab === 'ads' && (
+              <AdNetworkPanel
+                lang={lang}
+                ownerUid={user.uid}
+                onConfigSaved={() => void onRefreshPublicData()}
+                onToast={showToast}
+                onRecordAction={(action, target) => void recordRealAction('settings', action, target)}
+              />
+            )}
+
+            {activeTab === 'support' && (
+              <SupportTicketsPanel
+                lang={lang}
+                tickets={supportTickets}
+                loading={loadingTickets}
+                legacyInquiriesCount={inquiries.length}
+                onRefresh={() => void loadDashboardData()}
+                onNotify={showToast}
+                renderLegacyInquiries={() => (
+                  <InquiriesListPanel
+                    lang={lang}
+                    loading={loadingInquiries}
+                    inquiries={filteredInquiries}
+                    copy={copy}
+                    inquirySearch={inquirySearch}
+                    setInquirySearch={setInquirySearch}
+                    inquiryFilter={inquiryFilter}
+                    setInquiryFilter={setInquiryFilter}
+                    confirmDeleteInquiryId={confirmDeleteInquiryId}
+                    setConfirmDeleteInquiryId={setConfirmDeleteInquiryId}
+                    deletingInquiryId={deletingInquiryId}
+                    onInquiryStatus={handleInquiryStatus}
+                    onDeleteInquiry={handleDeleteInquiry}
+                  />
+                )}
+              />
+            )}
+
+            {activeTab === 'inquiries' && (
+              <InquiriesListPanel
+                lang={lang}
+                loading={loadingInquiries}
+                inquiries={filteredInquiries}
+                copy={copy}
+                inquirySearch={inquirySearch}
+                setInquirySearch={setInquirySearch}
+                inquiryFilter={inquiryFilter}
+                setInquiryFilter={setInquiryFilter}
+                confirmDeleteInquiryId={confirmDeleteInquiryId}
+                setConfirmDeleteInquiryId={setConfirmDeleteInquiryId}
+                deletingInquiryId={deletingInquiryId}
+                onInquiryStatus={handleInquiryStatus}
+                onDeleteInquiry={handleDeleteInquiry}
+                showHeader
+              />
+            )}
+
+            {activeTab === 'visitors' && (
+              <VisitorsManagementPanel
+                lang={lang}
+                visitors={visitors}
+                loading={loadingVisitors}
+                onRefresh={() => void loadDashboardData()}
+              />
+            )}
+
+            {activeTab === 'subscribers' && (
+              <SubscribersManagementPanel
+                lang={lang}
+                subscribers={subscribers}
+                loading={loadingSubscribers}
+                getAuthToken={getOwnerAuthToken}
+                onRefresh={() => void loadDashboardData()}
+                onNotify={showToast}
+              />
+            )}
+
+            {activeTab === 'color_lab' && (
+              <ColorLabPanel
+                lang={lang}
+                colorLab={effectiveStudio.colorLab}
+                isDark={resolvedDark}
+                publishingToSite={publishingPalette}
+                onUpdateColorLab={(nextLab, note) =>
+                  commitStudio({ ...studio, colorLab: nextLab }, note)
+                }
+                onFavoritePalette={(name, tokens) => handleAddFavorite('palette', name, tokens)}
+                onPublishToPublicSite={handlePublishColorLabToSite}
+              />
+            )}
+
+            {activeTab === 'visual_studio' && (
+              <VisualStudioPanel
+                lang={lang}
+                studio={effectiveStudio}
+                appearance={effectiveAppearance}
+                motionConfig={prefs.motionStudio}
+                canUndo={undoStack.length > 0}
+                canRedo={redoStack.length > 0}
+                onUndo={handleUndoStudio}
+                onRedo={handleRedoStudio}
+                onUpdateStudio={(nextStudio, note) => commitStudio(nextStudio, note)}
+                onAddFavorite={handleAddFavorite}
+              />
+            )}
+
+            {activeTab === 'appearance' && (
+              <AppearanceLayoutLab
+                lang={lang}
+                appearance={effectiveAppearance}
+                layout={prefs.layout}
+                personalization={effectiveStudio.personalization}
+                resolvedDark={resolvedDark}
+                onUpdateAppearance={(nextApp: CommandAppearanceSettings, note?: string) => {
+                  commitPrefs({ ...prefs, appearance: nextApp });
+                  if (note) void recordRealAction('workspace', note, 'appearance');
+                }}
+                onUpdateLayout={(nextLayout: CommandLayoutSettings, note?: string) => {
+                  commitPrefs({ ...prefs, layout: nextLayout });
+                  if (note) void recordRealAction('workspace', note, 'layout');
+                }}
+                onUpdatePersonalization={(nextPers, note) =>
+                  commitStudio({ ...studio, personalization: nextPers }, note)
+                }
+                onRestoreOfficialIdentity={() => {
+                  const reset = createDefaultPreferences(user.uid, user.displayName);
+                  const resetStudio = createDefaultCreativeStudio(user.uid);
+                  commitPrefs({
+                    ...prefs,
+                    appearance: DEFAULT_APPEARANCE_SETTINGS,
+                    motionStudio: reset.motionStudio,
+                  });
+                  commitStudio({
+                    ...studio,
+                    colorLab: resetStudio.colorLab,
+                    motionExtreme: resetStudio.motionExtreme,
+                    pageOverrides: {},
+                    sectionOverrides: {},
+                    componentOverrides: {},
+                  });
+                  showToast(
+                    isAr ? 'تمت استعادة هوية Family Apps الرسمية' : 'Family Apps identity restored'
+                  );
+                }}
+              />
+            )}
+
+            {activeTab === 'profiles_hub' && (
+              <CreativeProfilesHub
+                lang={lang}
+                studio={effectiveStudio}
+                appearance={effectiveAppearance}
+                isDark={resolvedDark}
+                previewProfile={previewProfile}
+                previewExperiment={previewExperiment}
+                onStartPreviewProfile={(p) => {
+                  setPreviewExperiment(null);
+                  setPreviewProfile(p);
+                }}
+                onApplyProfile={handleApplyWorkspaceProfile}
+                onStartPreviewExperiment={(exp) => {
+                  setPreviewProfile(null);
+                  setPreviewExperiment(exp);
+                }}
+                onPromoteExperiment={(exp) => {
+                  commitStudio(
+                    {
+                      ...studio,
+                      colorLab: { ...studio.colorLab, tokens: { ...exp.colors } },
+                      motionExtreme: {
+                        ...studio.motionExtreme,
+                        ambientId: exp.ambientId,
+                        transitionId: exp.transitionId,
+                        interactiveEffects: [...exp.interactiveEffects],
+                      },
+                    },
+                    isAr ? `ترقية التجربة للحي: ${exp.name}` : `Promoted experiment: ${exp.name}`
+                  );
+                  showToast(isAr ? 'تم اعتماد التجربة بنجاح' : 'Experiment promoted to live');
+                }}
+                onUpdateStudio={(nextStudio, note) => commitStudio(nextStudio, note)}
+                onApplySurpriseConfig={(cfg) => {
+                  commitPrefs({
+                    ...prefs,
+                    appearance: {
+                      ...prefs.appearance,
+                      cornerRadiusPx: cfg.cornerRadiusPx,
+                      shadowIntensity: cfg.shadowIntensity,
+                    },
+                    motionStudio: {
+                      ...prefs.motionStudio,
+                      presetId: cfg.ambientId,
+                    },
+                  });
+                  commitStudio(
+                    {
+                      ...studio,
+                      colorLab: { ...studio.colorLab, tokens: { ...cfg.colors } },
+                      motionExtreme: {
+                        ...studio.motionExtreme,
+                        ambientId: cfg.ambientId,
+                        transitionId: cfg.transitionId,
+                        interactiveEffects: [...cfg.interactiveEffects],
+                      },
+                    },
+                    `Applied Surprise Me: ${cfg.titleEn}`
+                  );
+                  showToast(isAr ? `تم تطبيق: ${cfg.titleAr}` : `Applied: ${cfg.titleEn}`);
+                }}
+                onAddFavorite={handleAddFavorite}
+              />
+            )}
+
+            {activeTab === 'notes' && (
+              <DeveloperNotesWorkspace
+                lang={lang}
+                ownerUid={user.uid}
+                notes={notes}
+                loading={loadingNotes}
+                onSaveNote={handleSaveNote}
+                onDeleteNote={handleDeleteNote}
+              />
+            )}
+
+            {activeTab === 'activity' && (
+              <DeveloperActivityTimeline
+                lang={lang}
+                events={activities}
+                loading={loadingActivities}
+                onRefresh={async () => {
+                  setLoadingActivities(true);
+                  try {
+                    const rows = await fetchDeveloperActivity(user.uid);
+                    setActivities(rows);
+                  } finally {
+                    setLoadingActivities(false);
+                  }
+                }}
+              />
+            )}
+
+            {activeTab === 'toolbox' && (
+              <DeveloperToolbox
+                lang={lang}
+                appsCount={cloudApplications.length}
+                newInquiriesCount={newInquiriesCount}
+                notesCount={notes.length}
+                onSelectTab={handleSelectTab}
+                onOpenVisualStudioOnSite={onOpenVisualStudioOnSite}
+                onSyncStarterCatalog={handleSyncStarterCatalog}
+                onCopyPrivatePortalUrl={() => void handleCopyPrivateUrl()}
+              />
+            )}
+
+            {activeTab === 'settings' && (
+              <SitePublishSettingsPanel
+                lang={lang}
+                ownerUid={user.uid}
+                copy={copy}
+                prefs={prefs}
+                onUpdatePrefs={commitPrefs}
+                defaultDarkMode={defaultDarkMode}
+                setDefaultDarkMode={setDefaultDarkMode}
+                dayPalette={dayPalette}
+                nightPalette={nightPalette}
+                cloudProfiles={cloudProfiles}
+                onApplyCloudProfile={onApplyCloudProfile}
+                btnSettings={btnSettings}
+                onChangeBtnSettings={(updated) => {
                   configDirtyRef.current = true;
                   setBtnSettings(updated);
                   try {
@@ -3535,194 +2563,48 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                   }
                   onUpdateDownloadSettings?.(updated);
                 }}
-                onPublishNow={handlePublishGlobalConfig}
-              />
-
-              {/* WIRD App Update Manifest (version.json) Manager */}
-              <WirdUpdateSettingsPanel
-                lang={lang}
-                ownerUid={user.uid}
-                onSaved={(manifest) => {
+                publishing={publishing}
+                onPublishGlobalConfig={handlePublishGlobalConfig}
+                announcementEnabled={announcementEnabled}
+                setAnnouncementEnabled={setAnnouncementEnabled}
+                announcementEn={announcementEn}
+                setAnnouncementEn={setAnnouncementEn}
+                announcementAr={announcementAr}
+                setAnnouncementAr={setAnnouncementAr}
+                sponsorshipEnabled={sponsorshipEnabled}
+                setSponsorshipEnabled={setSponsorshipEnabled}
+                sponsorshipPartnerName={sponsorshipPartnerName}
+                setSponsorshipPartnerName={setSponsorshipPartnerName}
+                sponsorshipPartnerUrl={sponsorshipPartnerUrl}
+                setSponsorshipPartnerUrl={setSponsorshipPartnerUrl}
+                sponsorshipLabelEn={sponsorshipLabelEn}
+                setSponsorshipLabelEn={setSponsorshipLabelEn}
+                sponsorshipLabelAr={sponsorshipLabelAr}
+                setSponsorshipLabelAr={setSponsorshipLabelAr}
+                privateUrl={privateUrl}
+                copiedLink={copiedLink}
+                onCopyPrivateUrl={handleCopyPrivateUrl}
+                markConfigDirty={() => {
+                  configDirtyRef.current = true;
+                }}
+                onSelectTab={handleSelectTab}
+                onRecordWirdUpdate={(versionName) => {
                   void recordRealAction(
                     'settings',
                     isAr
-                      ? `تحديث ملف إصدار وِرد إلى v${manifest.versionName}`
-                      : `Updated WIRD release manifest to v${manifest.versionName}`,
+                      ? `تحديث ملف إصدار وِرد إلى v${versionName}`
+                      : `Updated WIRD release manifest to v${versionName}`,
                     'app_updates/wird',
                     'wird'
                   );
                 }}
               />
-
-              {/* Private URL + Announcements + Sponsorship */}
-              <div className="rounded-[var(--cmd-radius)] border border-[var(--cmd-border)] bg-[var(--cmd-surface)] p-5 space-y-3 text-xs">
-                <span className="block font-semibold">{copy.settings.privateLinkLabel}</span>
-                <div className="flex flex-wrap gap-2">
-                  <input
-                    dir="ltr"
-                    type="text"
-                    readOnly
-                    value={privateUrl}
-                    className="min-h-[38px] flex-1 min-w-[220px] rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-bg)] px-3 font-mono"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => void handleCopyPrivateUrl()}
-                    className="inline-flex min-h-[38px] items-center gap-2 rounded-lg bg-[var(--cmd-primary)] px-4 font-semibold text-[var(--cmd-on-primary)] cursor-pointer"
-                  >
-                    {copiedLink ? <Check size={14} /> : <Copy size={14} />}
-                    <span>{copiedLink ? copy.settings.copied : copy.settings.copyLinkBtn}</span>
-                  </button>
-                </div>
-                <p className="text-[var(--cmd-muted)]">{copy.settings.shortcutTip}</p>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5 text-xs">
-                <div className="rounded-[var(--cmd-radius)] border border-[var(--cmd-border)] bg-[var(--cmd-surface)] p-5 space-y-3">
-                  <h2 className="font-display text-base font-semibold">
-                    {copy.settings.announcementHeading}
-                  </h2>
-                  <label className="inline-flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={announcementEnabled}
-                      onChange={(e) => {
-                        configDirtyRef.current = true;
-                        setAnnouncementEnabled(e.target.checked);
-                      }}
-                    />
-                    <span className="font-medium">{copy.settings.announcementEnable}</span>
-                  </label>
-                  <input
-                    dir="ltr"
-                    type="text"
-                    maxLength={180}
-                    value={announcementEn}
-                    onChange={(e) => {
-                      configDirtyRef.current = true;
-                      setAnnouncementEn(e.target.value);
-                    }}
-                    placeholder={copy.settings.announcementEn}
-                    className="min-h-[38px] w-full rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-bg)] px-3"
-                  />
-                  <input
-                    dir="rtl"
-                    type="text"
-                    maxLength={180}
-                    value={announcementAr}
-                    onChange={(e) => {
-                      configDirtyRef.current = true;
-                      setAnnouncementAr(e.target.value);
-                    }}
-                    placeholder={copy.settings.announcementAr}
-                    className="min-h-[38px] w-full rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-bg)] px-3"
-                  />
-                </div>
-
-                <div className="rounded-[var(--cmd-radius)] border border-[var(--cmd-border)] bg-[var(--cmd-surface)] p-5 space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h2 className="font-display text-base font-semibold">
-                      {copy.settings.sponsorshipHeading}
-                    </h2>
-                    <button
-                      type="button"
-                      onClick={() => handleSelectTab('ads')}
-                      className="text-[11px] font-semibold text-[var(--cmd-primary)] hover:underline cursor-pointer"
-                    >
-                      {isAr ? 'إدارة إعلانات Adsterra الحقيقية ←' : 'Open Real Ad Network Panel →'}
-                    </button>
-                  </div>
-                  <p className="text-[11px] text-[var(--cmd-muted)] leading-relaxed">
-                    {isAr
-                      ? 'هذه الخانة مخصصة فقط لشراكة رسمية مباشرة مع رابط موثق. لإدارة شبكة الإعلانات الحقيقية (Adsterra) والتقارير والأمان العائلي، استخدم تبويب «إدارة الإعلانات».'
-                      : 'This field is reserved strictly for a real direct sponsor link. Use the Ad Network tab to manage genuine Adsterra placements, API reporting, and brand safety.'}
-                  </p>
-                  <label className="inline-flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={sponsorshipEnabled}
-                      onChange={(e) => {
-                        configDirtyRef.current = true;
-                        setSponsorshipEnabled(e.target.checked);
-                      }}
-                    />
-                    <span className="font-medium">{copy.settings.sponsorshipEnable}</span>
-                  </label>
-                  <input
-                    type="text"
-                    maxLength={80}
-                    value={sponsorshipPartnerName}
-                    onChange={(e) => {
-                      configDirtyRef.current = true;
-                      setSponsorshipPartnerName(e.target.value);
-                    }}
-                    placeholder={copy.settings.sponsorshipPartnerName}
-                    className="min-h-[38px] w-full rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-bg)] px-3"
-                  />
-                  <input
-                    dir="ltr"
-                    type="url"
-                    maxLength={300}
-                    value={sponsorshipPartnerUrl}
-                    onChange={(e) => {
-                      configDirtyRef.current = true;
-                      setSponsorshipPartnerUrl(e.target.value);
-                    }}
-                    placeholder={copy.settings.sponsorshipPartnerUrl}
-                    className="min-h-[38px] w-full rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-bg)] px-3 font-mono"
-                  />
-                  <div className="grid grid-cols-2 gap-2">
-                    <input
-                      dir="ltr"
-                      type="text"
-                      value={sponsorshipLabelEn}
-                      onChange={(e) => {
-                        configDirtyRef.current = true;
-                        setSponsorshipLabelEn(e.target.value);
-                      }}
-                      placeholder={copy.settings.sponsorshipLabelEn}
-                      className="min-h-[36px] rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-bg)] px-3"
-                    />
-                    <input
-                      dir="rtl"
-                      type="text"
-                      value={sponsorshipLabelAr}
-                      onChange={(e) => {
-                        configDirtyRef.current = true;
-                        setSponsorshipLabelAr(e.target.value);
-                      }}
-                      placeholder={copy.settings.sponsorshipLabelAr}
-                      className="min-h-[36px] rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-bg)] px-3"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-4 rounded-[var(--cmd-radius)] border border-[var(--cmd-border)] bg-[var(--cmd-surface)] p-5">
-                <div className="text-xs text-[var(--cmd-muted)] space-y-0.5">
-                  <span className="block font-semibold text-[var(--cmd-text)]">
-                    {copy.settings.runtimeInfoHeading}
-                  </span>
-                  <span dir="ltr" className="block font-mono">
-                    {FIREBASE_RUNTIME_META.projectId} · {FIREBASE_RUNTIME_META.databaseId}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  disabled={publishing}
-                  onClick={() => void handlePublishGlobalConfig()}
-                  className="inline-flex min-h-[40px] items-center gap-2 rounded-lg bg-[var(--cmd-primary)] px-6 text-xs font-semibold text-[var(--cmd-on-primary)] cursor-pointer"
-                >
-                  <Send size={14} />
-                  <span>{publishing ? copy.publishing : copy.settings.saveSettingsBtn}</span>
-                </button>
-              </div>
-            </div>
-          )}
+            )}
+          </DashboardTabErrorBoundary>
         </main>
       </div>
 
-      {/* Mobile Bottom Dock (Clean, non-crowded 4 quick destinations + drawer trigger) */}
+      {/* Mobile Quick Navigation Bar */}
       {!focusModeActive && (
         <nav
           aria-label="Mobile quick navigation"
@@ -3758,6 +2640,8 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
           </button>
         </nav>
       )}
+
+      {/* Blob APK/Release Picker Modal */}
       {downloadBlobPickerOpen && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
@@ -3795,15 +2679,15 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                 <p>
                   {downloadBlobReason === 'invalid_token'
                     ? isAr
-                      ? 'تم العثور على BLOB_READ_WRITE_TOKEN لكن Vercel رفض الصلاحية أو يخص مخزناً مختلفاً. افتح تبويب المستودع لمعرفة التفاصيل وتحديث التوكن.'
-                      : 'BLOB_READ_WRITE_TOKEN was rejected by Vercel Blob or belongs to a different store. Open the Blob Warehouse tab for details.'
+                      ? 'تم العثور على BLOB_READ_WRITE_TOKEN لكن Vercel رفض الصلاحية. افتح تبويب المستودع للمراجعة.'
+                      : 'BLOB_READ_WRITE_TOKEN was rejected by Vercel Blob. Open the Blob Storage tab for details.'
                     : downloadBlobReason === 'api_unavailable'
-                      ? isAr
-                        ? 'تعذر الوصول إلى مسار ‎/api/blob/list‎ في هذه البيئة. تأكد من نشر ملفات ‎api/blob/*‎ إلى Vercel أو ألصق رابط التحميل مباشرة.'
-                        : 'Could not reach /api/blob/list in this environment. Deploy api/blob/* to Vercel or paste the download URL directly.'
-                      : isAr
-                        ? 'المستودع غير مفعّل في هذه البيئة (بانتظار BLOB_READ_WRITE_TOKEN). يمكنك لصق رابط Blob مباشرة.'
-                        : 'Blob storage is not configured here (missing BLOB_READ_WRITE_TOKEN). You can paste the direct URL instead.'}
+                    ? isAr
+                      ? 'تعذر الوصول إلى مسار ‎/api/blob/list‎ في هذه البيئة. يمكنك لصق رابط التحميل مباشرة.'
+                      : 'Could not reach /api/blob/list in this environment. You can paste a direct URL.'
+                    : isAr
+                    ? 'المستودع غير مفعّل في هذه البيئة (بانتظار BLOB_READ_WRITE_TOKEN).'
+                    : 'Blob storage is not configured here (missing BLOB_READ_WRITE_TOKEN).'}
                 </p>
                 <button
                   type="button"
@@ -3813,7 +2697,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                   }}
                   className="inline-flex min-h-[34px] items-center rounded-lg border border-[var(--cmd-border)] px-3 font-semibold text-[var(--cmd-text)] cursor-pointer"
                 >
-                  {isAr ? 'فتح صفحة المستودع' : 'Open Blob Warehouse'}
+                  {isAr ? 'فتح صفحة المستودع' : 'Open Blob Storage'}
                 </button>
               </div>
             ) : downloadBlobItems.length === 0 ? (

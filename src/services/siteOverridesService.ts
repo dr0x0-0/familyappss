@@ -74,7 +74,6 @@ export async function fetchLiveSiteOverrides(): Promise<SiteOverridesDoc | null>
 export function subscribeLiveSiteOverrides(
   onData: (overrides: SiteOverridesDoc | null) => void
 ): Unsubscribe {
-  const path = 'site_overrides/live';
   return onSnapshot(
     doc(db, 'site_overrides', 'live'),
     (snap) => {
@@ -85,7 +84,8 @@ export function subscribeLiveSiteOverrides(
       onData(mapDocToSiteOverrides(snap.data() as Record<string, unknown>));
     },
     (error) => {
-      handleFirestoreError(error, OperationType.GET, path);
+      console.warn('Firestore snapshot warning (site_overrides/live):', error);
+      onData(null);
     }
   );
 }
@@ -93,7 +93,6 @@ export function subscribeLiveSiteOverrides(
 export function subscribePublishedSiteConfig(
   onData: (config: PublishedSiteConfig | null) => void
 ): Unsubscribe {
-  const path = 'site_config/published';
   return onSnapshot(
     doc(db, 'site_config', 'published'),
     (snap) => {
@@ -104,7 +103,8 @@ export function subscribePublishedSiteConfig(
       onData(mapDocToPublishedConfig(snap.data() as Record<string, unknown>));
     },
     (error) => {
-      handleFirestoreError(error, OperationType.GET, path);
+      console.warn('Firestore snapshot warning (site_overrides/live):', error);
+      onData(null);
     }
   );
 }

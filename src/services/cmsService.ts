@@ -40,8 +40,8 @@ export async function saveAppReview(review: Omit<AppReviewItem, 'createdAtMs'>):
   try {
     await setDoc(doc(db, 'app_reviews', review.id), {
       id: review.id,
-      appId: review.appId,
-      authorName: sanitizePlainText(review.authorName).slice(0, 50),
+      appId: sanitizePlainText(review.appId).slice(0, 64) || 'wird',
+      authorName: sanitizePlainText(review.authorName).slice(0, 50) || 'Visitor',
       rating: Math.min(5, Math.max(1, review.rating)),
       commentEn: sanitizePlainText(review.commentEn).slice(0, 400),
       commentAr: sanitizePlainText(review.commentAr).slice(0, 400),
@@ -126,7 +126,15 @@ export async function saveSiteArticle(article: Omit<SiteArticleItem, 'publishedA
   try {
     await setDoc(doc(db, 'site_articles', article.id), {
       id: article.id,
-      slug: article.slug.trim().toLowerCase().slice(0, 64),
+      slug:
+        article.slug
+          .trim()
+          .toLowerCase()
+          .replace(/[^a-z0-9-]+/g, '-')
+          .replace(/^-+|-+$/g, '')
+          .slice(0, 64) ||
+        article.id.toLowerCase().replace(/[^a-z0-9-]+/g, '-').slice(0, 64) ||
+        'article',
       appId: sanitizePlainText(article.appId || '').slice(0, 64),
       titleEn: sanitizePlainText(article.titleEn).slice(0, 120),
       titleAr: sanitizePlainText(article.titleAr).slice(0, 120),

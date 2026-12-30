@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createDefaultPreferences } from './src/data/commandCenterData';
+import { buildDeveloperPreferencesWritePayload } from './src/utils/commandCenterPrefs';
 import {
   AUTHORIZED_OWNER_EMAIL,
   BLUEPRINT_CONSTRAINTS,
@@ -9,7 +11,7 @@ import {
 interface SimulatedRequestContext {
   auth: { uid: string; email: string; emailVerified: boolean } | null;
   operation: 'get' | 'list' | 'create' | 'update' | 'delete';
-  collection: 'inquiries' | 'site_config' | 'site_overrides' | 'applications' | 'analytics_daily' | 'owner_profiles' | 'app_reviews' | 'site_articles';
+  collection: 'inquiries' | 'site_config' | 'site_overrides' | 'applications' | 'analytics_daily' | 'owner_profiles' | 'app_reviews' | 'site_articles' | 'dev_preferences';
   docId: string;
   payload?: Record<string, unknown>;
   existing?: Record<string, unknown>;
@@ -92,6 +94,58 @@ function evaluateRulePolicy(ctx: SimulatedRequestContext): 'ALLOW' | 'PERMISSION
     case 'site_articles': {
       if (ctx.operation === 'get' || ctx.operation === 'list') return 'ALLOW';
       return isOwner ? 'ALLOW' : 'PERMISSION_DENIED';
+    }
+    case 'dev_preferences': {
+      if (!isOwner) return 'PERMISSION_DENIED';
+      if (ctx.operation === 'get') {
+        return ctx.docId === ctx.auth?.uid || ctx.existing?.ownerId === ctx.auth?.uid
+          ? 'ALLOW'
+          : 'PERMISSION_DENIED';
+      }
+      if (ctx.operation === 'list' || ctx.operation === 'delete') {
+        return ctx.existing?.ownerId === ctx.auth?.uid ? 'ALLOW' : 'PERMISSION_DENIED';
+      }
+      const d = ctx.payload || {};
+      const reqTop = [
+        'id',
+        'ownerId',
+        'identity',
+        'welcome',
+        'appearance',
+        'motionStudio',
+        'customMotionProfiles',
+        'layout',
+        'updatedAt',
+      ];
+      const topKeys = Object.keys(d);
+      if (topKeys.length !== reqTop.length || !reqTop.every((k) => topKeys.includes(k))) {
+        return 'PERMISSION_DENIED';
+      }
+      if (d.id !== ctx.docId || d.ownerId !== ctx.auth?.uid) {
+        return 'PERMISSION_DENIED';
+      }
+      const ap = d.appearance as Record<string, unknown>;
+      const ms = d.motionStudio as Record<string, unknown>;
+      const lay = d.layout as Record<string, unknown>;
+      if (
+        typeof ap?.surfaceTransparency !== 'number' ||
+        ap.surfaceTransparency < 60 ||
+        ap.surfaceTransparency > 100 ||
+        typeof ap?.borderStrength !== 'number' ||
+        ap.borderStrength < 5 ||
+        ap.borderStrength > 45 ||
+        typeof ms?.speed !== 'number' ||
+        ms.speed < 0.3 ||
+        ms.speed > 2.0 ||
+        !Array.isArray(lay?.widgets) ||
+        lay.widgets.length < 1 ||
+        lay.widgets.length > 12 ||
+        typeof lay?.lastActiveTab !== 'string' ||
+        lay.lastActiveTab.length > 32
+      ) {
+        return 'PERMISSION_DENIED';
+      }
+      return 'ALLOW';
     }
   }
 }
@@ -285,5 +339,64 @@ test('site_overrides enforces public read-only get and verified owner-only mutat
       payload: { updatedBy: 'owner-uid' },
     }),
     'ALLOW'
+  );
+});
+
+test('dev_preferences sanitized write payload satisfies verified owner Firestore rules even with corrupted cache inputs', () => {
+  const uid = 'S4UkIlojtqOxQZuYRjlkWohkdhR2';
+  const ownerAuth = { uid, email: AUTHORIZED_OWNER_EMAIL, emailVerified: true };
+  const defaults = createDefaultPreferences(uid, 'Mohammed Elsir');
+  const dirtyPrefs = {
+    ...defaults,
+    identity: {
+      ...defaults.identity,
+      displayName: '   ',
+      avatarInitials: '',
+      roleTitleEn: undefined as unknown as string,
+    },
+    appearance: {
+      ...defaults.appearance,
+      customAccentHex: 'not-a-hex',
+      surfaceTransparency: 20,
+      borderStrength: 99,
+      cornerRadiusPx: 2,
+    },
+    motionStudio: {
+      ...defaults.motionStudio,
+      speed: 9.5,
+      transitionDurationMs: 10,
+    },
+    layout: {
+      ...defaults.layout,
+      widgets: [],
+      lastActiveTab: 'ads' as const,
+    },
+  };
+
+  const payload = {
+    ...buildDeveloperPreferencesWritePayload(dirtyPrefs, uid),
+    updatedAt: 'server',
+  };
+
+  assert.equal(
+    evaluateRulePolicy({
+      auth: ownerAuth,
+      operation: 'create',
+      collection: 'dev_preferences',
+      docId: uid,
+      payload,
+    }),
+    'ALLOW'
+  );
+
+  assert.equal(
+    evaluateRulePolicy({
+      auth: { uid, email: 'attacker@gmail.com', emailVerified: true },
+      operation: 'update',
+      collection: 'dev_preferences',
+      docId: uid,
+      payload,
+    }),
+    'PERMISSION_DENIED'
   );
 });
