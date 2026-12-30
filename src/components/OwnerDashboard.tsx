@@ -167,6 +167,7 @@ import { LiveSiteEditorPanel } from './command-center/LiveSiteEditorPanel';
 import { VisitorsManagementPanel } from './command-center/VisitorsManagementPanel';
 import { SubscribersManagementPanel } from './command-center/SubscribersManagementPanel';
 import { SupportTicketsPanel } from './command-center/SupportTicketsPanel';
+import { AdNetworkPanel } from './command-center/AdNetworkPanel';
 import type { SiteOverridesDoc } from '../types/siteOverrides';
 import type {
   CreativeStudioDocument,
@@ -289,6 +290,26 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
     readUnsavedCreativeStudioDraft(user.uid)
   );
   const saveTimerRef = useRef<number | null>(null);
+  const studioRef = useRef<CreativeStudioDocument>(studio);
+  const undoStackRef = useRef<CreativeStudioDocument[]>(undoStack);
+  const redoStackRef = useRef<CreativeStudioDocument[]>(redoStack);
+  useEffect(() => {
+    studioRef.current = studio;
+  }, [studio]);
+  useEffect(() => {
+    undoStackRef.current = undoStack;
+  }, [undoStack]);
+  useEffect(() => {
+    redoStackRef.current = redoStack;
+  }, [redoStack]);
+  useEffect(() => {
+    return () => {
+      if (saveTimerRef.current !== null) {
+        window.clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = null;
+      }
+    };
+  }, []);
   const [activeTab, setActiveTab] = useState<CommandTabId>(initialTab ?? 'home');
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
 
@@ -524,11 +545,13 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
 
   const commitStudio = useCallback(
     (next: CreativeStudioDocument, note?: string, pushHistory = true) => {
+      const current = studioRef.current;
       const stamped = { ...next, updatedAtMs: Date.now() };
       if (pushHistory) {
-        setUndoStack((prev) => [...prev.slice(-39), studio]);
+        setUndoStack((prev) => [...prev.slice(-39), current]);
         setRedoStack([]);
       }
+      studioRef.current = stamped;
       setStudio(stamped);
       saveUnsavedCreativeStudioDraft(stamped);
       setSaveState('unsaved');
@@ -544,32 +567,38 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
         void recordRealAction('design', note, stamped.motionExtreme.ambientId);
       }
     },
-    [persistStudioNow, recordRealAction, studio]
+    [persistStudioNow, recordRealAction]
   );
 
   const handleUndoStudio = useCallback(() => {
-    if (undoStack.length === 0) return;
-    const prevDoc = undoStack[undoStack.length - 1];
+    const stack = undoStackRef.current;
+    if (stack.length === 0) return;
+    const current = studioRef.current;
+    const prevDoc = stack[stack.length - 1];
     setUndoStack((u) => u.slice(0, -1));
-    setRedoStack((r) => [studio, ...r.slice(0, 39)]);
+    setRedoStack((r) => [current, ...r.slice(0, 39)]);
+    studioRef.current = prevDoc;
     setStudio(prevDoc);
     saveUnsavedCreativeStudioDraft(prevDoc);
     setSaveState('unsaved');
     if (saveTimerRef.current !== null) window.clearTimeout(saveTimerRef.current);
     saveTimerRef.current = window.setTimeout(() => void persistStudioNow(prevDoc), 1300);
-  }, [persistStudioNow, studio, undoStack]);
+  }, [persistStudioNow]);
 
   const handleRedoStudio = useCallback(() => {
-    if (redoStack.length === 0) return;
-    const nextDoc = redoStack[0];
+    const stack = redoStackRef.current;
+    if (stack.length === 0) return;
+    const current = studioRef.current;
+    const nextDoc = stack[0];
     setRedoStack((r) => r.slice(1));
-    setUndoStack((u) => [...u.slice(-39), studio]);
+    setUndoStack((u) => [...u.slice(-39), current]);
+    studioRef.current = nextDoc;
     setStudio(nextDoc);
     saveUnsavedCreativeStudioDraft(nextDoc);
     setSaveState('unsaved');
     if (saveTimerRef.current !== null) window.clearTimeout(saveTimerRef.current);
     saveTimerRef.current = window.setTimeout(() => void persistStudioNow(nextDoc), 1300);
-  }, [persistStudioNow, redoStack, studio]);
+  }, [persistStudioNow]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -653,18 +682,23 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
     [commitPrefs, commitStudio, isAr, prefs, showToast, studio]
   );
 
-  // Load CMS
+  // Load CMS (merges errors cleanly without clobbering unrelated dashboard errors)
   const reloadCms = useCallback(async () => {
+    const revPrefix = isAr ? 'التقييمات:' : 'Reviews:';
+    const artPrefix = isAr ? 'المقالات:' : 'Articles:';
     const [revsRes, artsRes] = await Promise.allSettled([
       fetchAllReviews(),
       fetchAllArticles(),
     ]);
     const cmsErrs: string[] = [];
     if (revsRes.status === 'fulfilled') setReviews(revsRes.value);
-    else cmsErrs.push(`${isAr ? 'التقييمات' : 'Reviews'}: ${formatCloudError(revsRes.reason, isAr)}`);
+    else cmsErrs.push(`${revPrefix} ${formatCloudError(revsRes.reason, isAr)}`);
     if (artsRes.status === 'fulfilled') setArticles(artsRes.value);
-    else cmsErrs.push(`${isAr ? 'المقالات' : 'Articles'}: ${formatCloudError(artsRes.reason, isAr)}`);
-    if (cmsErrs.length > 0) setLoadErrors(cmsErrs);
+    else cmsErrs.push(`${artPrefix} ${formatCloudError(artsRes.reason, isAr)}`);
+    setLoadErrors((prev) => [
+      ...prev.filter((e) => !e.startsWith(revPrefix) && !e.startsWith(artPrefix)),
+      ...cmsErrs,
+    ]);
   }, [isAr]);
 
   // Initial Dashboard Hydration (Parallel Firestore Loads with honest error reporting)
@@ -757,9 +791,16 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
       else nextErrors.push(`${isAr ? 'الإعلانات' : 'Promotions'}: ${formatCloudError(promosRes.reason, isAr)}`);
 
       if (visitorsRes.status === 'fulfilled') setVisitors(visitorsRes.value);
+      else nextErrors.push(`${isAr ? 'الزوار' : 'Visitors'}: ${formatCloudError(visitorsRes.reason, isAr)}`);
+
       if (dlEventsRes.status === 'fulfilled') setDownloadEvents(dlEventsRes.value);
+      else nextErrors.push(`${isAr ? 'أحداث التحميل' : 'Download Events'}: ${formatCloudError(dlEventsRes.reason, isAr)}`);
+
       if (subsRes.status === 'fulfilled') setSubscribers(subsRes.value);
+      else nextErrors.push(`${isAr ? 'المشتركون' : 'Subscribers'}: ${formatCloudError(subsRes.reason, isAr)}`);
+
       if (ticketsRes.status === 'fulfilled') setSupportTickets(ticketsRes.value);
+      else nextErrors.push(`${isAr ? 'تذاكر الدعم' : 'Support Tickets'}: ${formatCloudError(ticketsRes.reason, isAr)}`);
       if (blobRes.status === 'fulfilled' && blobRes.value.configured) {
         const bytes = blobRes.value.blobs.reduce((acc, item) => acc + (Number(item.size) || 0), 0);
         setBlobTotalBytes(bytes);
@@ -1424,6 +1465,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
       badge: cloudApplications.length,
     },
     { id: 'analytics', label: isAr ? 'التحليلات' : 'Analytics', Icon: BarChart3 },
+    { id: 'ads', label: isAr ? 'إدارة الإعلانات' : 'Ad Network', Icon: Megaphone },
     {
       id: 'visitors',
       label: isAr ? 'الزوار' : 'Visitors',
@@ -1668,21 +1710,43 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                 <button
                   type="button"
                   onClick={() => {
+                    const currentMode = resolvedDark ? 'dark' : 'light';
                     const nextDark = !resolvedDark;
+                    const nextMode = nextDark ? 'dark' : 'light';
+                    let restoredTokens: FullColorTokens | null = null;
+                    try {
+                      window.localStorage.setItem(
+                        `fa_cmd_mode_tokens_${user.uid}_${currentMode}`,
+                        JSON.stringify(studio.colorLab.tokens)
+                      );
+                      const savedRaw = window.localStorage.getItem(
+                        `fa_cmd_mode_tokens_${user.uid}_${nextMode}`
+                      );
+                      if (savedRaw) {
+                        const parsed = JSON.parse(savedRaw) as FullColorTokens;
+                        if (parsed && typeof parsed.background === 'string' && typeof parsed.primary === 'string') {
+                          restoredTokens = parsed;
+                        }
+                      }
+                    } catch {
+                      // Ignore storage restrictions
+                    }
                     commitPrefs({
                       ...prefs,
                       appearance: {
                         ...prefs.appearance,
-                        themeMode: nextDark ? 'dark' : 'light',
+                        themeMode: nextMode,
                       },
                     });
                     commitStudio({
                       ...studio,
                       colorLab: {
                         ...studio.colorLab,
-                        tokens: nextDark
-                          ? createDefaultDarkColorTokens()
-                          : createDefaultLightColorTokens(),
+                        tokens:
+                          restoredTokens ||
+                          (nextDark
+                            ? createDefaultDarkColorTokens()
+                            : createDefaultLightColorTokens()),
                       },
                     });
                   }}
@@ -2655,6 +2719,23 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
           )}
 
           {/* ============================================================== */}
+          {/* REAL ADVERTISING NETWORK CONTROL PANEL (ADSTERRA)              */}
+          {/* ============================================================== */}
+          {activeTab === 'ads' && (
+            <AdNetworkPanel
+              lang={lang}
+              ownerUid={user.uid}
+              onConfigSaved={() => {
+                void onRefreshPublicData();
+              }}
+              onToast={showToast}
+              onRecordAction={(action, target) => {
+                void recordRealAction('settings', action, target);
+              }}
+            />
+          )}
+
+          {/* ============================================================== */}
           {/* TAB 5: INQUIRIES INBOX                                         */}
           {/* ============================================================== */}
           {activeTab === 'inquiries' && (
@@ -2733,7 +2814,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
 
                       <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
                         <a
-                          href={`mailto:${inq.email}?subject=Family%20Apps`}
+                          href={`mailto:${encodeURIComponent(inq.email)}?subject=Family%20Apps`}
                           className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg bg-[var(--cmd-primary)] px-3 font-semibold text-[var(--cmd-on-primary)]"
                         >
                           <Mail size={13} />
@@ -2803,11 +2884,11 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                 {[
                   {
                     label: copy.analytics.kpis.visits,
-                    val: analyticsRows.length > 0 ? stats.totalPageViews : isAr ? '—' : '—',
+                    val: analyticsRows.length > 0 ? stats.totalPageViews : '—',
                   },
                   {
                     label: copy.analytics.kpis.appViews,
-                    val: analyticsRows.length > 0 ? stats.totalAppViews : isAr ? '—' : '—',
+                    val: analyticsRows.length > 0 ? stats.totalAppViews : '—',
                   },
                   {
                     label: isAr ? 'نقرات التحميل' : 'Download Clicks',
@@ -3115,7 +3196,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                           <p className="text-xs sm:text-sm leading-relaxed">{inq.message}</p>
                           <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
                             <a
-                              href={`mailto:${inq.email}?subject=Family%20Apps`}
+                              href={`mailto:${encodeURIComponent(inq.email)}?subject=Family%20Apps`}
                               className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg bg-[var(--cmd-primary)] px-3 font-semibold text-[var(--cmd-on-primary)]"
                             >
                               <Mail size={13} />
@@ -3539,9 +3620,23 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                 </div>
 
                 <div className="rounded-[var(--cmd-radius)] border border-[var(--cmd-border)] bg-[var(--cmd-surface)] p-5 space-y-3">
-                  <h2 className="font-display text-base font-semibold">
-                    {copy.settings.sponsorshipHeading}
-                  </h2>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="font-display text-base font-semibold">
+                      {copy.settings.sponsorshipHeading}
+                    </h2>
+                    <button
+                      type="button"
+                      onClick={() => handleSelectTab('ads')}
+                      className="text-[11px] font-semibold text-[var(--cmd-primary)] hover:underline cursor-pointer"
+                    >
+                      {isAr ? 'إدارة إعلانات Adsterra الحقيقية ←' : 'Open Real Ad Network Panel →'}
+                    </button>
+                  </div>
+                  <p className="text-[11px] text-[var(--cmd-muted)] leading-relaxed">
+                    {isAr
+                      ? 'هذه الخانة مخصصة فقط لشراكة رسمية مباشرة مع رابط موثق. لإدارة شبكة الإعلانات الحقيقية (Adsterra) والتقارير والأمان العائلي، استخدم تبويب «إدارة الإعلانات».'
+                      : 'This field is reserved strictly for a real direct sponsor link. Use the Ad Network tab to manage genuine Adsterra placements, API reporting, and brand safety.'}
+                  </p>
                   <label className="inline-flex items-center gap-2 cursor-pointer">
                     <input
                       type="checkbox"

@@ -84,7 +84,12 @@ import { EcosystemMatchmaker } from './components/EcosystemMatchmaker';
 import { CommandSpotlight } from './components/CommandSpotlight';
 import { OfflineIndicator } from './components/PWAInstallButton';
 import { Footer } from './components/Footer';
-import { SponsoredAdSlot } from './components/SponsoredAdSlot';
+import { AdNetworkUnitSlot } from './components/AdNetworkUnitSlot';
+import {
+  fetchAdNetworkConfig,
+  subscribeAdNetworkConfig,
+} from './services/adNetworkService';
+import type { AdNetworkConfigDoc } from './types/adNetwork';
 import { LegalModal, type LegalTopic } from './components/LegalModal';
 import { OwnerLoginGate } from './components/OwnerLoginGate';
 import { OwnerDashboard } from './components/OwnerDashboard';
@@ -245,6 +250,7 @@ export default function App() {
   const [siteOverrides, setSiteOverrides] = useState<SiteOverridesDoc | null>(null);
   const [cloudApplications, setCloudApplications] = useState<ApplicationItem[]>([]);
   const [promotions, setPromotions] = useState<PromotionBoardItem[]>([]);
+  const [adNetworkConfig, setAdNetworkConfig] = useState<AdNetworkConfigDoc | null>(null);
   const [initialOwnerTab, setInitialOwnerTab] = useState<CommandTabId>('home');
   const [liveEditMode, setLiveEditMode] = useState(false);
   const [editingLiveSection, setEditingLiveSection] = useState<HomepageSectionId | null>(null);
@@ -354,13 +360,15 @@ export default function App() {
   // Refresh public published site config, overrides, promotions board & live catalog
   const refreshPublicData = useCallback(async (forceApplyTheme = false) => {
     try {
-      const [config, overrides, apps, promos] = await Promise.all([
+      const [config, overrides, apps, promos, adCfg] = await Promise.all([
         fetchPublishedSiteConfig().catch(() => null),
         fetchLiveSiteOverrides().catch(() => null),
         fetchCatalogApplications().catch(() => []),
         fetchPromotionsBoard().catch(() => []),
+        fetchAdNetworkConfig().catch(() => null),
       ]);
 
+      setAdNetworkConfig(adCfg);
       if (overrides !== undefined) {
         setSiteOverrides(overrides);
       }
@@ -449,12 +457,16 @@ export default function App() {
     const unsubWirdUpdate = subscribeWirdUpdateManifest((nextManifest) => {
       setWirdUpdate(nextManifest);
     });
+    const unsubAds = subscribeAdNetworkConfig((nextAdCfg) => {
+      setAdNetworkConfig(nextAdCfg);
+    });
     return () => {
       unsubOverrides();
       unsubConfig();
       unsubApps();
       unsubPromos();
       unsubWirdUpdate();
+      unsubAds();
     };
   }, []);
 
@@ -1412,10 +1424,11 @@ export default function App() {
                             placementFilter="top"
                             onNavigateSection={handleNavigateSection}
                           />
-                          <SponsoredAdSlot
+                          <AdNetworkUnitSlot
                             lang={lang}
-                            slot="top"
-                            consentStatus={consentStatus}
+                            position="top"
+                            config={adNetworkConfig}
+                            consentCategories={consentCategories}
                             onOpenConsent={() => setConsentBannerOpen(true)}
                           />
                         </>
@@ -1487,10 +1500,11 @@ export default function App() {
                             downloadSettings={downloadButtonSettings}
                             onNavigateSection={handleNavigateSection}
                           />
-                          <SponsoredAdSlot
+                          <AdNetworkUnitSlot
                             lang={lang}
-                            slot="mid"
-                            consentStatus={consentStatus}
+                            position="mid"
+                            config={adNetworkConfig}
+                            consentCategories={consentCategories}
                             onOpenConsent={() => setConsentBannerOpen(true)}
                           />
                         </>
@@ -1611,6 +1625,13 @@ export default function App() {
                   blocks={customBlocks}
                   placementFilter="bottom"
                   onNavigateSection={handleNavigateSection}
+                />
+                <AdNetworkUnitSlot
+                  lang={lang}
+                  position="bottom"
+                  config={adNetworkConfig}
+                  consentCategories={consentCategories}
+                  onOpenConsent={() => setConsentBannerOpen(true)}
                 />
               </motion.div>
             )}

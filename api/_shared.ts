@@ -48,6 +48,17 @@ export function getRequestUrl(req: IncomingMessage): URL {
   return new URL(req.url || '/', `https://${host}`);
 }
 
+export function getClientIp(req: IncomingMessage): string {
+  const forwarded = req.headers['x-forwarded-for'];
+  if (typeof forwarded === 'string' && forwarded.trim().length > 0) {
+    return forwarded.split(',')[0].trim();
+  }
+  if (Array.isArray(forwarded) && forwarded.length > 0 && typeof forwarded[0] === 'string') {
+    return forwarded[0].split(',')[0].trim();
+  }
+  return req.socket?.remoteAddress || 'unknown';
+}
+
 export async function authenticateOwner(
   req: IncomingMessage,
   res: ServerResponse

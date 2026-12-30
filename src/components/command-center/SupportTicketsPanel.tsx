@@ -15,6 +15,7 @@ import {
   type SupportTicketReply,
   type SupportTicketStatus,
 } from '../../services/subscribersService';
+import { formatCloudError } from '../../services/firestoreService';
 
 interface SupportTicketsPanelProps {
   lang: Language;
@@ -66,8 +67,8 @@ export const SupportTicketsPanel: React.FC<SupportTicketsPanelProps> = ({
       await updateSupportTicketStatus(ticket.id, status);
       onNotify(isAr ? 'تم تحديث حالة التذكرة' : 'Ticket status updated');
       onRefresh();
-    } catch {
-      onNotify(isAr ? 'تعذر تحديث حالة التذكرة' : 'Failed to update ticket status');
+    } catch (err) {
+      onNotify(formatCloudError(err, isAr));
     } finally {
       setBusyId(null);
     }
@@ -91,8 +92,8 @@ export const SupportTicketsPanel: React.FC<SupportTicketsPanelProps> = ({
       setReplyText('');
       onNotify(isAr ? 'تم حفظ الرد في سجل التذكرة' : 'Reply saved to ticket history');
       onRefresh();
-    } catch {
-      onNotify(isAr ? 'تعذر حفظ الرد' : 'Failed to save reply');
+    } catch (err) {
+      onNotify(formatCloudError(err, isAr));
     } finally {
       setBusyId(null);
     }
@@ -106,8 +107,8 @@ export const SupportTicketsPanel: React.FC<SupportTicketsPanelProps> = ({
       if (selectedId === id) setSelectedId(null);
       onNotify(isAr ? 'تم حذف التذكرة' : 'Support ticket deleted');
       onRefresh();
-    } catch {
-      onNotify(isAr ? 'تعذر حذف التذكرة' : 'Failed to delete ticket');
+    } catch (err) {
+      onNotify(formatCloudError(err, isAr));
     } finally {
       setBusyId(null);
     }
@@ -294,8 +295,9 @@ export const SupportTicketsPanel: React.FC<SupportTicketsPanelProps> = ({
                         <div className="inline-flex items-center gap-1">
                           <button
                             type="button"
+                            disabled={busyId === activeTicket.id}
                             onClick={() => handleDelete(activeTicket.id)}
-                            className="rounded-lg bg-rose-600 text-white px-2.5 py-1.5 text-xs font-semibold cursor-pointer"
+                            className="rounded-lg bg-rose-600 text-white px-2.5 py-1.5 text-xs font-semibold cursor-pointer disabled:opacity-60"
                           >
                             {isAr ? 'حذف' : 'Delete'}
                           </button>

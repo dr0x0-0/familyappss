@@ -151,11 +151,11 @@ export const PrivacySecurityPage: React.FC<PrivacySecurityPageProps> = ({
       bullets: isAr
         ? [
             'التخزين الأساسي (ضروري للتشغيل): يُستخدم لحفظ تفضيلات اللغة والمظهر وحالة الموافقة على الشروط وإتمام التحقق الأمني من الروبوتات خلال الجلسة.',
-            'سياسة الإعلانات النظيفة والآمنة للعائلة: نحظر نهائياً شبكات النوافذ المنبثقة وإعادة التوجيه عند الضغط على الأزرار، وإعلانات القمار والمراهنات والتعارف والمحتوى غير المناسب (+18)، وتقتصر المساحات الترويجية على روابط متاجر عامة وموثوقة لا تُفتح إلا بضغط المستخدم الصريح.',
+            'سياسة الإعلانات الآمنة للعائلة: نحظر النوافذ المنبثقة وإعادة التوجيه وربط الأزرار بالإعلانات، ونفصل أي وحدة إعلانية خارجية مُعتمدة من المالك داخل إطار معزول (Sandbox) مشروط بموافقة التسويق. أي رابط تسويق بالعمولة اختياري يُوضَّح بصراحة للمستخدم.',
           ]
         : [
             'Essential storage (always active): stores interface language, display mode, consent selection, and one-time session human verification.',
-            'Strict family-safe advertising policy: popunder/redirect scripts, gambling, betting, dating, and +18 networks are permanently blocked. Only clean, mainstream retail shortcuts opened strictly by explicit user click are permitted.',
+            'Strict family-safe advertising policy: popunder/redirect scripts, button-hijacking ads, gambling, betting, dating, and +18 networks are blocked. Any owner-approved external ad unit runs inside a restricted sandboxed iframe gated by marketing consent, and optional affiliate links are always clearly disclosed.',
           ],
     },
     {

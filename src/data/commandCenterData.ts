@@ -884,6 +884,7 @@ export const COMMAND_TAB_METADATA: Record<
   blob: { labelEn: 'App Repository', labelAr: 'مستودع التطبيقات', group: 'ecosystem' },
   cms: { labelEn: 'CMS & Reviews', labelAr: 'المقالات والتقييمات', group: 'website' },
   promotions: { labelEn: 'Ads & Updates Board', labelAr: 'لوحة الإعلانات والتحديثات', group: 'website' },
+  ads: { labelEn: 'Ad Network', labelAr: 'إدارة الإعلانات', group: 'website' },
   inquiries: { labelEn: 'Technical Support', labelAr: 'الدعم الفني', group: 'ecosystem' },
   visitors: { labelEn: 'Visitors', labelAr: 'إدارة الزوار', group: 'ecosystem' },
   subscribers: { labelEn: 'Subscribers', labelAr: 'المشتركون بالبريد', group: 'ecosystem' },

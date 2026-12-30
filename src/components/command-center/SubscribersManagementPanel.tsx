@@ -14,6 +14,7 @@ import {
   type EmailSubscriberDoc,
   type SubscriberStatus,
 } from '../../services/subscribersService';
+import { formatCloudError } from '../../services/firestoreService';
 
 interface SubscribersManagementPanelProps {
   lang: Language;
@@ -53,7 +54,8 @@ export const SubscribersManagementPanel: React.FC<SubscribersManagementPanelProp
         const res = await fetch('/api/email/status', {
           headers: { Authorization: `Bearer ${token}` },
         });
-        if (!res.ok) return;
+        const contentType = res.headers.get('content-type') || '';
+        if (!res.ok || !contentType.toLowerCase().includes('application/json')) return;
         const data = (await res.json()) as ProviderStatus;
         if (!cancelled) setProviderStatus(data);
       } catch {
@@ -84,8 +86,8 @@ export const SubscribersManagementPanel: React.FC<SubscribersManagementPanelProp
       await updateSubscriberStatus(id, status);
       onNotify(isAr ? 'تم تحديث حالة المشترك' : 'Subscriber status updated');
       onRefresh();
-    } catch {
-      onNotify(isAr ? 'تعذر تحديث حالة المشترك' : 'Failed to update subscriber status');
+    } catch (err) {
+      onNotify(formatCloudError(err, isAr));
     } finally {
       setBusyId(null);
     }
@@ -98,8 +100,8 @@ export const SubscribersManagementPanel: React.FC<SubscribersManagementPanelProp
       setConfirmDeleteId(null);
       onNotify(isAr ? 'تم حذف السجل نهائياً' : 'Subscriber record deleted');
       onRefresh();
-    } catch {
-      onNotify(isAr ? 'تعذر حذف المشترك' : 'Failed to delete subscriber');
+    } catch (err) {
+      onNotify(formatCloudError(err, isAr));
     } finally {
       setBusyId(null);
     }

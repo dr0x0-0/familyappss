@@ -1,4 +1,4 @@
-import { isBlockedAdUrl } from '../data/familySafeAds';
+import { isBlockedAdUrl } from './adNetwork';
 import type { ContactFormInput } from '../types/ecosystem';
 
 export interface ContactValidationResult {

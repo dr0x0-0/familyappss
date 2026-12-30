@@ -172,15 +172,21 @@ export const LiveSiteEditorPanel: React.FC<LiveSiteEditorPanelProps> = ({
   };
 
   const handleDiscardDraft = async () => {
-    await discardSiteOverridesDraft();
-    setPast([]);
-    setFuture([]);
-    setIsDirty(false);
-    setHasSavedDraft(false);
-    setDraftState(
-      initialOverrides ? structuredClone(initialOverrides) : createDefaultSiteOverrides()
-    );
-    onNotify(isAr ? 'تم إلغاء المسودة واستعادة النسخة المنشورة' : 'Draft discarded; restored published version');
+    try {
+      await discardSiteOverridesDraft();
+      setPast([]);
+      setFuture([]);
+      setIsDirty(false);
+      setHasSavedDraft(false);
+      setDraftState(
+        initialOverrides ? structuredClone(initialOverrides) : createDefaultSiteOverrides()
+      );
+      onNotify(
+        isAr ? 'تم إلغاء المسودة واستعادة النسخة المنشورة' : 'Draft discarded; restored published version'
+      );
+    } catch (err) {
+      onNotify(formatCloudError(err, isAr));
+    }
   };
 
   const handlePublishAll = async () => {

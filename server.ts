@@ -35,6 +35,16 @@ import {
   verifyOwnershipToken,
   type VerificationPurpose,
 } from './src/server/emailVerification';
+import {
+  fetchAdsterraDomains,
+  fetchAdsterraPlacements,
+  fetchAdsterraStats,
+  getAdNetworkApiStatus,
+  getAdsterraApiKey,
+  isValidStatsDate,
+  parsePositiveIntParam,
+  sanitizeGroupBy,
+} from './src/server/adsterraService';
 
 const PORT = 3000;
 const OWNER_EMAIL = 'melsir025@gmail.com';
@@ -595,6 +605,118 @@ async function startServer(): Promise<void> {
       });
     }
   );
+
+  // Owner-protected real Advertising Network (Adsterra Publisher API v3) proxy routes
+  // Secrets stay strictly server-side in process.env.ADSTERRA_API_KEY (never returned to client).
+  app.get('/api/ads/status', requireOwner, (_req: Request, res: Response) => {
+    res.json(getAdNetworkApiStatus());
+  });
+
+  app.get('/api/ads/domains', requireOwner, async (_req: Request, res: Response) => {
+    const apiKey = getAdsterraApiKey();
+    if (!apiKey) {
+      res.status(503).json({
+        configured: false,
+        provider: 'unconfigured',
+        domains: [],
+        error: 'ADSTERRA_API_KEY is not configured on the server.',
+      });
+      return;
+    }
+    try {
+      const domains = await fetchAdsterraDomains(apiKey);
+      res.json({ configured: true, provider: 'adsterra', domains });
+    } catch (err) {
+      const statusCode = (err as Error & { statusCode?: number }).statusCode;
+      res.status(statusCode && statusCode >= 400 && statusCode < 500 ? statusCode : 502).json({
+        configured: true,
+        provider: 'adsterra',
+        domains: [],
+        error: err instanceof Error ? err.message : 'Failed to fetch domains from Adsterra API.',
+      });
+    }
+  });
+
+  app.get('/api/ads/placements', requireOwner, async (req: Request, res: Response) => {
+    const apiKey = getAdsterraApiKey();
+    if (!apiKey) {
+      res.status(503).json({
+        configured: false,
+        provider: 'unconfigured',
+        placements: [],
+        error: 'ADSTERRA_API_KEY is not configured on the server.',
+      });
+      return;
+    }
+    const domainId = parsePositiveIntParam(req.query.domain);
+    try {
+      const placements = await fetchAdsterraPlacements(apiKey, domainId);
+      res.json({ configured: true, provider: 'adsterra', placements });
+    } catch (err) {
+      const statusCode = (err as Error & { statusCode?: number }).statusCode;
+      res.status(statusCode && statusCode >= 400 && statusCode < 500 ? statusCode : 502).json({
+        configured: true,
+        provider: 'adsterra',
+        placements: [],
+        error: err instanceof Error ? err.message : 'Failed to fetch placements from Adsterra API.',
+      });
+    }
+  });
+
+  app.get('/api/ads/stats', requireOwner, async (req: Request, res: Response) => {
+    const apiKey = getAdsterraApiKey();
+    const today = new Date();
+    const defaultFinish = today.toISOString().slice(0, 10);
+    const weekAgo = new Date(today.getTime() - 6 * 86_400_000).toISOString().slice(0, 10);
+
+    const startDate = isValidStatsDate(req.query.start_date) ? req.query.start_date.trim() : weekAgo;
+    const finishDate = isValidStatsDate(req.query.finish_date) ? req.query.finish_date.trim() : defaultFinish;
+    const groupBy = sanitizeGroupBy(req.query.group_by);
+    const domainId = parsePositiveIntParam(req.query.domain);
+    const placementId = parsePositiveIntParam(req.query.placement);
+
+    if (!apiKey) {
+      res.json({
+        configured: false,
+        provider: 'unconfigured',
+        startDate,
+        finishDate,
+        groupBy,
+        rows: [],
+        summary: { impressions: 0, clicks: 0, ctr: 0, cpm: 0, revenue: 0 },
+        note: 'ADSTERRA_API_KEY is not configured on the server. Add your real Adsterra Publisher API token to environment variables to fetch live statistics.',
+      });
+      return;
+    }
+
+    if (startDate > finishDate) {
+      res.status(400).json({ error: 'start_date must be before or equal to finish_date.' });
+      return;
+    }
+
+    try {
+      const stats = await fetchAdsterraStats(apiKey, {
+        startDate,
+        finishDate,
+        groupBy,
+        domainId,
+        placementId,
+      });
+      res.json(stats);
+    } catch (err) {
+      const statusCode = (err as Error & { statusCode?: number }).statusCode;
+      res.status(statusCode && statusCode >= 400 && statusCode < 500 ? statusCode : 502).json({
+        configured: true,
+        provider: 'adsterra',
+        startDate,
+        finishDate,
+        groupBy,
+        rows: [],
+        summary: { impressions: 0, clicks: 0, ctr: 0, cpm: 0, revenue: 0 },
+        error: err instanceof Error ? err.message : 'Failed to fetch statistics from Adsterra API.',
+      });
+    }
+  });
 
   if (process.env.NODE_ENV !== 'production') {
     const { createServer: createViteServer } = await import('vite');

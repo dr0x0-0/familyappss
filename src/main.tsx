@@ -1,7 +1,7 @@
 import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
 import { ErrorBoundary } from './components/ErrorBoundary.tsx';
-import { isBlockedAdUrl } from './data/familySafeAds.ts';
+import { isBlockedAdUrl } from './utils/adNetwork.ts';
 import './index.css';
 
 // Permanent runtime guard: immediately strip any cached or injected bad ad scripts/iframes.

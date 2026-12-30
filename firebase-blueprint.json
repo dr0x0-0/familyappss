@@ -483,6 +483,37 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "ticketCode", "name", "email", "emailVerified", "topic", "subject", "message", "status", "replies", "lang", "createdAt", "updatedAt"]
+    },
+    "AdNetworkConfig": {
+      "title": "AdNetworkConfig",
+      "description": "Public-safe live advertising network placement configuration and optional disclosed affiliate links managed strictly by the owner. Never stores API keys or secrets.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "globalEnabled": { "type": "boolean" },
+        "provider": { "type": "string", "enum": ["adsterra", "none"] },
+        "requireMarketingConsent": { "type": "boolean" },
+        "blockIntrusiveFormatsLocally": { "type": "boolean" },
+        "websiteCategoryNote": { "type": "string", "maxLength": 180 },
+        "boostCpmStatus": { "type": "string", "enum": ["unknown", "disabled_reported", "enabled_reported"] },
+        "units": { "type": "array", "maxItems": 12 },
+        "affiliateLinks": { "type": "array", "maxItems": 6 },
+        "updatedBy": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "globalEnabled",
+        "provider",
+        "requireMarketingConsent",
+        "blockIntrusiveFormatsLocally",
+        "websiteCategoryNote",
+        "boostCpmStatus",
+        "units",
+        "affiliateLinks",
+        "updatedBy",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -561,6 +592,10 @@
     "/support_tickets/{ticketId}": {
       "schema": { "$ref": "#/entities/SupportTicket" },
       "description": "Technical support tickets with verified email ownership; PII strictly readable only by the owner."
+    },
+    "/ad_network_config/{configId}": {
+      "schema": { "$ref": "#/entities/AdNetworkConfig" },
+      "description": "Public-safe live ad network placement settings and optional disclosed affiliate links managed exclusively by the owner."
     }
   }
 }

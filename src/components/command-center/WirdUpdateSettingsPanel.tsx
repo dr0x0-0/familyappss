@@ -35,6 +35,7 @@ import {
   saveWirdUpdateManifest,
   subscribeWirdUpdateManifest,
 } from '../../services/appUpdatesService';
+import { formatCloudError } from '../../services/firestoreService';
 
 interface WirdUpdateSettingsPanelProps {
   lang: Language;
@@ -149,10 +150,35 @@ export const WirdUpdateSettingsPanel: React.FC<WirdUpdateSettingsPanelProps> = (
   };
 
   const handlePublish = async () => {
+    const normalized = normalizeWirdUpdateManifest(draft);
+    if (!normalized.websiteUrl.startsWith('https://')) {
+      setErrorMsg(
+        isAr
+          ? 'رابط صفحة وِرد (websiteUrl) يجب أن يبدأ بـ https://'
+          : 'websiteUrl must start with https://'
+      );
+      return;
+    }
+    if (!normalized.downloadUrl.startsWith('https://')) {
+      setErrorMsg(
+        isAr
+          ? 'رابط التحميل (downloadUrl) يجب أن يبدأ بـ https://'
+          : 'downloadUrl must start with https://'
+      );
+      return;
+    }
+    if (!normalized.title.trim() || !normalized.updateMessage.trim()) {
+      setErrorMsg(
+        isAr
+          ? 'يرجى إدخال عنوان التحديث ورسالته.'
+          : 'Please enter both the update title and message.'
+      );
+      return;
+    }
     setSaving(true);
     setErrorMsg(null);
     try {
-      const clean = await saveWirdUpdateManifest(normalizeWirdUpdateManifest(draft), ownerUid);
+      const clean = await saveWirdUpdateManifest(normalized, ownerUid);
       dirtyRef.current = false;
       setDraftRaw(clean);
       onSaved?.(clean);
@@ -162,13 +188,7 @@ export const WirdUpdateSettingsPanel: React.FC<WirdUpdateSettingsPanelProps> = (
           : 'WIRD update published live to all visitors.'
       );
     } catch (err) {
-      setErrorMsg(
-        err instanceof Error
-          ? err.message
-          : isAr
-          ? 'تعذر حفظ التحديث في قاعدة البيانات.'
-          : 'Failed to save update manifest.'
-      );
+      setErrorMsg(formatCloudError(err, isAr));
     } finally {
       setSaving(false);
     }

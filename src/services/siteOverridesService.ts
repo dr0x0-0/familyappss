@@ -135,6 +135,24 @@ export async function fetchSiteOverridesDraft(): Promise<SiteOverridesDoc | null
   }
 }
 
+function stripUndefinedDeep<T>(value: T): T {
+  if (Array.isArray(value)) {
+    return value
+      .filter((item) => item !== undefined)
+      .map((item) => stripUndefinedDeep(item)) as unknown as T;
+  }
+  if (value && typeof value === 'object' && Object.getPrototypeOf(value) === Object.prototype) {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      if (v !== undefined) {
+        out[k] = stripUndefinedDeep(v);
+      }
+    }
+    return out as T;
+  }
+  return value;
+}
+
 export async function saveSiteOverridesDraft(
   draft: SiteOverridesDoc,
   ownerUid: string
@@ -147,7 +165,7 @@ export async function saveSiteOverridesDraft(
     status: 'draft' as const,
   };
   const revisionHistory = [nextRevision, ...(clean.revisionHistory ?? [])].slice(0, 15);
-  const payload = {
+  const payload = stripUndefinedDeep({
     id: 'current',
     brand: clean.brand,
     hero: clean.hero,
@@ -160,8 +178,7 @@ export async function saveSiteOverridesDraft(
     ...(clean.sectionStyles ? { sectionStyles: clean.sectionStyles } : {}),
     revisionHistory,
     updatedBy: ownerUid,
-    updatedAt: serverTimestamp(),
-  };
+  });
 
   try {
     window.localStorage.setItem(
@@ -173,7 +190,10 @@ export async function saveSiteOverridesDraft(
   }
 
   try {
-    await setDoc(doc(db, 'site_overrides_drafts', 'current'), payload);
+    await setDoc(doc(db, 'site_overrides_drafts', 'current'), {
+      ...payload,
+      updatedAt: serverTimestamp(),
+    });
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, 'site_overrides_drafts/current');
   }
@@ -194,8 +214,11 @@ export async function discardSiteOverridesDraft(): Promise<void> {
   }
   try {
     await deleteDoc(doc(db, 'site_overrides_drafts', 'current'));
-  } catch {
-    // ignore if absent
+  } catch (error) {
+    const code = (error as { code?: string } | null)?.code;
+    if (code !== 'not-found') {
+      handleFirestoreError(error, OperationType.DELETE, 'site_overrides_drafts/current');
+    }
   }
 }
 
@@ -213,7 +236,7 @@ export async function publishLiveSiteOverrides(
       status: 'published' as const,
     };
     const revisionHistory = [nextRevision, ...(clean.revisionHistory ?? [])].slice(0, 15);
-    await setDoc(doc(db, 'site_overrides', 'live'), {
+    const payload = stripUndefinedDeep({
       id: 'live',
       brand: clean.brand,
       hero: clean.hero,
@@ -226,12 +249,21 @@ export async function publishLiveSiteOverrides(
       ...(clean.sectionStyles ? { sectionStyles: clean.sectionStyles } : {}),
       revisionHistory,
       updatedBy: ownerUid,
+    });
+    await setDoc(doc(db, 'site_overrides', 'live'), {
+      ...payload,
       updatedAt: serverTimestamp(),
     });
+    // Remove stale draft from both local cache and Firestore so reopening editor reflects live state
     try {
       window.localStorage.removeItem(DRAFT_CACHE_KEY);
     } catch {
       // ignore
+    }
+    try {
+      await deleteDoc(doc(db, 'site_overrides_drafts', 'current'));
+    } catch {
+      // draft may not exist
     }
     return { ...clean, revisionHistory, updatedBy: ownerUid, updatedAtMs: Date.now() };
   } catch (error) {
@@ -245,6 +277,11 @@ export async function resetLiveSiteOverrides(): Promise<void> {
     window.localStorage.removeItem(DRAFT_CACHE_KEY);
   } catch {
     // ignore
+  }
+  try {
+    await deleteDoc(doc(db, 'site_overrides_drafts', 'current'));
+  } catch {
+    // ignore if absent
   }
   try {
     await deleteDoc(doc(db, 'site_overrides', 'live'));

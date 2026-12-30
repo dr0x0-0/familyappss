@@ -87,7 +87,6 @@ export async function syncConsentedVisitorSession(
     if (window.sessionStorage.getItem(SESSION_VISITOR_FLAG_KEY) === visitorId) {
       return;
     }
-    window.sessionStorage.setItem(SESSION_VISITOR_FLAG_KEY, visitorId);
   } catch {
     // proceed if sessionStorage unavailable
   }
@@ -99,6 +98,14 @@ export async function syncConsentedVisitorSession(
     meta.consentDecision === 'custom'
       ? meta.consentDecision
       : 'custom';
+
+  const markSynced = () => {
+    try {
+      window.sessionStorage.setItem(SESSION_VISITOR_FLAG_KEY, visitorId);
+    } catch {
+      // ignore
+    }
+  };
 
   try {
     await updateDoc(ref, {
@@ -113,6 +120,7 @@ export async function syncConsentedVisitorSession(
       prefersDark: Boolean(meta.isDark),
       lastSeenAt: serverTimestamp(),
     });
+    markSynced();
   } catch {
     try {
       await setDoc(ref, {
@@ -129,6 +137,7 @@ export async function syncConsentedVisitorSession(
         firstSeenAt: serverTimestamp(),
         lastSeenAt: serverTimestamp(),
       });
+      markSynced();
     } catch {
       // Never disrupt public browsing if rules/offline reject passive write
     }
@@ -157,7 +166,6 @@ export async function trackDownloadEvent(
     if (window.sessionStorage.getItem(dedupKey) === '1') {
       return;
     }
-    window.sessionStorage.setItem(dedupKey, '1');
   } catch {
     // continue
   }
@@ -174,6 +182,11 @@ export async function trackDownloadEvent(
       visitorId,
       createdAt: serverTimestamp(),
     });
+    try {
+      window.sessionStorage.setItem(dedupKey, '1');
+    } catch {
+      // ignore
+    }
   } catch {
     // Passive telemetry must never block user downloads
   }

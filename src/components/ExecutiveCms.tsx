@@ -3,6 +3,7 @@ import { Award, BookOpen, Film, Image as ImageIcon, Plus, Star, Trash2 } from 'l
 import type { ApplicationItem, Language } from '../types/ecosystem';
 import type { AppReviewItem, SiteArticleItem } from '../types/cms';
 import { deleteAppReviewRecord, deleteSiteArticleRecord, saveAppReview, saveSiteArticle } from '../services/cmsService';
+import { formatCloudError } from '../services/firestoreService';
 import { MediaGalleryEditor } from './command-center/MediaGalleryEditor';
 
 interface ExecutiveCmsProps {
@@ -28,10 +29,21 @@ export const ExecutiveCms: React.FC<ExecutiveCmsProps> = ({
   const [editingReview, setEditingReview] = useState<AppReviewItem | null>(null);
   const [editingArticle, setEditingArticle] = useState<SiteArticleItem | null>(null);
   const [saving, setSaving] = useState(false);
+  const [confirmDeleteReviewId, setConfirmDeleteReviewId] = useState<string | null>(null);
+  const [confirmDeleteArticleId, setConfirmDeleteArticleId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const handleSaveReview = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingReview) return;
+    if (!editingReview.authorName.trim() || !editingReview.appId.trim()) {
+      onToast(
+        isAr
+          ? 'يرجى إدخال اسم المقيّم واختيار التطبيق.'
+          : 'Please enter an author name and target application.'
+      );
+      return;
+    }
     setSaving(true);
     try {
       await saveAppReview(editingReview);
@@ -39,7 +51,7 @@ export const ExecutiveCms: React.FC<ExecutiveCmsProps> = ({
       setEditingReview(null);
       onToast(isAr ? 'تم حفظ التقييم بنجاح' : 'Review saved successfully');
     } catch (err) {
-      onToast(err instanceof Error ? err.message : 'Error saving review');
+      onToast(formatCloudError(err, isAr));
     } finally {
       setSaving(false);
     }
@@ -48,6 +60,22 @@ export const ExecutiveCms: React.FC<ExecutiveCmsProps> = ({
   const handleSaveArticle = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingArticle) return;
+    if (!editingArticle.titleAr.trim() || !editingArticle.titleEn.trim()) {
+      onToast(
+        isAr
+          ? 'يرجى إدخال عنوان المنشور بالعربية والإنجليزية.'
+          : 'Please enter both Arabic and English titles for the post.'
+      );
+      return;
+    }
+    if (!editingArticle.slug.trim()) {
+      onToast(
+        isAr
+          ? 'يرجى إدخال الرابط المختصر (Slug).'
+          : 'Please enter a URL slug.'
+      );
+      return;
+    }
     setSaving(true);
     try {
       await saveSiteArticle(editingArticle);
@@ -55,9 +83,37 @@ export const ExecutiveCms: React.FC<ExecutiveCmsProps> = ({
       setEditingArticle(null);
       onToast(isAr ? 'تم حفظ المنشور بنجاح' : 'Post saved successfully');
     } catch (err) {
-      onToast(err instanceof Error ? err.message : 'Error saving article');
+      onToast(formatCloudError(err, isAr));
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleDeleteReview = async (id: string) => {
+    setDeletingId(id);
+    try {
+      await deleteAppReviewRecord(id);
+      setConfirmDeleteReviewId(null);
+      await onReloadCms();
+      onToast(isAr ? 'تم حذف التقييم' : 'Review deleted');
+    } catch (err) {
+      onToast(formatCloudError(err, isAr));
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
+  const handleDeleteArticle = async (id: string) => {
+    setDeletingId(id);
+    try {
+      await deleteSiteArticleRecord(id);
+      setConfirmDeleteArticleId(null);
+      await onReloadCms();
+      onToast(isAr ? 'تم حذف المنشور' : 'Post deleted');
+    } catch (err) {
+      onToast(formatCloudError(err, isAr));
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -223,16 +279,34 @@ export const ExecutiveCms: React.FC<ExecutiveCmsProps> = ({
                   >
                     {isAr ? 'تعديل' : 'Edit'}
                   </button>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      await deleteAppReviewRecord(rev.id);
-                      await onReloadCms();
-                    }}
-                    className="rounded-lg border border-red-400/50 px-3 py-1.5 text-red-500 cursor-pointer"
-                  >
-                    <Trash2 size={13} />
-                  </button>
+                  {confirmDeleteReviewId === rev.id ? (
+                    <div className="inline-flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        disabled={deletingId === rev.id}
+                        onClick={() => void handleDeleteReview(rev.id)}
+                        className="rounded-lg bg-red-600 px-2.5 py-1.5 text-white font-semibold cursor-pointer disabled:opacity-60"
+                      >
+                        {isAr ? 'تأكيد' : 'Confirm'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteReviewId(null)}
+                        className="rounded-lg border border-[var(--cmd-border,var(--fa-border))] px-2 py-1.5 cursor-pointer"
+                      >
+                        {isAr ? 'إلغاء' : 'Cancel'}
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDeleteReviewId(rev.id)}
+                      aria-label={isAr ? 'حذف التقييم' : 'Delete review'}
+                      className="rounded-lg border border-red-400/50 px-3 py-1.5 text-red-500 cursor-pointer"
+                    >
+                      <Trash2 size={13} />
+                    </button>
+                  )}
                 </div>
               </div>
             ))}
@@ -486,16 +560,34 @@ export const ExecutiveCms: React.FC<ExecutiveCmsProps> = ({
                     >
                       {isAr ? 'تعديل' : 'Edit'}
                     </button>
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        await deleteSiteArticleRecord(art.id);
-                        await onReloadCms();
-                      }}
-                      className="rounded-lg border border-red-400/50 px-3 py-1.5 text-red-500 cursor-pointer"
-                    >
-                      <Trash2 size={13} />
-                    </button>
+                    {confirmDeleteArticleId === art.id ? (
+                      <div className="inline-flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          disabled={deletingId === art.id}
+                          onClick={() => void handleDeleteArticle(art.id)}
+                          className="rounded-lg bg-red-600 px-2.5 py-1.5 text-white font-semibold cursor-pointer disabled:opacity-60"
+                        >
+                          {isAr ? 'تأكيد' : 'Confirm'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteArticleId(null)}
+                          className="rounded-lg border border-[var(--cmd-border,var(--fa-border))] px-2 py-1.5 cursor-pointer"
+                        >
+                          {isAr ? 'إلغاء' : 'Cancel'}
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteArticleId(art.id)}
+                        aria-label={isAr ? 'حذف المنشور' : 'Delete post'}
+                        className="rounded-lg border border-red-400/50 px-3 py-1.5 text-red-500 cursor-pointer"
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    )}
                   </div>
                 </div>
               );

@@ -1,5 +1,5 @@
 import { doc, getDoc, serverTimestamp, setDoc, type Timestamp } from 'firebase/firestore';
-import { db, handleFirestoreError, OperationType } from '../firebase';
+import { auth, db, handleFirestoreError, OperationType } from '../firebase';
 import type { CreativeStudioDocument } from '../types/creativeStudio';
 import { createDefaultCreativeStudio } from '../data/creativeStudioData';
 import { BLUEPRINT_CONSTRAINTS } from '../utils/ownerPortal';
@@ -170,14 +170,47 @@ export async function fetchCreativeStudio(ownerUid: string): Promise<CreativeStu
   }
 }
 
+function stripUndefinedDeep<T>(value: T): T {
+  if (Array.isArray(value)) {
+    return value
+      .filter((item) => item !== undefined)
+      .map((item) => stripUndefinedDeep(item)) as unknown as T;
+  }
+  if (value && typeof value === 'object' && Object.getPrototypeOf(value) === Object.prototype) {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      if (v !== undefined) {
+        out[k] = stripUndefinedDeep(v);
+      }
+    }
+    return out as T;
+  }
+  return value;
+}
+
+const ALLOWED_WELCOME_STYLES = new Set([
+  'elegant',
+  'cinematic',
+  'technical',
+  'minimal',
+  'playful',
+  'motivational',
+]);
+
 export async function saveCreativeStudio(studio: CreativeStudioDocument): Promise<void> {
-  const cleanId = BLUEPRINT_CONSTRAINTS.idRegex.test(studio.ownerId) ? studio.ownerId : studio.id;
+  const effectiveOwnerId = auth.currentUser?.uid || studio.ownerId;
+  const cleanId = BLUEPRINT_CONSTRAINTS.idRegex.test(effectiveOwnerId)
+    ? effectiveOwnerId
+    : studio.id;
   const path = `dev_studio/${cleanId}`;
-  cacheCreativeStudioLocally(studio);
+  cacheCreativeStudioLocally({ ...studio, id: cleanId, ownerId: effectiveOwnerId });
 
   try {
-    const cleanPersonalization = {
+    const rawStyle = studio.personalization.welcomeStyle;
+    const safeWelcomeStyle = ALLOWED_WELCOME_STYLES.has(rawStyle) ? rawStyle : 'elegant';
+    const cleanPersonalization = stripUndefinedDeep({
       ...studio.personalization,
+      welcomeStyle: safeWelcomeStyle,
       workspaceName:
         sanitizePlainText(studio.personalization.workspaceName).slice(0, 80) ||
         'Family Apps · Command Center',
@@ -186,12 +219,12 @@ export async function saveCreativeStudio(studio: CreativeStudioDocument): Promis
         .map((m) => sanitizePlainText(m).slice(0, 160))
         .filter(Boolean)
         .slice(0, 20),
-    };
+    });
 
     await setDoc(doc(db, 'dev_studio', cleanId), {
       id: cleanId,
-      ownerId: studio.ownerId,
-      colorLab: {
+      ownerId: effectiveOwnerId,
+      colorLab: stripUndefinedDeep({
         tokens: studio.colorLab.tokens,
         recentColors: studio.colorLab.recentColors.slice(0, 30),
         favoriteColors: studio.colorLab.favoriteColors.slice(0, 40),
@@ -200,27 +233,28 @@ export async function saveCreativeStudio(studio: CreativeStudioDocument): Promis
           ? studio.colorLab.customColors.slice(0, 24)
           : [],
         savedPalettes: studio.colorLab.savedPalettes.slice(0, 24),
-      },
-      motionExtreme: {
+      }),
+      motionExtreme: stripUndefinedDeep({
         ambientId: String(studio.motionExtreme.ambientId).slice(0, 40),
         transitionId: String(studio.motionExtreme.transitionId).slice(0, 40),
         interactiveEffects: studio.motionExtreme.interactiveEffects.slice(0, 20),
         layers: studio.motionExtreme.layers.slice(0, 20),
         timelineTracks: studio.motionExtreme.timelineTracks.slice(0, 12),
-        timelineEditorMode: studio.motionExtreme.timelineEditorMode,
+        timelineEditorMode:
+          studio.motionExtreme.timelineEditorMode === 'advanced' ? 'advanced' : 'simple',
         savedCompositions: studio.motionExtreme.savedCompositions.slice(0, 20),
-      },
-      pageOverrides: studio.pageOverrides || {},
-      sectionOverrides: studio.sectionOverrides || {},
-      componentOverrides: studio.componentOverrides || {},
-      profiles: studio.profiles.slice(0, 24),
-      favorites: studio.favorites.slice(0, 60),
-      experiments: studio.experiments.slice(0, 20),
-      historyCheckpoints: studio.historyCheckpoints.slice(0, 25),
+      }),
+      pageOverrides: stripUndefinedDeep(studio.pageOverrides || {}),
+      sectionOverrides: stripUndefinedDeep(studio.sectionOverrides || {}),
+      componentOverrides: stripUndefinedDeep(studio.componentOverrides || {}),
+      profiles: stripUndefinedDeep(studio.profiles.slice(0, 24)),
+      favorites: stripUndefinedDeep(studio.favorites.slice(0, 60)),
+      experiments: stripUndefinedDeep(studio.experiments.slice(0, 20)),
+      historyCheckpoints: stripUndefinedDeep(studio.historyCheckpoints.slice(0, 25)),
       personalization: cleanPersonalization,
       updatedAt: serverTimestamp(),
     });
-    clearUnsavedCreativeStudioDraft(studio.ownerId);
+    clearUnsavedCreativeStudioDraft(effectiveOwnerId);
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, path);
   }

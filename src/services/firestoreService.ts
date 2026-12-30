@@ -528,11 +528,19 @@ export async function trackDailyEngagement(
     try {
       const seenToday = window.sessionStorage.getItem(SESSION_VIEW_TRACKED_KEY);
       if (seenToday === dateKey) return;
-      window.sessionStorage.setItem(SESSION_VIEW_TRACKED_KEY, dateKey);
     } catch {
       // Proceed cleanly if sessionStorage blocked
     }
   }
+
+  const markViewSeen = () => {
+    if (kind !== 'pageView') return;
+    try {
+      window.sessionStorage.setItem(SESSION_VIEW_TRACKED_KEY, dateKey);
+    } catch {
+      // ignore
+    }
+  };
 
   const ref = doc(db, 'analytics_daily', dateKey);
   const updatePayload: Record<string, unknown> = {
@@ -553,6 +561,7 @@ export async function trackDailyEngagement(
 
   try {
     await updateDoc(ref, updatePayload);
+    markViewSeen();
   } catch (err) {
     const code = (err as { code?: string } | null)?.code;
     // Note: Because allow get on analytics_daily is strictly owner-only, non-owner visitors
@@ -570,6 +579,7 @@ export async function trackDailyEngagement(
           nightViews: kind === 'pageView' && meta?.isDark ? 1 : 0,
           updatedAt: serverTimestamp(),
         });
+        markViewSeen();
       } catch (createErr) {
         console.warn('[analytics_daily] create fallback failed:', createErr);
       }

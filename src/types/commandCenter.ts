@@ -144,6 +144,7 @@ export type CommandTabId =
   | 'blob'
   | 'cms'
   | 'promotions'
+  | 'ads'
   | 'inquiries'
   | 'visitors'
   | 'subscribers'

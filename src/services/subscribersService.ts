@@ -134,6 +134,14 @@ export async function saveVerifiedSubscriber(input: {
     });
     return safeId;
   } catch (error) {
+    const code = (error as { code?: string } | null)?.code;
+    if (code === 'permission-denied') {
+      throw new Error(
+        input.lang === 'ar'
+          ? 'هذا البريد الإلكتروني مشترك بالفعل.'
+          : 'This email address is already subscribed.'
+      );
+    }
     handleFirestoreError(error, OperationType.CREATE, path);
   }
 }

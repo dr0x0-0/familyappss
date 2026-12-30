@@ -1138,6 +1138,48 @@ service cloud.firestore {
       allow delete: if isOwner();
     }
 
+    function isValidAdNetworkConfig(data, configId) {
+      return data.keys().hasAll([
+          'id', 'globalEnabled', 'provider', 'requireMarketingConsent',
+          'blockIntrusiveFormatsLocally', 'websiteCategoryNote', 'boostCpmStatus',
+          'units', 'affiliateLinks', 'updatedBy', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'globalEnabled', 'provider', 'requireMarketingConsent',
+          'blockIntrusiveFormatsLocally', 'websiteCategoryNote', 'boostCpmStatus',
+          'units', 'affiliateLinks', 'updatedBy', 'updatedAt'
+        ])
+        && data.id == configId
+        && isValidId(configId)
+        && data.globalEnabled is bool
+        && data.provider in ['adsterra', 'none']
+        && data.requireMarketingConsent is bool
+        && data.blockIntrusiveFormatsLocally is bool
+        && data.websiteCategoryNote is string && data.websiteCategoryNote.size() <= 180
+        && data.boostCpmStatus in ['unknown', 'disabled_reported', 'enabled_reported']
+        && data.units is list && data.units.size() <= 12
+        && (data.units.size() == 0 || data.units[0] is map)
+        && data.affiliateLinks is list && data.affiliateLinks.size() <= 6
+        && (data.affiliateLinks.size() == 0 || data.affiliateLinks[0] is map)
+        && data.updatedBy == request.auth.uid
+        && data.updatedAt == request.time;
+    }
+
+    match /ad_network_config/{configId} {
+      allow get: if isValidId(configId);
+      allow list: if isOwner();
+      allow create: if isValidId(configId) && isOwner() && isValidAdNetworkConfig(incoming(), configId);
+      allow update: if isValidId(configId)
+        && isOwner()
+        && isValidAdNetworkConfig(incoming(), configId)
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'globalEnabled', 'provider', 'requireMarketingConsent',
+          'blockIntrusiveFormatsLocally', 'websiteCategoryNote', 'boostCpmStatus',
+          'units', 'affiliateLinks', 'updatedBy', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
     match /test/{docId} {
       allow get: if docId == 'connection';
     }
