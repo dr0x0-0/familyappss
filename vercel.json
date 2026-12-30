@@ -30,6 +30,18 @@
   ],
   "rewrites": [
     {
+      "source": "/api/ads/:action",
+      "destination": "/api/ads?action=:action"
+    },
+    {
+      "source": "/api/email/:action",
+      "destination": "/api/email?action=:action"
+    },
+    {
+      "source": "/api/blob/(client-upload|download|file|item|list|status)",
+      "destination": "/api/blob/action?action=$1"
+    },
+    {
       "source": "/((?!api/|assets/|wird/media/|wird/version\\.json|google23c18f488f24f01d\\.html|robots\\.txt|sitemap\\.xml|favicon\\.ico|favicon-.*\\.png|pwa-.*\\.png|apple-touch-icon\\.png|og-brand\\.jpg|manifest\\.webmanifest|sw\\.js|registerSW\\.js).*)",
       "destination": "/index.html"
     }

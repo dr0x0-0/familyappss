@@ -22,7 +22,7 @@ import {
   resolveBlobFileDeliveryUrl,
   sanitizeLookupPathname,
 } from './src/server/blobStoreUtils';
-import { APK_ASSET_MAP, resolveApkDownloadRedirect } from './api/blob/download';
+import { APK_ASSET_MAP, resolveApkDownloadRedirect } from './src/server/apkDownloadHelpers';
 import { getEmailProviderStatus, sendTransactionalEmail } from './src/server/emailService';
 import {
   checkVerificationRateLimit,
