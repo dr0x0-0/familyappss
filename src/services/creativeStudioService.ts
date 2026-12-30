@@ -90,6 +90,9 @@ function mergeStudioWithDefaults(
       customSwatches: Array.isArray(raw.colorLab?.customSwatches)
         ? raw.colorLab.customSwatches.slice(0, 40)
         : defaults.colorLab.customSwatches,
+      customColors: Array.isArray(raw.colorLab?.customColors)
+        ? raw.colorLab.customColors.slice(0, 24)
+        : [],
       savedPalettes:
         Array.isArray(raw.colorLab?.savedPalettes) && raw.colorLab.savedPalettes.length > 0
           ? raw.colorLab.savedPalettes.slice(0, 24)
@@ -193,6 +196,9 @@ export async function saveCreativeStudio(studio: CreativeStudioDocument): Promis
         recentColors: studio.colorLab.recentColors.slice(0, 30),
         favoriteColors: studio.colorLab.favoriteColors.slice(0, 40),
         customSwatches: studio.colorLab.customSwatches.slice(0, 40),
+        customColors: Array.isArray(studio.colorLab.customColors)
+          ? studio.colorLab.customColors.slice(0, 24)
+          : [],
         savedPalettes: studio.colorLab.savedPalettes.slice(0, 24),
       },
       motionExtreme: {

@@ -109,13 +109,110 @@ export function subscribePublishedSiteConfig(
   );
 }
 
+const DRAFT_CACHE_KEY = 'fa_site_overrides_draft_v1';
+
+export async function fetchSiteOverridesDraft(): Promise<SiteOverridesDoc | null> {
+  try {
+    const snap = await getDoc(doc(db, 'site_overrides_drafts', 'current'));
+    if (snap.exists()) {
+      const mapped = mapDocToSiteOverrides(snap.data() as Record<string, unknown>);
+      try {
+        window.localStorage.setItem(DRAFT_CACHE_KEY, JSON.stringify(mapped));
+      } catch {
+        // ignore storage restrictions
+      }
+      return mapped;
+    }
+  } catch {
+    // fall through to local draft cache
+  }
+  try {
+    const raw = window.localStorage.getItem(DRAFT_CACHE_KEY);
+    if (!raw) return null;
+    return sanitizeSiteOverrides(JSON.parse(raw) as Partial<SiteOverridesDoc>);
+  } catch {
+    return null;
+  }
+}
+
+export async function saveSiteOverridesDraft(
+  draft: SiteOverridesDoc,
+  ownerUid: string
+): Promise<SiteOverridesDoc> {
+  const clean = sanitizeSiteOverrides(draft);
+  const nextRevision = {
+    id: `rev-${Date.now().toString(36)}`,
+    summary: 'Saved website draft',
+    timestampMs: Date.now(),
+    status: 'draft' as const,
+  };
+  const revisionHistory = [nextRevision, ...(clean.revisionHistory ?? [])].slice(0, 15);
+  const payload = {
+    id: 'current',
+    brand: clean.brand,
+    hero: clean.hero,
+    sectionsMeta: clean.sectionsMeta,
+    sectionOrder: clean.sectionOrder,
+    hiddenSections: clean.hiddenSections,
+    customBlocks: clean.customBlocks,
+    legal: clean.legal,
+    ...(clean.heroMediaStyle ? { heroMediaStyle: clean.heroMediaStyle } : {}),
+    ...(clean.sectionStyles ? { sectionStyles: clean.sectionStyles } : {}),
+    revisionHistory,
+    updatedBy: ownerUid,
+    updatedAt: serverTimestamp(),
+  };
+
+  try {
+    window.localStorage.setItem(
+      DRAFT_CACHE_KEY,
+      JSON.stringify({ ...clean, revisionHistory, updatedBy: ownerUid, updatedAtMs: Date.now() })
+    );
+  } catch {
+    // ignore storage errors
+  }
+
+  try {
+    await setDoc(doc(db, 'site_overrides_drafts', 'current'), payload);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, 'site_overrides_drafts/current');
+  }
+
+  return {
+    ...clean,
+    revisionHistory,
+    updatedBy: ownerUid,
+    updatedAtMs: Date.now(),
+  };
+}
+
+export async function discardSiteOverridesDraft(): Promise<void> {
+  try {
+    window.localStorage.removeItem(DRAFT_CACHE_KEY);
+  } catch {
+    // ignore
+  }
+  try {
+    await deleteDoc(doc(db, 'site_overrides_drafts', 'current'));
+  } catch {
+    // ignore if absent
+  }
+}
+
 export async function publishLiveSiteOverrides(
   draft: SiteOverridesDoc,
   ownerUid: string
-): Promise<void> {
+): Promise<SiteOverridesDoc> {
   const path = 'site_overrides/live';
   try {
     const clean = sanitizeSiteOverrides(draft);
+    const nextRevision = {
+      id: `rev-${Date.now().toString(36)}`,
+      summary: 'Published live to website',
+      timestampMs: Date.now(),
+      status: 'published' as const,
+    };
+    const revisionHistory = [nextRevision, ...(clean.revisionHistory ?? [])].slice(0, 15);
     await setDoc(doc(db, 'site_overrides', 'live'), {
       id: 'live',
       brand: clean.brand,
@@ -125,9 +222,18 @@ export async function publishLiveSiteOverrides(
       hiddenSections: clean.hiddenSections,
       customBlocks: clean.customBlocks,
       legal: clean.legal,
+      ...(clean.heroMediaStyle ? { heroMediaStyle: clean.heroMediaStyle } : {}),
+      ...(clean.sectionStyles ? { sectionStyles: clean.sectionStyles } : {}),
+      revisionHistory,
       updatedBy: ownerUid,
       updatedAt: serverTimestamp(),
     });
+    try {
+      window.localStorage.removeItem(DRAFT_CACHE_KEY);
+    } catch {
+      // ignore
+    }
+    return { ...clean, revisionHistory, updatedBy: ownerUid, updatedAtMs: Date.now() };
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, path);
   }
@@ -135,6 +241,11 @@ export async function publishLiveSiteOverrides(
 
 export async function resetLiveSiteOverrides(): Promise<void> {
   const path = 'site_overrides/live';
+  try {
+    window.localStorage.removeItem(DRAFT_CACHE_KEY);
+  } catch {
+    // ignore
+  }
   try {
     await deleteDoc(doc(db, 'site_overrides', 'live'));
   } catch (error) {

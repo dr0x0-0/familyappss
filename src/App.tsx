@@ -19,7 +19,6 @@ import {
 import type {
   MotionConfig,
   SavedStudioProfile,
-  StudioThemePreset,
   SurfaceStyleConfig,
   ThemePaletteTokens,
 } from './types/studio';
@@ -37,11 +36,8 @@ import {
 } from './utils/ownerPortal';
 import { auth } from './firebase';
 import {
-  deleteOwnerProfileCloud,
   fetchCatalogApplications,
   fetchPublishedSiteConfig,
-  publishSiteConfig,
-  saveOwnerProfileCloud,
   subscribeCatalogApplications,
   trackDailyEngagement,
 } from './services/firestoreService';
@@ -90,7 +86,6 @@ import { OfflineIndicator } from './components/PWAInstallButton';
 import { Footer } from './components/Footer';
 import { SponsoredAdSlot } from './components/SponsoredAdSlot';
 import { LegalModal, type LegalTopic } from './components/LegalModal';
-import { ThemeMotionStudio } from './components/ThemeMotionStudio';
 import { OwnerLoginGate } from './components/OwnerLoginGate';
 import { OwnerDashboard } from './components/OwnerDashboard';
 import { AboutEcosystemPage } from './components/AboutEcosystemPage';
@@ -98,8 +93,11 @@ import { PrivacySecurityPage } from './components/PrivacySecurityPage';
 import { TermsOfServicePage } from './components/TermsOfServicePage';
 import { ConsentBanner } from './components/ConsentBanner';
 import {
+  getOrCreateConsentedVisitorId,
+  hasAnalyticsConsent,
   readStoredLegalConsent,
   saveLegalConsent,
+  type ConsentCategories,
   type ConsentDecision,
   type ConsentStatus,
 } from './utils/legalConsent';
@@ -247,7 +245,6 @@ export default function App() {
   const [siteOverrides, setSiteOverrides] = useState<SiteOverridesDoc | null>(null);
   const [cloudApplications, setCloudApplications] = useState<ApplicationItem[]>([]);
   const [promotions, setPromotions] = useState<PromotionBoardItem[]>([]);
-  const [publishingStudio, setPublishingStudio] = useState(false);
   const [initialOwnerTab, setInitialOwnerTab] = useState<CommandTabId>('home');
   const [liveEditMode, setLiveEditMode] = useState(false);
   const [editingLiveSection, setEditingLiveSection] = useState<HomepageSectionId | null>(null);
@@ -270,23 +267,35 @@ export default function App() {
     readJsonStorage(STUDIO_MOTION_KEY, MOTION_PRESETS.calm)
   );
 
-  const [savedProfiles, setSavedProfiles] = useState<SavedStudioProfile[]>(() =>
+  const [savedProfiles] = useState<SavedStudioProfile[]>(() =>
     readJsonStorage(STUDIO_SAVED_KEY, [])
   );
 
-  const [studioOpen, setStudioOpen] = useState(false);
   const [spotlightOpen, setSpotlightOpen] = useState(false);
   const [consentStatus, setConsentStatus] = useState<ConsentStatus>(() => {
     const stored = readStoredLegalConsent();
     return stored ? stored.status : 'unset';
   });
+  const [consentCategories, setConsentCategories] = useState<ConsentCategories>(() => {
+    const stored = readStoredLegalConsent();
+    return stored?.categories ?? {
+      necessary: true,
+      analytics: false,
+      marketing: false,
+      preferences: false,
+    };
+  });
   const [consentBannerOpen, setConsentBannerOpen] = useState(false);
 
-  const handleLegalConsent = useCallback((decision: ConsentDecision) => {
-    saveLegalConsent(decision);
-    setConsentStatus(decision);
-    setConsentBannerOpen(false);
-  }, []);
+  const handleLegalConsent = useCallback(
+    (decision: ConsentDecision, customCategories?: Partial<ConsentCategories>) => {
+      const saved = saveLegalConsent(decision, customCategories);
+      setConsentStatus(saved.status);
+      setConsentCategories(saved.categories);
+      setConsentBannerOpen(false);
+    },
+    []
+  );
   const [replaySeed, setReplaySeed] = useState(0);
 
   const [selectedCategory, setSelectedCategory] = useState<AppCategory | 'all'>('all');
@@ -449,17 +458,28 @@ export default function App() {
     };
   }, []);
 
-  // Passive real session page-view & direct app-view telemetry (skipped when directly entering private owner portal)
+  // Passive session page-view & direct app-view telemetry (gated strictly on user analytics consent)
   useEffect(() => {
-    if (!portalOpen) {
+    if (!portalOpen && hasAnalyticsConsent(consentCategories)) {
+      const visitorId = getOrCreateConsentedVisitorId(consentCategories);
       void trackDailyEngagement('pageView', { lang, isDark: sanctuaryMode });
+      if (visitorId) {
+        void import('./services/analyticsService').then((m) =>
+          m.syncConsentedVisitorSession(visitorId, {
+            lang,
+            isDark: sanctuaryMode,
+            consentDecision: consentStatus,
+            categories: consentCategories,
+          })
+        );
+      }
       if (currentRoute === 'wird' || currentRoute === 'app') {
         void trackDailyEngagement('appView', { lang });
       }
     }
-    // Intentionally recorded once per initial public load
+    // Intentionally recorded once per load or when user newly grants analytics consent
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [consentCategories.analytics, consentCategories.preferences]);
 
   // Listen for private Owner Portal & Application Page URL changes or hidden Ctrl+Shift+O shortcut
   useEffect(() => {
@@ -499,7 +519,6 @@ export default function App() {
 
   const openOwnerPortal = useCallback((tab: CommandTabId = 'home') => {
     setInitialOwnerTab(tab);
-    setStudioOpen(false);
     setLiveEditMode(false);
     setEditingLiveSection(null);
     setPortalOpen(true);
@@ -571,36 +590,6 @@ export default function App() {
     setSanctuaryMode((prev) => !prev);
   };
 
-  const handleChangePalette = (nextPalette: ThemePaletteTokens) => {
-    setPalettesByMode((prev) =>
-      sanctuaryMode ? { ...prev, night: nextPalette } : { ...prev, day: nextPalette }
-    );
-  };
-
-  const handleApplyPreset = (preset: StudioThemePreset) => {
-    setSanctuaryMode(preset.isDark);
-    setPalettesByMode((prev) =>
-      preset.isDark ? { ...prev, night: preset.palette } : { ...prev, day: preset.palette }
-    );
-    setSurface(preset.surface);
-  };
-
-  const handleSaveProfile = (name: string) => {
-    const entry: SavedStudioProfile = {
-      id: `prof-${Date.now().toString(36)}`,
-      name,
-      createdAt: Date.now(),
-      isDark: sanctuaryMode,
-      palette: activePalette,
-      surface,
-      motion: motionConfig,
-    };
-    setSavedProfiles((prev) => [entry, ...prev].slice(0, 12));
-    if (isOwner && user) {
-      void saveOwnerProfileCloud(entry, user.uid);
-    }
-  };
-
   const handleApplyProfile = (profile: SavedStudioProfile) => {
     setSanctuaryMode(profile.isDark);
     setPalettesByMode((prev) =>
@@ -612,67 +601,6 @@ export default function App() {
     setMotionConfig(profile.motion);
     setReplaySeed((s) => s + 1);
   };
-
-  const handleDeleteProfile = (id: string) => {
-    setSavedProfiles((prev) => prev.filter((p) => p.id !== id));
-    if (isOwner && user) {
-      void deleteOwnerProfileCloud(id);
-    }
-  };
-
-  const handleResetAll = () => {
-    setSanctuaryMode(false);
-    setPalettesByMode({
-      day: DEFAULT_DAY_PALETTE,
-      night: DEFAULT_NIGHT_PALETTE,
-    });
-    setSurface(DEFAULT_SURFACE_CONFIG);
-    setMotionConfig(MOTION_PRESETS.calm);
-    setReplaySeed((s) => s + 1);
-  };
-
-  const handlePublishDesignFromStudio = useCallback(async () => {
-    if (!isOwner || !user) return;
-    setPublishingStudio(true);
-    try {
-      await publishSiteConfig(
-        {
-          defaultDarkMode: sanctuaryMode,
-          dayPalette: palettesByMode.day,
-          nightPalette: palettesByMode.night,
-          surface,
-          motion: motionConfig,
-          announcementEnabled: publishedConfig?.announcementEnabled ?? false,
-          announcementEn: publishedConfig?.announcementEn ?? '',
-          announcementAr: publishedConfig?.announcementAr ?? '',
-          sponsorshipEnabled: publishedConfig?.sponsorshipEnabled ?? false,
-          sponsorshipLabelEn: publishedConfig?.sponsorshipLabelEn ?? '',
-          sponsorshipLabelAr: publishedConfig?.sponsorshipLabelAr ?? '',
-          sponsorshipPartnerName: publishedConfig?.sponsorshipPartnerName ?? '',
-          sponsorshipPartnerUrl: publishedConfig?.sponsorshipPartnerUrl ?? '',
-          downloadButton: downloadButtonSettings,
-          heroImageUrl: publishedConfig?.heroImageUrl,
-          heroVideoUrl: publishedConfig?.heroVideoUrl,
-          heroSloganEn: publishedConfig?.heroSloganEn,
-          heroSloganAr: publishedConfig?.heroSloganAr,
-        },
-        user.uid
-      );
-      await refreshPublicData(true);
-    } finally {
-      setPublishingStudio(false);
-    }
-  }, [
-    isOwner,
-    user,
-    sanctuaryMode,
-    palettesByMode,
-    surface,
-    motionConfig,
-    publishedConfig,
-    downloadButtonSettings,
-    refreshPublicData,
-  ]);
 
   const activeApplications = useMemo(() => {
     const validCloudApps = cloudApplications.filter(
@@ -1107,8 +1035,7 @@ export default function App() {
             onUpdateDownloadSettings={setDownloadButtonSettings}
             onRefreshPublicData={() => refreshPublicData(true)}
             onOpenVisualStudioOnSite={() => {
-              exitOwnerPortal();
-              setStudioOpen(true);
+              setInitialOwnerTab('color_lab');
             }}
             onOpenLiveEditOnSite={() => {
               setActiveAppSlug(null);
@@ -1460,7 +1387,7 @@ export default function App() {
                             lang={lang}
                             sanctuaryMode={sanctuaryMode}
                             onToggleSanctuary={toggleSanctuary}
-                            onOpenStudio={() => setStudioOpen(true)}
+                            onOpenStudio={() => openOwnerPortal('color_lab')}
                             isOwner={isOwner}
                             announcement={activeAnnouncement}
                             heroMedia={{
@@ -1484,6 +1411,12 @@ export default function App() {
                             blocks={customBlocks}
                             placementFilter="top"
                             onNavigateSection={handleNavigateSection}
+                          />
+                          <SponsoredAdSlot
+                            lang={lang}
+                            slot="top"
+                            consentStatus={consentStatus}
+                            onOpenConsent={() => setConsentBannerOpen(true)}
                           />
                         </>
                       );
@@ -1529,30 +1462,38 @@ export default function App() {
                       break;
                     case 'catalog':
                       sectionNode = (
-                        <ApplicationShowcase
-                          lang={lang}
-                          sanctuaryMode={sanctuaryMode}
-                          motionConfig={motionConfig}
-                          replaySeed={replaySeed}
-                          reducedMotion={reducedMotion}
-                          applications={activeApplications}
-                          selectedCategory={selectedCategory}
-                          selectedStatus={selectedStatus}
-                          searchQuery={searchQuery}
-                          onCategoryChange={setSelectedCategory}
-                          onStatusChange={setSelectedStatus}
-                          onSearchChange={setSearchQuery}
-                          onInspectApp={handleInspectApp}
-                          onLaunchTheater={(app) => handleLaunchTheater(app, 'theater')}
-                          onOpenComparison={() => handleNavigateSection('#compare')}
-                          onNavigateToDownload={(app) => {
-                            setActiveAppSlug(app.slug);
-                            setCurrentRoute('download');
-                            window.location.hash = `#/download/${app.slug}`;
-                          }}
-                          downloadSettings={downloadButtonSettings}
-                          onNavigateSection={handleNavigateSection}
-                        />
+                        <>
+                          <ApplicationShowcase
+                            lang={lang}
+                            sanctuaryMode={sanctuaryMode}
+                            motionConfig={motionConfig}
+                            replaySeed={replaySeed}
+                            reducedMotion={reducedMotion}
+                            applications={activeApplications}
+                            selectedCategory={selectedCategory}
+                            selectedStatus={selectedStatus}
+                            searchQuery={searchQuery}
+                            onCategoryChange={setSelectedCategory}
+                            onStatusChange={setSelectedStatus}
+                            onSearchChange={setSearchQuery}
+                            onInspectApp={handleInspectApp}
+                            onLaunchTheater={(app) => handleLaunchTheater(app, 'theater')}
+                            onOpenComparison={() => handleNavigateSection('#compare')}
+                            onNavigateToDownload={(app) => {
+                              setActiveAppSlug(app.slug);
+                              setCurrentRoute('download');
+                              window.location.hash = `#/download/${app.slug}`;
+                            }}
+                            downloadSettings={downloadButtonSettings}
+                            onNavigateSection={handleNavigateSection}
+                          />
+                          <SponsoredAdSlot
+                            lang={lang}
+                            slot="mid"
+                            consentStatus={consentStatus}
+                            onOpenConsent={() => setConsentBannerOpen(true)}
+                          />
+                        </>
                       );
                       break;
                     case 'compare':
@@ -1674,13 +1615,6 @@ export default function App() {
               </motion.div>
             )}
           </AnimatePresence>
-
-          {/* Dedicated public advertisement placement (strictly consent-gated) */}
-          <SponsoredAdSlot
-            lang={lang}
-            consentStatus={consentStatus}
-            onOpenConsent={() => setConsentBannerOpen(true)}
-          />
         </main>
 
         <Footer
@@ -1688,7 +1622,7 @@ export default function App() {
           sanctuaryMode={sanctuaryMode}
           onToggleLanguage={toggleLanguage}
           onToggleSanctuary={toggleSanctuary}
-          onOpenStudio={() => setStudioOpen(true)}
+          onOpenStudio={() => openOwnerPortal('color_lab')}
           isOwner={isOwner}
           onOpenLegal={setActiveLegal}
           onOpenConsent={() => setConsentBannerOpen(true)}
@@ -1706,38 +1640,12 @@ export default function App() {
             onToggleLiveEditMode={() => setLiveEditMode((v) => !v)}
             onCloseEditingSection={() => setEditingLiveSection(null)}
             onOpenFullSiteEditor={() => openOwnerPortal('site_editor')}
-            onOpenStudio={() => setStudioOpen(true)}
+            onOpenStudio={() => openOwnerPortal('color_lab')}
             onOverridesSaved={(next) => setSiteOverrides(next)}
           />
         )}
 
-        {/* Color, Motion & Live Publishing Studio — hidden completely unless verified owner */}
-        <ThemeMotionStudio
-          lang={lang}
-          isOpen={studioOpen}
-          onOpenChange={setStudioOpen}
-          sanctuaryMode={sanctuaryMode}
-          onSetSanctuaryMode={setSanctuaryMode}
-          palette={activePalette}
-          onChangePalette={handleChangePalette}
-          surface={surface}
-          onChangeSurface={setSurface}
-          motionConfig={motionConfig}
-          onChangeMotion={setMotionConfig}
-          derivedVars={derivedVars}
-          savedProfiles={savedProfiles}
-          onSaveProfile={handleSaveProfile}
-          onApplyProfile={handleApplyProfile}
-          onDeleteProfile={handleDeleteProfile}
-          onApplyPreset={handleApplyPreset}
-          onReplayAnimations={() => setReplaySeed((s) => s + 1)}
-          onResetAll={handleResetAll}
-          reducedMotion={reducedMotion}
-          isOwner={isOwner}
-          publishingToSite={publishingStudio}
-          onPublishToVisitors={handlePublishDesignFromStudio}
-          onOpenOwnerConsole={() => openOwnerPortal('home')}
-        />
+        {/* Animation/Motion Studio overlay removed per owner decision */}
 
         <LegalModal
           topic={activeLegal}
@@ -1773,9 +1681,11 @@ export default function App() {
           lang={lang}
           visible={consentStatus === 'unset' || consentBannerOpen}
           currentStatus={consentStatus}
+          currentCategories={consentCategories}
           canClose={consentStatus !== 'unset'}
-          onAccept={() => handleLegalConsent('accepted')}
-          onDecline={() => handleLegalConsent('declined')}
+          onAcceptAll={() => handleLegalConsent('accepted_all')}
+          onRejectOptional={() => handleLegalConsent('rejected_optional')}
+          onSaveCustom={(cats) => handleLegalConsent('custom', cats)}
           onClose={() => setConsentBannerOpen(false)}
           onOpenPrivacy={() => {
             setConsentBannerOpen(false);

@@ -23,6 +23,18 @@ import {
   sanitizeLookupPathname,
 } from './src/server/blobStoreUtils';
 import { APK_ASSET_MAP, resolveApkDownloadRedirect } from './api/blob/download';
+import { getEmailProviderStatus, sendTransactionalEmail } from './src/server/emailService';
+import {
+  checkVerificationRateLimit,
+  createChallengeToken,
+  generateTicketId,
+  generateVerificationCode,
+  isValidEmailAddress,
+  normalizeEmail,
+  verifyChallengeCode,
+  verifyOwnershipToken,
+  type VerificationPurpose,
+} from './src/server/emailVerification';
 
 const PORT = 3000;
 const OWNER_EMAIL = 'melsir025@gmail.com';
@@ -380,6 +392,207 @@ async function startServer(): Promise<void> {
           error: err instanceof Error ? err.message : 'Failed to delete item from Vercel Blob',
         });
       }
+    }
+  );
+
+  // Owner-protected email delivery provider health check (never exposes secrets)
+  app.get('/api/email/status', requireOwner, (_req: Request, res: Response) => {
+    res.json(getEmailProviderStatus());
+  });
+
+  // Public rate-limited email verification code sender (honest delivery reporting)
+  app.post(
+    '/api/email/send-verification',
+    express.json({ limit: '16kb' }),
+    async (req: Request, res: Response) => {
+      const body = (req.body ?? {}) as { email?: unknown; purpose?: unknown; lang?: unknown };
+      const email = normalizeEmail(body.email);
+      const purpose: VerificationPurpose = body.purpose === 'support' ? 'support' : 'subscribe';
+      const isAr = body.lang !== 'en';
+
+      if (!isValidEmailAddress(email)) {
+        res.status(400).json({ error: isAr ? 'يرجى إدخال بريد إلكتروني صحيح.' : 'Please enter a valid email address.' });
+        return;
+      }
+
+      const clientIp = req.ip || 'unknown';
+      const ipLimit = checkVerificationRateLimit(`ip:${clientIp}`, 12, 10 * 60_000);
+      const emailLimit = checkVerificationRateLimit(`email:${email}:${purpose}`, 5, 10 * 60_000);
+      if (!ipLimit.allowed || !emailLimit.allowed) {
+        const retryAfterSec = Math.max(ipLimit.retryAfterSec, emailLimit.retryAfterSec);
+        res.setHeader('Retry-After', String(retryAfterSec));
+        res.status(429).json({
+          error: isAr
+            ? `تم تجاوز الحد المسموح للطلبات. حاول مجدداً بعد ${retryAfterSec} ثانية.`
+            : `Too many verification requests. Please retry in ${retryAfterSec}s.`,
+        });
+        return;
+      }
+
+      const providerStatus = getEmailProviderStatus();
+      if (!providerStatus.configured) {
+        res.status(503).json({
+          configured: false,
+          delivered: false,
+          provider: 'unconfigured',
+          status: 'not_configured',
+          error: isAr
+            ? 'خدمة إرسال البريد غير مفعّلة على الخادم بعد. أضف RESEND_API_KEY و EMAIL_FROM في متغيرات البيئة.'
+            : 'Email delivery provider is not configured on this server. Set RESEND_API_KEY and EMAIL_FROM in environment variables.',
+        });
+        return;
+      }
+
+      const code = generateVerificationCode();
+      const { challengeToken, expiresAt } = createChallengeToken(email, code, purpose, 600);
+      const subject =
+        purpose === 'support'
+          ? isAr
+            ? 'رمز تأكيد بريدك للدعم الفني — Family Apps'
+            : 'Family Apps Support Email Verification Code'
+          : isAr
+            ? 'رمز تأكيد الاشتراك البريدي — Family Apps'
+            : 'Family Apps Subscription Verification Code';
+
+      const text = isAr
+        ? `رمز التحقق الخاص بك هو: ${code}\nصالح لمدة 10 دقائق فقط. إذا لم تطلب هذا الرمز يمكنك تجاهل الرسالة.`
+        : `Your verification code is: ${code}\nThis code expires in 10 minutes. If you did not request it, you can safely ignore this email.`;
+
+      const sendResult = await sendTransactionalEmail({ to: email, subject, text });
+      if (!sendResult.delivered) {
+        res.status(502).json({
+          configured: sendResult.configured,
+          delivered: false,
+          provider: sendResult.provider,
+          status: sendResult.status,
+          error: sendResult.error || 'Failed to deliver verification email.',
+        });
+        return;
+      }
+
+      res.json({
+        configured: true,
+        delivered: true,
+        provider: sendResult.provider,
+        status: 'delivered',
+        challengeToken,
+        expiresAt,
+      });
+    }
+  );
+
+  // Public rate-limited verification code checker returning a signed ownership token
+  app.post(
+    '/api/email/verify-code',
+    express.json({ limit: '16kb' }),
+    (req: Request, res: Response) => {
+      const body = (req.body ?? {}) as {
+        email?: unknown;
+        code?: unknown;
+        purpose?: unknown;
+        challengeToken?: unknown;
+      };
+      const email = normalizeEmail(body.email);
+      const code = typeof body.code === 'string' ? body.code.trim() : '';
+      const purpose: VerificationPurpose = body.purpose === 'support' ? 'support' : 'subscribe';
+      const challengeToken = typeof body.challengeToken === 'string' ? body.challengeToken.trim() : '';
+
+      if (!isValidEmailAddress(email) || !/^\d{6}$/.test(code) || !challengeToken) {
+        res.status(400).json({ verified: false, error: 'Invalid verification payload.' });
+        return;
+      }
+
+      const clientIp = req.ip || 'unknown';
+      const verifyLimit = checkVerificationRateLimit(`verify:${clientIp}:${email}`, 10, 10 * 60_000);
+      if (!verifyLimit.allowed) {
+        res.setHeader('Retry-After', String(verifyLimit.retryAfterSec));
+        res.status(429).json({ verified: false, error: 'Too many verification attempts.' });
+        return;
+      }
+
+      const result = verifyChallengeCode({ email, code, purpose, challengeToken });
+      if (!result.valid || !result.verificationToken) {
+        res.status(400).json({ verified: false, error: result.reason || 'Verification failed.' });
+        return;
+      }
+
+      res.json({
+        verified: true,
+        purpose,
+        verificationToken: result.verificationToken,
+      });
+    }
+  );
+
+  // Public email subscriber validation helper (returns verified vs pending honestly)
+  app.post(
+    '/api/subscribers/subscribe',
+    express.json({ limit: '16kb' }),
+    (req: Request, res: Response) => {
+      const body = (req.body ?? {}) as { email?: unknown; verificationToken?: unknown };
+      const email = normalizeEmail(body.email);
+      if (!isValidEmailAddress(email)) {
+        res.status(400).json({ error: 'Invalid email address.' });
+        return;
+      }
+
+      const token = typeof body.verificationToken === 'string' ? body.verificationToken.trim() : '';
+      const verified = token ? verifyOwnershipToken(token, email, 'subscribe') : false;
+      const providerStatus = getEmailProviderStatus();
+
+      res.json({
+        email,
+        status: verified ? 'verified' : 'pending',
+        verified,
+        emailProviderConfigured: providerStatus.configured,
+      });
+    }
+  );
+
+  // Public verified support ticket preparation endpoint (issues FA-XXXXX ticket code only for verified emails)
+  app.post(
+    '/api/support/tickets',
+    express.json({ limit: '32kb' }),
+    (req: Request, res: Response) => {
+      const body = (req.body ?? {}) as {
+        email?: unknown;
+        verificationToken?: unknown;
+        senderName?: unknown;
+        appSlug?: unknown;
+        subject?: unknown;
+        message?: unknown;
+      };
+      const email = normalizeEmail(body.email);
+      const token = typeof body.verificationToken === 'string' ? body.verificationToken.trim() : '';
+      const senderName = typeof body.senderName === 'string' ? body.senderName.trim().slice(0, 100) : '';
+      const appSlug = typeof body.appSlug === 'string' ? body.appSlug.trim().slice(0, 80) : '';
+      const subject = typeof body.subject === 'string' ? body.subject.trim().slice(0, 160) : '';
+      const message = typeof body.message === 'string' ? body.message.trim().slice(0, 2000) : '';
+
+      if (!isValidEmailAddress(email)) {
+        res.status(400).json({ error: 'Invalid email address.' });
+        return;
+      }
+      if (!token || !verifyOwnershipToken(token, email, 'support')) {
+        res.status(403).json({ error: 'Email verification is required before creating a support ticket.' });
+        return;
+      }
+      if (senderName.length < 2 || subject.length < 3 || message.length < 10) {
+        res.status(400).json({ error: 'Please complete sender name, subject, and message fields.' });
+        return;
+      }
+
+      const ticketCode = generateTicketId();
+      res.status(201).json({
+        ticketCode,
+        email,
+        senderName,
+        appSlug,
+        subject,
+        message,
+        emailVerified: true,
+        status: 'new',
+      });
     }
   );
 

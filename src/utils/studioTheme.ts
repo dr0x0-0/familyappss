@@ -356,7 +356,7 @@ export function generateHarmoniousPalette(
 export function deriveThemeVariables(
   palette: ThemePaletteTokens,
   surface: SurfaceStyleConfig,
-  motion: MotionConfig
+  _motion: MotionConfig
 ): Record<string, string> {
   const darkBg = isDarkColor(palette.bg);
   const safeText =
@@ -395,7 +395,6 @@ export function deriveThemeVariables(
     '--fa-footer-text': footerText,
     '--fa-radius': `${Math.max(4, Math.min(32, surface.radiusPx))}px`,
     '--fa-blur': `${Math.max(0, Math.min(24, surface.blurPx))}px`,
-    '--fa-motion-speed': `${Math.max(0.4, Math.min(2.0, motion.speed))}`,
   };
 }
 

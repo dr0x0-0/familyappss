@@ -347,53 +347,7 @@ export const APPLICATIONS_CATALOG: ApplicationItem[] = [
       en: 'Official home storage overview screenshot of FLASH showing the 81% circular storage dial',
       ar: 'لقطة رسمية من الواجهة الرئيسية لتطبيق فلاش (FLASH) ونظرة التخزين الدائرية',
     },
-    mediaImages: [
-      {
-        url: '/assets/aistudio/Screenshot_________-_______FLASH_3bd5c682.jpg',
-        captionAr: 'الرئيسية: نظرة عامة على التخزين بمقياس دائري حي وتوزيع الإجمالي والمستخدم والمتاح',
-        captionEn: 'Home Screen: Circular storage dial overview with total, used, and free memory breakdown',
-      },
-      {
-        url: '/assets/aistudio/Screenshot_________-_______FLASH_695f4238.jpg',
-        captionAr: 'الرئيسية: رادار العتاد والذاكرة الحي (الرام والبطارية والحرارة) و٦ ويدجتات للشاشة',
-        captionEn: 'Live Radar & Widgets: Storage breakdown bar, RAM/Battery/Thermal radar, and 6 home widgets',
-      },
-      {
-        url: '/assets/aistudio/Screenshot_________-_______FLASH_b9a36a0e.jpg',
-        captionAr: 'الرئيسية: إحصائيات سريعة وقائمة أكبر التطبيقات استهلاكاً مع زر الفحص المباشر',
-        captionEn: 'Quick Stats & Consumers: App counts, free space summary, and top space-consuming apps',
-      },
-      {
-        url: '/assets/aistudio/Screenshot_________-_______FLASH_29dc8857.jpg',
-        captionAr: 'تبويب التطبيقات: البحث بالاسم أو الحزمة، فلاتر المستخدم/النظام، وتحديد أكبر 5 تطبيقات',
-        captionEn: 'Apps Explorer: Search, User/System tabs, Top 5 selector, Deep Scan & storage shortcut',
-      },
-      {
-        url: '/assets/aistudio/Screenshot_________-_______FLASH_37af1b2f.jpg',
-        captionAr: 'شاشة البداية: الهوية البصرية السداسية وإقلاع محرك FLASH ضمن منظومة Family Apps',
-        captionEn: 'Splash Screen: Electric blue hexagonal identity and FLASH engine initialization',
-      },
-      {
-        url: '/assets/aistudio/Screenshot_________-_______FLASH_59de72a3.jpg',
-        captionAr: 'الإعدادات: السمة، بصمة الأزرق الكهربائي والزمردي النابض، والأنيميشن السينمائي',
-        captionEn: 'Settings & Theme: System/Light/Dark mode, Electric Blue & Emerald accents, and motion FX',
-      },
-      {
-        url: '/assets/aistudio/Screenshot_________-_______FLASH_6efc7722.jpg',
-        captionAr: 'الفحص والسلوك: اللغة والتشغيل التلقائي لمسار التنظيف وتخطي تطبيقات 0 بايت',
-        captionEn: 'Scan & Behavior: AR/EN toggle, Auto-Clean guidance path, and zero-byte app skipping',
-      },
-      {
-        url: '/assets/aistudio/Screenshot_________-_______FLASH_241b5089.jpg',
-        captionAr: 'التحديثات وسجل التغييرات: الإصدار الرسمي v1.0 (بناء 1 · API 36) ومحرك التنظيف الموجه',
-        captionEn: 'Updates & Changelog: Version 1.0 release notes targeting Android API 36 (Build 1)',
-      },
-      {
-        url: '/assets/aistudio/Screenshot_________-_______FLASH_00479276.jpg',
-        captionAr: 'عن التطبيق والحقوق: رسالة هندسة فلاش الصادقة وحقوق المطوّر ومنظومة Family Apps',
-        captionEn: 'About & Rights: Developer authorship by Mohammed Elsir and Family Apps transparency statement',
-      },
-    ],
+    mediaImages: [],
     downloadUrl: '/api/blob/download?app=flash',
     versionLabel: 'v1.0 · Android APK',
     isSampleEntry: false,

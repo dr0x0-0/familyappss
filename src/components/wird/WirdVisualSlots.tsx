@@ -93,8 +93,9 @@ export function WirdReservedMediaSlot({
   className?: string;
 }) {
   const isAr = lang === 'ar';
+  const [imgFailed, setImgFailed] = useState(false);
 
-  if (imageUrl) {
+  if (imageUrl && !imgFailed) {
     return (
       <div className={`relative overflow-hidden rounded-2xl bg-[var(--wird-bg-soft)] ${aspectClass} ${className}`}>
         <img
@@ -102,6 +103,7 @@ export function WirdReservedMediaSlot({
           alt={alt}
           loading="lazy"
           referrerPolicy="no-referrer"
+          onError={() => setImgFailed(true)}
           className="h-full w-full object-contain"
         />
       </div>

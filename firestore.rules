@@ -537,12 +537,13 @@ service cloud.firestore {
         && data.ownerId == request.auth.uid
         && data.colorLab is map
         && data.colorLab.keys().hasAll(['tokens', 'recentColors', 'favoriteColors', 'customSwatches', 'savedPalettes'])
-        && data.colorLab.keys().hasOnly(['tokens', 'recentColors', 'favoriteColors', 'customSwatches', 'savedPalettes'])
+        && data.colorLab.keys().hasOnly(['tokens', 'recentColors', 'favoriteColors', 'customSwatches', 'savedPalettes', 'customColors'])
         && data.colorLab.tokens is map
         && data.colorLab.recentColors is list && data.colorLab.recentColors.size() <= 30
         && data.colorLab.favoriteColors is list && data.colorLab.favoriteColors.size() <= 40
         && data.colorLab.customSwatches is list && data.colorLab.customSwatches.size() <= 40
         && data.colorLab.savedPalettes is list && data.colorLab.savedPalettes.size() <= 24
+        && (!('customColors' in data.colorLab) || (data.colorLab.customColors is list && data.colorLab.customColors.size() <= 40))
         && data.motionExtreme is map
         && data.motionExtreme.keys().hasAll([
           'ambientId', 'transitionId', 'interactiveEffects', 'layers',
@@ -886,7 +887,8 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'id', 'brand', 'hero', 'sectionsMeta',
           'sectionOrder', 'hiddenSections', 'customBlocks',
-          'legal', 'updatedBy', 'updatedAt'
+          'legal', 'heroMediaStyle', 'sectionStyles', 'revisionHistory',
+          'updatedBy', 'updatedAt'
         ])
         && data.id == overrideId
         && isValidId(data.id)
@@ -900,6 +902,9 @@ service cloud.firestore {
         && data.customBlocks is list && data.customBlocks.size() <= 10
         && (data.customBlocks.size() == 0 || data.customBlocks[0] is map)
         && isValidOverridesLegal(data.legal)
+        && (!('heroMediaStyle' in data) || data.heroMediaStyle is map)
+        && (!('sectionStyles' in data) || data.sectionStyles is map)
+        && (!('revisionHistory' in data) || (data.revisionHistory is list && data.revisionHistory.size() <= 20))
         && data.updatedBy == request.auth.uid
         && data.updatedAt == request.time;
     }
@@ -913,9 +918,17 @@ service cloud.firestore {
         && isValidSiteOverrides(incoming(), overrideId)
         && incoming().diff(existing()).affectedKeys().hasOnly([
           'brand', 'hero', 'sectionsMeta', 'sectionOrder',
-          'hiddenSections', 'customBlocks', 'legal', 'updatedBy', 'updatedAt'
+          'hiddenSections', 'customBlocks', 'legal',
+          'heroMediaStyle', 'sectionStyles', 'revisionHistory',
+          'updatedBy', 'updatedAt'
         ]);
       allow delete: if isValidId(overrideId) && isOwner();
+    }
+
+    match /site_overrides_drafts/{draftId} {
+      allow get, list: if isOwner();
+      allow create, update: if isValidId(draftId) && isOwner() && isValidSiteOverrides(incoming(), draftId);
+      allow delete: if isValidId(draftId) && isOwner();
     }
 
     function isValidAppUpdate(data, appId) {
@@ -959,6 +972,170 @@ service cloud.firestore {
           'updatedBy', 'updatedAt'
         ]);
       allow delete: if isValidId(appId) && isOwner();
+    }
+
+    // -----------------------------------------------------------------------
+    // Visitors, Download Events, Email Subscribers & Support Tickets
+    // -----------------------------------------------------------------------
+    function isValidVisitorIdRule(val) {
+      return val is string && val.size() >= 22 && val.size() <= 50 && val.matches('^v_[a-f0-9\\-]+$');
+    }
+
+    function isValidVisitorCreate(data, visitorId) {
+      return data.keys().hasAll([
+          'id', 'visitorType', 'visitCount', 'consentDecision', 'consentVersion',
+          'analyticsAllowed', 'marketingAllowed', 'preferencesAllowed',
+          'lang', 'prefersDark', 'firstSeenAt', 'lastSeenAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'visitorType', 'visitCount', 'consentDecision', 'consentVersion',
+          'analyticsAllowed', 'marketingAllowed', 'preferencesAllowed',
+          'lang', 'prefersDark', 'firstSeenAt', 'lastSeenAt'
+        ])
+        && data.id == visitorId
+        && isValidVisitorIdRule(visitorId)
+        && data.visitorType == 'new'
+        && data.visitCount == 1
+        && data.consentDecision in ['accepted_all', 'rejected_optional', 'custom']
+        && data.consentVersion is string && data.consentVersion.size() >= 1 && data.consentVersion.size() <= 24
+        && data.analyticsAllowed is bool
+        && data.marketingAllowed is bool
+        && data.preferencesAllowed is bool
+        && data.lang in ['ar', 'en']
+        && data.prefersDark is bool
+        && data.firstSeenAt == request.time
+        && data.lastSeenAt == request.time;
+    }
+
+    function isValidVisitorUpdate(next, prev) {
+      return next.keys().hasAll([
+          'id', 'visitorType', 'visitCount', 'consentDecision', 'consentVersion',
+          'analyticsAllowed', 'marketingAllowed', 'preferencesAllowed',
+          'lang', 'prefersDark', 'firstSeenAt', 'lastSeenAt'
+        ])
+        && next.keys().hasOnly([
+          'id', 'visitorType', 'visitCount', 'consentDecision', 'consentVersion',
+          'analyticsAllowed', 'marketingAllowed', 'preferencesAllowed',
+          'lang', 'prefersDark', 'firstSeenAt', 'lastSeenAt'
+        ])
+        && next.id == prev.id
+        && next.visitorType == 'returning'
+        && isBoundedIncrement(next.visitCount, prev.visitCount)
+        && next.consentDecision in ['accepted_all', 'rejected_optional', 'custom']
+        && next.consentVersion is string && next.consentVersion.size() >= 1 && next.consentVersion.size() <= 24
+        && next.analyticsAllowed is bool
+        && next.marketingAllowed is bool
+        && next.preferencesAllowed is bool
+        && next.lang in ['ar', 'en']
+        && next.prefersDark is bool
+        && next.firstSeenAt == prev.firstSeenAt
+        && next.lastSeenAt == request.time;
+    }
+
+    match /visitors/{visitorId} {
+      allow get, list: if isOwner();
+      allow create: if isValidVisitorIdRule(visitorId) && isValidVisitorCreate(incoming(), visitorId);
+      allow update: if isValidVisitorIdRule(visitorId)
+        && isValidVisitorUpdate(incoming(), existing())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'visitorType', 'visitCount', 'consentDecision', 'consentVersion',
+          'analyticsAllowed', 'marketingAllowed', 'preferencesAllowed',
+          'lang', 'prefersDark', 'lastSeenAt'
+        ]);
+      allow delete: if isOwner();
+    }
+
+    function isValidDownloadEvent(data, eventId) {
+      return data.keys().hasAll(['id', 'appSlug', 'eventType', 'dateKey', 'visitorId', 'createdAt'])
+        && data.keys().hasOnly(['id', 'appSlug', 'eventType', 'dateKey', 'visitorId', 'createdAt'])
+        && data.id == eventId
+        && isValidId(eventId)
+        && data.appSlug is string && data.appSlug.size() >= 1 && data.appSlug.size() <= 64
+        && data.appSlug.matches('^[a-z0-9_\\-]+$')
+        && data.eventType in ['download_click', 'download_request']
+        && isValidDateKey(data.dateKey)
+        && data.visitorId is string && data.visitorId.size() >= 1 && data.visitorId.size() <= 50
+        && data.createdAt == request.time;
+    }
+
+    match /download_events/{eventId} {
+      allow get, list: if isOwner();
+      allow create: if isValidId(eventId) && isValidDownloadEvent(incoming(), eventId);
+      allow update: if false;
+      allow delete: if isOwner();
+    }
+
+    function isValidSubscriberId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 80 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidEmailSubscriber(data, subId) {
+      return data.keys().hasAll(['id', 'email', 'status', 'consentSource', 'lang', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'email', 'status', 'consentSource', 'lang', 'verifiedAt', 'createdAt', 'updatedAt'])
+        && data.id == subId
+        && isValidSubscriberId(subId)
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 160
+        && data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$')
+        && data.status in ['pending', 'verified', 'unsubscribed']
+        && data.consentSource is string && data.consentSource.size() >= 1 && data.consentSource.size() <= 64
+        && data.lang in ['ar', 'en']
+        && (!('verifiedAt' in data) || data.verifiedAt is timestamp)
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    match /email_subscribers/{subscriberId} {
+      allow get, list: if isOwner();
+      allow create: if isValidSubscriberId(subscriberId)
+        && isValidEmailSubscriber(incoming(), subscriberId)
+        && incoming().status in ['pending', 'verified']
+        && incoming().createdAt == request.time;
+      allow update: if isValidSubscriberId(subscriberId)
+        && isOwner()
+        && isValidEmailSubscriber(incoming(), subscriberId)
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'verifiedAt', 'updatedAt'])
+        && incoming().createdAt == existing().createdAt;
+      allow delete: if isOwner();
+    }
+
+    function isValidSupportTicket(data, ticketId) {
+      return data.keys().hasAll([
+          'id', 'ticketCode', 'name', 'email', 'emailVerified', 'topic',
+          'subject', 'message', 'status', 'replies', 'lang', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ticketCode', 'name', 'email', 'emailVerified', 'topic',
+          'subject', 'message', 'status', 'replies', 'lang', 'createdAt', 'updatedAt'
+        ])
+        && data.id == ticketId
+        && isValidId(ticketId)
+        && data.ticketCode is string && data.ticketCode.size() >= 4 && data.ticketCode.size() <= 24
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 80
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 160
+        && data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$')
+        && data.emailVerified is bool
+        && data.topic in ['general', 'support', 'bug', 'privacy', 'partnership']
+        && data.subject is string && data.subject.size() >= 2 && data.subject.size() <= 140
+        && data.message is string && data.message.size() >= 10 && data.message.size() <= 2000
+        && data.status in ['new', 'in_progress', 'waiting_for_response', 'resolved']
+        && data.replies is list && data.replies.size() <= 30
+        && data.lang in ['ar', 'en']
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    match /support_tickets/{ticketId} {
+      allow get, list: if isOwner();
+      allow create: if isValidId(ticketId)
+        && isValidSupportTicket(incoming(), ticketId)
+        && incoming().status == 'new'
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(ticketId)
+        && isOwner()
+        && isValidSupportTicket(incoming(), ticketId)
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'replies', 'updatedAt'])
+        && incoming().createdAt == existing().createdAt;
+      allow delete: if isOwner();
     }
 
     match /test/{docId} {

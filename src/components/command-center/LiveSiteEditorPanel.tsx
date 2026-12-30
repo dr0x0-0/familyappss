@@ -3,27 +3,33 @@ import {
   ArrowDown,
   ArrowUp,
   Check,
+  Clock,
   Edit3,
   Eye,
   EyeOff,
   FileText,
   Globe,
+  Image as ImageIcon,
   Layers,
   LayoutTemplate,
   Plus,
+  Redo2,
   RotateCcw,
   Save,
   Send,
   ShieldCheck,
   Sparkles,
   Trash2,
+  Undo2,
 } from 'lucide-react';
 import type { Language } from '../../types/ecosystem';
 import type {
   CustomBlockPlacement,
   CustomBlockTone,
   CustomLiveBlock,
+  HomepageSectionId,
   SiteOverridesDoc,
+  SiteSectionStyleOverride,
 } from '../../types/siteOverrides';
 import {
   createDefaultSiteOverrides,
@@ -33,13 +39,16 @@ import {
   toggleSectionVisibility,
 } from '../../utils/siteOverrides';
 import {
+  discardSiteOverridesDraft,
+  fetchSiteOverridesDraft,
   publishLiveSiteOverrides,
   resetLiveSiteOverrides,
+  saveSiteOverridesDraft,
 } from '../../services/siteOverridesService';
 import { formatCloudError } from '../../services/firestoreService';
 import type { CommandTabId } from '../../types/commandCenter';
 
-type EditorSubTab = 'brand' | 'texts' | 'sections' | 'blocks' | 'legal';
+type EditorSubTab = 'brand' | 'texts' | 'sections' | 'media_styles' | 'blocks' | 'legal' | 'history';
 
 interface LiveSiteEditorPanelProps {
   lang: Language;
@@ -87,26 +96,102 @@ export const LiveSiteEditorPanel: React.FC<LiveSiteEditorPanelProps> = ({
     initialOverrides ? structuredClone(initialOverrides) : createDefaultSiteOverrides()
   );
   const [isDirty, setIsDirty] = useState(false);
+  const [hasSavedDraft, setHasSavedDraft] = useState(false);
+  const [savingDraft, setSavingDraft] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [resetting, setResetting] = useState(false);
   const [editingBlock, setEditingBlock] = useState<CustomLiveBlock | null>(null);
+  const [past, setPast] = useState<SiteOverridesDoc[]>([]);
+  const [future, setFuture] = useState<SiteOverridesDoc[]>([]);
+  const [selectedStyleSection, setSelectedStyleSection] = useState<HomepageSectionId>('hero');
 
   const setDraft = (next: SiteOverridesDoc) => {
+    setPast((prev) => [...prev.slice(-19), structuredClone(draft)]);
+    setFuture([]);
     setIsDirty(true);
     setDraftState(next);
   };
 
+  const handleUndo = () => {
+    if (past.length === 0) return;
+    const prev = past[past.length - 1];
+    setPast((p) => p.slice(0, -1));
+    setFuture((f) => [structuredClone(draft), ...f.slice(0, 19)]);
+    setDraftState(prev);
+    setIsDirty(true);
+  };
+
+  const handleRedo = () => {
+    if (future.length === 0) return;
+    const next = future[0];
+    setFuture((f) => f.slice(1));
+    setPast((p) => [...p.slice(-19), structuredClone(draft)]);
+    setDraftState(next);
+    setIsDirty(true);
+  };
+
   useEffect(() => {
-    if (initialOverrides && !isDirty) {
+    let active = true;
+    void fetchSiteOverridesDraft().then((savedDraft) => {
+      if (!active || !savedDraft) return;
+      setHasSavedDraft(true);
+      setDraftState(structuredClone(savedDraft));
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (initialOverrides && !isDirty && !hasSavedDraft) {
       setDraftState(structuredClone(initialOverrides));
     }
-  }, [initialOverrides, isDirty]);
+  }, [initialOverrides, isDirty, hasSavedDraft]);
+
+  const handleSaveDraft = async () => {
+    setSavingDraft(true);
+    try {
+      const saved = await saveSiteOverridesDraft(draft, ownerUid);
+      setDraftState(saved);
+      setIsDirty(false);
+      setHasSavedDraft(true);
+      onRecordAction(
+        isAr ? 'حفظ مسودة الموقع المباشر' : 'Saved website editor draft',
+        'site_overrides_drafts/current'
+      );
+      onNotify(
+        isAr
+          ? 'تم حفظ المسودة بأمان — لم يتأثر الموقع العام بعد.'
+          : 'Draft saved safely — public site unchanged until published.'
+      );
+    } catch (err) {
+      onNotify(formatCloudError(err, isAr));
+    } finally {
+      setSavingDraft(false);
+    }
+  };
+
+  const handleDiscardDraft = async () => {
+    await discardSiteOverridesDraft();
+    setPast([]);
+    setFuture([]);
+    setIsDirty(false);
+    setHasSavedDraft(false);
+    setDraftState(
+      initialOverrides ? structuredClone(initialOverrides) : createDefaultSiteOverrides()
+    );
+    onNotify(isAr ? 'تم إلغاء المسودة واستعادة النسخة المنشورة' : 'Draft discarded; restored published version');
+  };
 
   const handlePublishAll = async () => {
     setPublishing(true);
     try {
-      await publishLiveSiteOverrides(draft, ownerUid);
+      const published = await publishLiveSiteOverrides(draft, ownerUid);
+      setDraftState(published);
+      setPast([]);
+      setFuture([]);
       setIsDirty(false);
+      setHasSavedDraft(false);
       await onRefreshPublicData();
       onRecordAction(
         isAr ? 'نشر تحديثات الموقع المباشرة' : 'Published live site content overrides',
@@ -129,7 +214,10 @@ export const LiveSiteEditorPanel: React.FC<LiveSiteEditorPanelProps> = ({
     try {
       await resetLiveSiteOverrides();
       const fresh = createDefaultSiteOverrides();
+      setPast([]);
+      setFuture([]);
       setIsDirty(false);
+      setHasSavedDraft(false);
       setDraftState(fresh);
       await onRefreshPublicData();
       onRecordAction(
@@ -161,6 +249,21 @@ export const LiveSiteEditorPanel: React.FC<LiveSiteEditorPanelProps> = ({
     );
   };
 
+  const updateSectionStyle = (
+    sectionId: HomepageSectionId,
+    patch: Partial<SiteSectionStyleOverride>
+  ) => {
+    const currentStyles = draft.sectionStyles ?? {};
+    const existing = currentStyles[sectionId] ?? {};
+    setDraft({
+      ...draft,
+      sectionStyles: {
+        ...currentStyles,
+        [sectionId]: { ...existing, ...patch },
+      },
+    });
+  };
+
   const subTabs: Array<{
     id: EditorSubTab;
     labelEn: string;
@@ -170,8 +273,10 @@ export const LiveSiteEditorPanel: React.FC<LiveSiteEditorPanelProps> = ({
     { id: 'brand', labelEn: 'Brand & SEO', labelAr: 'الهوية و SEO', Icon: Globe },
     { id: 'texts', labelEn: 'Texts & Buttons', labelAr: 'النصوص والأزرار', Icon: Edit3 },
     { id: 'sections', labelEn: 'Sections Order', labelAr: 'ترتيب وإخفاء الأقسام', Icon: Layers },
+    { id: 'media_styles', labelEn: 'Media & Styles', labelAr: 'الصور والتنسيق', Icon: ImageIcon },
     { id: 'blocks', labelEn: 'Custom Sections', labelAr: 'أقسام مخصصة جديدة', Icon: Sparkles },
-    { id: 'legal', labelEn: 'About & Legal', labelAr: 'نصوص عن المنظومة والخصوصية', Icon: FileText },
+    { id: 'legal', labelEn: 'About & Legal', labelAr: 'عن المنظومة والخصوصية', Icon: FileText },
+    { id: 'history', labelEn: 'History', labelAr: 'السجل', Icon: Clock },
   ];
 
   return (
@@ -199,14 +304,67 @@ export const LiveSiteEditorPanel: React.FC<LiveSiteEditorPanelProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex min-h-[34px] items-center rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-bg)] px-2.5 text-[11px] font-semibold">
+              {isDirty
+                ? isAr
+                  ? 'تغييرات غير محفوظة'
+                  : 'Unsaved Draft'
+                : hasSavedDraft
+                ? isAr
+                  ? 'مسودة محفوظة'
+                  : 'Draft Saved'
+                : isAr
+                ? 'مطابق للمنشور'
+                : 'Synced Live'}
+            </span>
+
+            <button
+              type="button"
+              onClick={handleUndo}
+              disabled={past.length === 0}
+              aria-label={isAr ? 'تراجع' : 'Undo'}
+              className="inline-flex min-h-[38px] w-[38px] items-center justify-center rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-bg)] disabled:opacity-40 cursor-pointer"
+            >
+              <Undo2 size={14} />
+            </button>
+            <button
+              type="button"
+              onClick={handleRedo}
+              disabled={future.length === 0}
+              aria-label={isAr ? 'إعادة' : 'Redo'}
+              className="inline-flex min-h-[38px] w-[38px] items-center justify-center rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-bg)] disabled:opacity-40 cursor-pointer"
+            >
+              <Redo2 size={14} />
+            </button>
+
             <button
               type="button"
               onClick={onOpenLiveEditOnSite}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[var(--cmd-accent)] bg-[var(--cmd-bg)] px-3.5 text-xs font-semibold hover:border-[var(--cmd-primary)] cursor-pointer"
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[var(--cmd-accent)] bg-[var(--cmd-bg)] px-3 text-xs font-semibold hover:border-[var(--cmd-primary)] cursor-pointer"
             >
               <LayoutTemplate size={14} />
-              <span>{isAr ? 'تعديل مباشر على الصفحة' : 'Edit On Live Site'}</span>
+              <span>{isAr ? 'معاينة حية' : 'Live View'}</span>
             </button>
+
+            <button
+              type="button"
+              disabled={savingDraft || !isDirty}
+              onClick={() => void handleSaveDraft()}
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-bg)] px-3 text-xs font-semibold cursor-pointer disabled:opacity-45"
+            >
+              <Save size={13} />
+              <span>{savingDraft ? (isAr ? 'جارٍ الحفظ...' : 'Saving...') : isAr ? 'حفظ مسودة' : 'Save Draft'}</span>
+            </button>
+
+            {(isDirty || hasSavedDraft) && (
+              <button
+                type="button"
+                onClick={() => void handleDiscardDraft()}
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-bg)] px-3 text-xs font-semibold cursor-pointer"
+              >
+                <span>{isAr ? 'إلغاء المسودة' : 'Cancel'}</span>
+              </button>
+            )}
 
             <button
               type="button"
@@ -215,7 +373,7 @@ export const LiveSiteEditorPanel: React.FC<LiveSiteEditorPanelProps> = ({
               className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-bg)] px-3 text-xs font-semibold cursor-pointer disabled:opacity-50"
             >
               <RotateCcw size={13} />
-              <span>{isAr ? 'استعادة الافتراضي' : 'Reset'}</span>
+              <span>{isAr ? 'افتراضي' : 'Reset'}</span>
             </button>
 
             <button
@@ -231,8 +389,8 @@ export const LiveSiteEditorPanel: React.FC<LiveSiteEditorPanelProps> = ({
                     ? 'جاري النشر...'
                     : 'Publishing...'
                   : isAr
-                  ? 'نشر التعديلات للموقع الآن'
-                  : 'Publish Live Updates'}
+                  ? 'نشر للموقع الآن'
+                  : 'Publish Live'}
               </span>
             </button>
           </div>
@@ -995,6 +1153,272 @@ export const LiveSiteEditorPanel: React.FC<LiveSiteEditorPanelProps> = ({
             onEn={(v) => setDraft({ ...draft, legal: { ...draft.legal, termsBodyEn: v } })}
             onAr={(v) => setDraft({ ...draft, legal: { ...draft.legal, termsBodyAr: v } })}
           />
+        </div>
+      )}
+
+      {/* SUB-TAB: MEDIA & LAYOUT STYLES */}
+      {subTab === 'media_styles' && (
+        <div className="space-y-5">
+          <div className="rounded-[var(--cmd-radius)] border border-[var(--cmd-border)] bg-[var(--cmd-surface)] p-5 space-y-4 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--cmd-border)] pb-3">
+              <div>
+                <h2 className="font-display text-base font-semibold">
+                  {isAr ? 'صورة الواجهة الرئيسية والتموضع' : 'Hero Media & Image Framing'}
+                </h2>
+                <p className="text-[11px] text-[var(--cmd-muted)]">
+                  {isAr
+                    ? 'استبدل الصورة أو أزلها واضبط الحجم وطريقة الملاءمة.'
+                    : 'Replace or remove hero imagery and tune object-fit, position, and height.'}
+                </p>
+              </div>
+              {draft.heroMediaStyle?.imageUrl && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setDraft({
+                      ...draft,
+                      heroMediaStyle: { ...draft.heroMediaStyle, imageUrl: '' },
+                    })
+                  }
+                  className="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-[var(--cmd-border)] px-2.5 text-red-500 cursor-pointer"
+                >
+                  <Trash2 size={12} />
+                  <span>{isAr ? 'إزالة الصورة' : 'Remove Image'}</span>
+                </button>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <label className="space-y-1 md:col-span-2">
+                <span className="font-semibold">{isAr ? 'رابط الصورة' : 'Hero Image URL'}</span>
+                <input
+                  dir="ltr"
+                  type="text"
+                  value={draft.heroMediaStyle?.imageUrl ?? ''}
+                  onChange={(e) =>
+                    setDraft({
+                      ...draft,
+                      heroMediaStyle: { ...draft.heroMediaStyle, imageUrl: e.target.value },
+                    })
+                  }
+                  placeholder="https://... or /assets/..."
+                  className="w-full min-h-[38px] rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-bg)] px-3 font-mono"
+                />
+              </label>
+              <label className="space-y-1">
+                <span className="font-semibold">{isAr ? 'ملاءمة الصورة' : 'Object Fit'}</span>
+                <select
+                  value={draft.heroMediaStyle?.objectFit ?? 'cover'}
+                  onChange={(e) =>
+                    setDraft({
+                      ...draft,
+                      heroMediaStyle: {
+                        ...draft.heroMediaStyle,
+                        objectFit: e.target.value as 'cover' | 'contain' | 'fill',
+                      },
+                    })
+                  }
+                  className="w-full min-h-[38px] rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-bg)] px-3"
+                >
+                  <option value="cover">Cover</option>
+                  <option value="contain">Contain</option>
+                  <option value="fill">Fill</option>
+                </select>
+              </label>
+              <label className="space-y-1">
+                <span className="font-semibold">{isAr ? 'الموضع' : 'Object Position'}</span>
+                <select
+                  value={draft.heroMediaStyle?.objectPosition ?? 'center'}
+                  onChange={(e) =>
+                    setDraft({
+                      ...draft,
+                      heroMediaStyle: {
+                        ...draft.heroMediaStyle,
+                        objectPosition: e.target.value as 'center' | 'top' | 'bottom' | 'left' | 'right',
+                      },
+                    })
+                  }
+                  className="w-full min-h-[38px] rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-bg)] px-3"
+                >
+                  <option value="center">Center</option>
+                  <option value="top">Top</option>
+                  <option value="bottom">Bottom</option>
+                  <option value="left">Left</option>
+                  <option value="right">Right</option>
+                </select>
+              </label>
+            </div>
+          </div>
+
+          {/* Per-Section Style Properties Panel */}
+          <div className="rounded-[var(--cmd-radius)] border border-[var(--cmd-border)] bg-[var(--cmd-surface)] p-5 space-y-4 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--cmd-border)] pb-3">
+              <div>
+                <h2 className="font-display text-base font-semibold">
+                  {isAr ? 'خصائص مظهر كل قسم' : 'Selected Section Properties'}
+                </h2>
+                <p className="text-[11px] text-[var(--cmd-muted)]">
+                  {isAr
+                    ? 'اختر قسماً لتخصيص خلفيته ولون النص والحدود والمحاذاة والمسافات وحجم الخط.'
+                    : 'Select a section to customize background, text, border, alignment, spacing, and font scale.'}
+                </p>
+              </div>
+              <select
+                value={selectedStyleSection}
+                onChange={(e) => setSelectedStyleSection(e.target.value as HomepageSectionId)}
+                className="min-h-[36px] rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-bg)] px-3 font-semibold"
+              >
+                {DEFAULT_SECTION_ORDER.map((sid) => (
+                  <option key={sid} value={sid}>
+                    {isAr ? SECTION_LABELS[sid].ar : SECTION_LABELS[sid].en}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {(() => {
+              const st = draft.sectionStyles?.[selectedStyleSection] ?? {};
+              return (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                  <label className="space-y-1">
+                    <span className="font-semibold">{isAr ? 'لون الخلفية' : 'Background Color'}</span>
+                    <input
+                      dir="ltr"
+                      type="text"
+                      value={st.backgroundColor ?? ''}
+                      placeholder="#FAF7F0"
+                      onChange={(e) =>
+                        updateSectionStyle(selectedStyleSection, { backgroundColor: e.target.value })
+                      }
+                      className="w-full min-h-[36px] rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-bg)] px-2.5 font-mono"
+                    />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="font-semibold">{isAr ? 'لون النص' : 'Text Color'}</span>
+                    <input
+                      dir="ltr"
+                      type="text"
+                      value={st.textColor ?? ''}
+                      placeholder="#10241B"
+                      onChange={(e) =>
+                        updateSectionStyle(selectedStyleSection, { textColor: e.target.value })
+                      }
+                      className="w-full min-h-[36px] rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-bg)] px-2.5 font-mono"
+                    />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="font-semibold">{isAr ? 'لون الحدود' : 'Border Color'}</span>
+                    <input
+                      dir="ltr"
+                      type="text"
+                      value={st.borderColor ?? ''}
+                      placeholder="#C6A96A"
+                      onChange={(e) =>
+                        updateSectionStyle(selectedStyleSection, { borderColor: e.target.value })
+                      }
+                      className="w-full min-h-[36px] rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-bg)] px-2.5 font-mono"
+                    />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="font-semibold">{isAr ? 'المحاذاة' : 'Alignment'}</span>
+                    <select
+                      value={st.textAlign ?? 'start'}
+                      onChange={(e) =>
+                        updateSectionStyle(selectedStyleSection, {
+                          textAlign: e.target.value as 'start' | 'center' | 'end',
+                        })
+                      }
+                      className="w-full min-h-[36px] rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-bg)] px-2.5"
+                    >
+                      <option value="start">{isAr ? 'بداية السطر' : 'Start'}</option>
+                      <option value="center">{isAr ? 'توسيط' : 'Center'}</option>
+                      <option value="end">{isAr ? 'نهاية السطر' : 'End'}</option>
+                    </select>
+                  </label>
+                  <label className="space-y-1">
+                    <span className="font-semibold">{isAr ? 'المسافات الرأسية' : 'Vertical Spacing'}</span>
+                    <select
+                      value={st.paddingY ?? 'normal'}
+                      onChange={(e) =>
+                        updateSectionStyle(selectedStyleSection, {
+                          paddingY: e.target.value as 'compact' | 'normal' | 'spacious',
+                        })
+                      }
+                      className="w-full min-h-[36px] rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-bg)] px-2.5"
+                    >
+                      <option value="compact">{isAr ? 'مدمج' : 'Compact'}</option>
+                      <option value="normal">{isAr ? 'قياسي' : 'Normal'}</option>
+                      <option value="spacious">{isAr ? 'واسع' : 'Spacious'}</option>
+                    </select>
+                  </label>
+                  <label className="space-y-1">
+                    <span className="font-semibold">
+                      {isAr ? `حجم الخط (${st.fontScale ?? 100}%)` : `Font Scale (${st.fontScale ?? 100}%)`}
+                    </span>
+                    <input
+                      type="range"
+                      min={85}
+                      max={125}
+                      value={st.fontScale ?? 100}
+                      onChange={(e) =>
+                        updateSectionStyle(selectedStyleSection, {
+                          fontScale: Number(e.target.value),
+                        })
+                      }
+                      className="w-full accent-[var(--cmd-primary)]"
+                    />
+                  </label>
+                </div>
+              );
+            })()}
+          </div>
+        </div>
+      )}
+
+      {/* SUB-TAB: REVISION HISTORY */}
+      {subTab === 'history' && (
+        <div className="rounded-[var(--cmd-radius)] border border-[var(--cmd-border)] bg-[var(--cmd-surface)] p-5 space-y-4 text-xs">
+          <h2 className="font-display text-base font-semibold">
+            {isAr ? 'سجل تعديلات الموقع والطوابع الزمنية' : 'Change History & Timestamps'}
+          </h2>
+          {!draft.revisionHistory || draft.revisionHistory.length === 0 ? (
+            <p className="text-[var(--cmd-muted)] py-4">
+              {isAr
+                ? 'لا توجد بيانات متاحة بعد — سيُسجل كل حفظ مسودة أو نشر مباشر هنا تلقائياً.'
+                : 'No data available. Draft saves and published revisions will appear here with timestamps.'}
+            </p>
+          ) : (
+            <div className="space-y-2">
+              {draft.revisionHistory.map((rev) => (
+                <div
+                  key={rev.id}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-bg)]/60 px-3.5 py-2.5"
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span
+                      className={`text-[10px] font-semibold uppercase ${
+                        rev.status === 'published'
+                          ? 'text-[var(--cmd-primary)]'
+                          : 'text-[var(--cmd-accent)]'
+                      }`}
+                    >
+                      {rev.status === 'published'
+                        ? isAr
+                          ? 'منشور'
+                          : 'Published'
+                        : isAr
+                        ? 'مسودة'
+                        : 'Draft'}
+                    </span>
+                    <span className="font-medium truncate">{rev.summary}</span>
+                  </div>
+                  <span dir="ltr" className="font-mono text-[11px] text-[var(--cmd-muted)] tabular-nums">
+                    {new Date(rev.timestampMs).toLocaleString()}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </div>

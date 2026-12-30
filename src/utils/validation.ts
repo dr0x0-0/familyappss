@@ -1,3 +1,4 @@
+import { isBlockedAdUrl } from '../data/familySafeAds';
 import type { ContactFormInput } from '../types/ecosystem';
 
 export interface ContactValidationResult {
@@ -50,6 +51,11 @@ export function isSafeExternalUrl(url: string | null | undefined): url is string
   if (!url) return false;
   const trimmed = url.trim();
   if (!trimmed) return false;
+
+  // Reject any unregulated ad network, popunder, gambling, betting, or adult URLs
+  if (isBlockedAdUrl(trimmed)) {
+    return false;
+  }
 
   // Allow safe relative root paths (but not protocol-relative //)
   if (trimmed.startsWith('/') && !trimmed.startsWith('//')) {

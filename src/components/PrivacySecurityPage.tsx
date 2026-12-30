@@ -151,11 +151,11 @@ export const PrivacySecurityPage: React.FC<PrivacySecurityPageProps> = ({
       bullets: isAr
         ? [
             'التخزين الأساسي (ضروري للتشغيل): يُستخدم لحفظ تفضيلات اللغة والمظهر وحالة الموافقة على الشروط وإتمام التحقق الأمني من الروبوتات خلال الجلسة.',
-            'الإعلانات الخارجية (مشروطة بالموافقة): لا تعمل أي وحدات إعلانية اختيارية إلا بعد الضغط على «موافقة على الشروط»، وتُعطَّل فوراً عند اختيار «رفض (الأساسي فقط)».',
+            'سياسة الإعلانات النظيفة والآمنة للعائلة: نحظر نهائياً شبكات النوافذ المنبثقة وإعادة التوجيه عند الضغط على الأزرار، وإعلانات القمار والمراهنات والتعارف والمحتوى غير المناسب (+18)، وتقتصر المساحات الترويجية على روابط متاجر عامة وموثوقة لا تُفتح إلا بضغط المستخدم الصريح.',
           ]
         : [
             'Essential storage (always active): stores interface language, display mode, consent selection, and one-time session human verification.',
-            'Optional advertising (consent-gated): third-party ad units remain disabled unless you click Accept, and stop immediately if you decline.',
+            'Strict family-safe advertising policy: popunder/redirect scripts, gambling, betting, dating, and +18 networks are permanently blocked. Only clean, mainstream retail shortcuts opened strictly by explicit user click are permitted.',
           ],
     },
     {

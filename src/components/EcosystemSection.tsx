@@ -14,6 +14,7 @@ import { AppMediaGallery } from './AppMediaGallery';
 import { SITE_BACKGROUNDS } from '../data/brandBackgrounds';
 import { LEGAL_CONTACT_EMAIL } from '../utils/legalConsent';
 import { GeometricLogo } from './GeometricLogo';
+import { EmailSubscribeForm } from './EmailSubscribeForm';
 
 interface EcosystemSectionProps {
   lang: Language;
@@ -537,6 +538,10 @@ export const EcosystemSection: React.FC<EcosystemSectionProps> = ({
                   </form>
                 )}
               </div>
+            </div>
+
+            <div className="mt-8">
+              <EmailSubscribeForm lang={lang} source="ecosystem_contact" />
             </div>
           </div>
         </section>

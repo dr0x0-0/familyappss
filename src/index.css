@@ -20,7 +20,6 @@
   --fa-footer-text: #F5F1E8;
   --fa-radius: 16px;
   --fa-blur: 14px;
-  --fa-motion-speed: 1;
 }
 
 @layer base {
@@ -117,7 +116,7 @@
     var(--fa-accent)
   );
   background-size: 200% 100%;
-  animation: fa-shimmer calc(5s / var(--fa-motion-speed, 1)) linear infinite;
+  animation: fa-shimmer 5s linear infinite;
 }
 
 @keyframes shimmer {
@@ -138,7 +137,7 @@
 .fa-marquee-track {
   display: flex;
   width: max-content;
-  animation: fa-marquee-scroll calc(34s / var(--fa-motion-speed, 1)) linear infinite;
+  animation: fa-marquee-scroll 34s linear infinite;
 }
 
 .fa-marquee-track:hover {
@@ -159,86 +158,9 @@
   }
 }
 
-/* ========================================================================= */
-/* FAMILY APPS DEVELOPER COMMAND CENTER — SCOPED MOTION & COMPONENT SYSTEM   */
-/* ========================================================================= */
-@keyframes cmdFadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-@keyframes cmdSmoothSlide {
-  from { opacity: 0; transform: translate3d(0, 14px, 0); }
-  to { opacity: 1; transform: translate3d(0, 0, 0); }
-}
-@keyframes cmdScaleReveal {
-  from { opacity: 0; transform: scale(0.96); }
-  to { opacity: 1; transform: scale(1); }
-}
-@keyframes cmdPerspectiveReveal {
-  from { opacity: 0; transform: perspective(900px) rotateX(6deg) translateY(12px); }
-  to { opacity: 1; transform: perspective(900px) rotateX(0deg) translateY(0); }
-}
-@keyframes cmdBlurTrans {
-  from { opacity: 0; filter: blur(8px); transform: scale(0.99); }
-  to { opacity: 1; filter: blur(0px); transform: scale(1); }
-}
-@keyframes cmdElasticMotion {
-  0% { opacity: 0; transform: scale(0.94) translateY(10px); }
-  70% { opacity: 1; transform: scale(1.015) translateY(-2px); }
-  100% { opacity: 1; transform: scale(1) translateY(0); }
-}
-@keyframes cmdSoftExpand {
-  from { opacity: 0; transform: scale(0.985, 0.95); }
-  to { opacity: 1; transform: scale(1, 1); }
-}
-@keyframes cmdDepthShift {
-  from { opacity: 0; transform: translate3d(0, 18px, 0) scale(0.975); }
-  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
-}
-@keyframes cmdDirWipe {
-  from { opacity: 0; clip-path: inset(0 0 12% 0); }
-  to { opacity: 1; clip-path: inset(0 0 0 0); }
-}
-@keyframes cmdSubtleRotate {
-  from { opacity: 0; transform: rotate(-0.8deg) translateY(8px); }
-  to { opacity: 1; transform: rotate(0deg) translateY(0); }
-}
-
-.fa-command-center .cmd-trans-cinematic-fade { animation: cmdFadeIn var(--cmd-trans-ms, 280ms) ease-out both; }
-.fa-command-center .cmd-trans-smooth-slide { animation: cmdSmoothSlide var(--cmd-trans-ms, 260ms) cubic-bezier(0.16, 1, 0.3, 1) both; }
-.fa-command-center .cmd-trans-scale-reveal { animation: cmdScaleReveal var(--cmd-trans-ms, 240ms) cubic-bezier(0.16, 1, 0.3, 1) both; }
-.fa-command-center .cmd-trans-perspective-reveal { animation: cmdPerspectiveReveal var(--cmd-trans-ms, 320ms) cubic-bezier(0.16, 1, 0.3, 1) both; }
-.fa-command-center .cmd-trans-blur-transition { animation: cmdBlurTrans var(--cmd-trans-ms, 300ms) ease-out both; }
-.fa-command-center .cmd-trans-layered-entrance { animation: cmdSmoothSlide var(--cmd-trans-ms, 340ms) cubic-bezier(0.22, 1, 0.36, 1) both; }
-.fa-command-center .cmd-trans-staggered-reveal { animation: cmdSmoothSlide var(--cmd-trans-ms, 320ms) ease-out both; }
-.fa-command-center .cmd-trans-elastic-motion { animation: cmdElasticMotion var(--cmd-trans-ms, 360ms) ease-out both; }
-.fa-command-center .cmd-trans-soft-expansion { animation: cmdSoftExpand var(--cmd-trans-ms, 280ms) ease-out both; }
-.fa-command-center .cmd-trans-focus-transition { animation: cmdFadeIn var(--cmd-trans-ms, 200ms) ease-out both; }
-.fa-command-center .cmd-trans-depth-shift { animation: cmdDepthShift var(--cmd-trans-ms, 320ms) cubic-bezier(0.16, 1, 0.3, 1) both; }
-.fa-command-center .cmd-trans-morph-transition { animation: cmdSoftExpand var(--cmd-trans-ms, 340ms) cubic-bezier(0.16, 1, 0.3, 1) both; }
-.fa-command-center .cmd-trans-directional-wipe { animation: cmdDirWipe var(--cmd-trans-ms, 280ms) ease-out both; }
-.fa-command-center .cmd-trans-light-sweep { animation: cmdFadeIn var(--cmd-trans-ms, 300ms) ease-out both; }
-.fa-command-center .cmd-trans-subtle-rotation { animation: cmdSubtleRotate var(--cmd-trans-ms, 280ms) ease-out both; }
-.fa-command-center .cmd-trans-mask-reveal { animation: cmdDirWipe var(--cmd-trans-ms, 320ms) cubic-bezier(0.16, 1, 0.3, 1) both; }
-
-/* Interactive surface behaviors scoped cleanly inside Command Center */
-.fa-command-center[data-fx-lift="true"] .cmd-card {
-  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 180ms ease, border-color 180ms ease;
-}
-.fa-command-center[data-fx-lift="true"] .cmd-card:hover {
-  transform: translateY(-2px);
-}
-.fa-command-center[data-fx-glow="true"] .cmd-card:hover {
-  box-shadow: 0 0 0 1px var(--cmd-glow, var(--cmd-accent)), 0 12px 28px -12px rgba(0, 0, 0, 0.28);
-}
-.fa-command-center[data-fx-tilt="true"] .cmd-card:hover {
-  transform: perspective(800px) rotateX(1.2deg) rotateY(-1.2deg);
-}
-.fa-command-center[data-fx-reflection="true"] .cmd-card {
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), var(--cmd-shadow);
-}
-.fa-command-center[data-zen="true"] {
-  filter: saturate(0.84);
+/* Minimal functional hover elevation for dashboard cards */
+.fa-command-center .cmd-card {
+  transition: border-color 160ms ease, background-color 160ms ease;
 }
 
 /* ========================================================================= */
@@ -277,7 +199,7 @@
   --wird-gold: #d2b26e;
   --wird-gold-soft: rgba(210, 178, 110, 0.14);
   --wird-ink: #f2ede1;
-  --wird-muted: #a6b7ae;
+  --wird-muted: #9BB0A5;
   --wird-border: rgba(210, 178, 110, 0.18);
   --wird-border-gold: rgba(210, 178, 110, 0.38);
   --wird-nav-glass: rgba(12, 24, 19, 0.94);

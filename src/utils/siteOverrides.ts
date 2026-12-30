@@ -4,7 +4,10 @@ import type {
   CustomBlockTone,
   CustomLiveBlock,
   HomepageSectionId,
+  SiteHeroMediaStyle,
   SiteOverridesDoc,
+  SiteRevisionEntry,
+  SiteSectionStyleOverride,
 } from '../types/siteOverrides';
 import type { COPY } from '../data/translations';
 import { sanitizePlainText } from './validation';
@@ -307,7 +310,84 @@ export function sanitizeSiteOverrides(raw: Partial<SiteOverridesDoc> | null | un
     },
     updatedBy: typeof raw?.updatedBy === 'string' ? raw.updatedBy.slice(0, 128) : '',
     updatedAtMs: raw?.updatedAtMs,
+    ...(raw?.heroMediaStyle ? { heroMediaStyle: sanitizeHeroMediaStyle(raw.heroMediaStyle) } : {}),
+    ...(raw?.sectionStyles ? { sectionStyles: sanitizeSectionStyles(raw.sectionStyles) } : {}),
+    ...(Array.isArray(raw?.revisionHistory)
+      ? { revisionHistory: sanitizeRevisions(raw.revisionHistory) }
+      : {}),
   };
+}
+
+function sanitizeHexColor(val: unknown): string | undefined {
+  if (typeof val !== 'string') return undefined;
+  const trimmed = val.trim();
+  if (!/^#[0-9a-fA-F]{6}$/.test(trimmed)) return undefined;
+  return trimmed.toUpperCase();
+}
+
+function sanitizeHeroMediaStyle(raw: SiteHeroMediaStyle): SiteHeroMediaStyle {
+  const fit = raw.objectFit === 'contain' || raw.objectFit === 'fill' ? raw.objectFit : 'cover';
+  const pos =
+    raw.objectPosition === 'top' ||
+    raw.objectPosition === 'bottom' ||
+    raw.objectPosition === 'left' ||
+    raw.objectPosition === 'right'
+      ? raw.objectPosition
+      : 'center';
+  return {
+    ...(raw.imageUrl ? { imageUrl: cleanUrl(raw.imageUrl, 500) } : {}),
+    objectFit: fit,
+    objectPosition: pos,
+    ...(typeof raw.heightPx === 'number' && Number.isFinite(raw.heightPx)
+      ? { heightPx: Math.max(180, Math.min(900, Math.round(raw.heightPx))) }
+      : {}),
+  };
+}
+
+function sanitizeSectionStyles(
+  raw: Partial<Record<HomepageSectionId, SiteSectionStyleOverride>>
+): Partial<Record<HomepageSectionId, SiteSectionStyleOverride>> {
+  const out: Partial<Record<HomepageSectionId, SiteSectionStyleOverride>> = {};
+  for (const [key, val] of Object.entries(raw)) {
+    if (!VALID_SECTION_IDS.has(key as HomepageSectionId) || !val || typeof val !== 'object') {
+      continue;
+    }
+    const bg = sanitizeHexColor(val.backgroundColor);
+    const tc = sanitizeHexColor(val.textColor);
+    const bc = sanitizeHexColor(val.borderColor);
+    const next: SiteSectionStyleOverride = {};
+    if (bg) next.backgroundColor = bg;
+    if (tc) next.textColor = tc;
+    if (bc) next.borderColor = bc;
+    if (val.textAlign === 'start' || val.textAlign === 'center' || val.textAlign === 'end') {
+      next.textAlign = val.textAlign;
+    }
+    if (val.paddingY === 'compact' || val.paddingY === 'normal' || val.paddingY === 'spacious') {
+      next.paddingY = val.paddingY;
+    }
+    if (typeof val.fontScale === 'number' && Number.isFinite(val.fontScale)) {
+      next.fontScale = Math.max(85, Math.min(125, Math.round(val.fontScale)));
+    }
+    if (Object.keys(next).length > 0) {
+      out[key as HomepageSectionId] = next;
+    }
+  }
+  return out;
+}
+
+function sanitizeRevisions(raw: unknown[]): SiteRevisionEntry[] {
+  return raw
+    .filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === 'object')
+    .slice(0, 15)
+    .map((item, idx) => ({
+      id: cleanText(item.id, 64) || `rev-${idx + 1}`,
+      summary: cleanText(item.summary, 160) || 'Updated site content',
+      timestampMs:
+        typeof item.timestampMs === 'number' && Number.isFinite(item.timestampMs)
+          ? item.timestampMs
+          : Date.now(),
+      status: item.status === 'published' ? 'published' : 'draft',
+    }));
 }
 
 export function pickOverride(primary: string | undefined, fallback: string): string {

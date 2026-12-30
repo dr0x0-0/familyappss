@@ -17,6 +17,7 @@ import type { Language } from '../../types/ecosystem';
 import type {
   ColorLabState,
   ColorTokenKey,
+  CustomColorSlot,
   FullColorTokens,
   SavedColorPalette,
 } from '../../types/creativeStudio';
@@ -64,8 +65,20 @@ export const ColorLabPanel: React.FC<ColorLabPanelProps> = ({
     seed: string;
     tokens: FullColorTokens;
   } | null>(null);
+  const [hexDraft, setHexDraft] = useState<string>(colorLab.tokens.primary);
+  const [hexError, setHexError] = useState<string | null>(null);
+  const [newCustomName, setNewCustomName] = useState('');
+  const [newCustomHex, setNewCustomHex] = useState('#144D36');
+  const [newCustomTarget, setNewCustomTarget] = useState<CustomColorSlot['target']>('accent');
 
-  const activeHex = colorLab.tokens[selectedKey];
+  const activeHex = /^#[0-9a-fA-F]{6}$/.test(colorLab.tokens[selectedKey])
+    ? colorLab.tokens[selectedKey]
+    : normalizeHex(colorLab.tokens[selectedKey], '#144D36');
+  React.useEffect(() => {
+    setHexDraft(activeHex);
+    setHexError(null);
+  }, [activeHex, selectedKey]);
+
   const rgb = useMemo(() => hexToRgb(activeHex), [activeHex]);
   const hsl = useMemo(() => hexToHsl(activeHex), [activeHex]);
   const harmonies = useMemo(() => generateColorHarmonies(activeHex), [activeHex]);
@@ -73,6 +86,38 @@ export const ColorLabPanel: React.FC<ColorLabPanelProps> = ({
     () => auditPaletteAccessibility(colorLab.tokens),
     [colorLab.tokens]
   );
+
+  const customColors = colorLab.customColors ?? [];
+
+  const handleAddCustomColor = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanName = newCustomName.trim();
+    if (!cleanName || !/^#?[0-9a-fA-F]{3,6}$/.test(newCustomHex.trim())) return;
+    const entry: CustomColorSlot = {
+      id: `cc-${Date.now().toString(36)}`,
+      name: cleanName.slice(0, 36),
+      hex: normalizeHex(newCustomHex),
+      target: newCustomTarget,
+    };
+    onUpdateColorLab(
+      { ...colorLab, customColors: [entry, ...customColors].slice(0, 24) },
+      isAr ? `إضافة لون مخصص: ${cleanName}` : `Added custom color: ${cleanName}`
+    );
+    setNewCustomName('');
+  };
+
+  const handleApplyCustomColor = (slot: CustomColorSlot) => {
+    const tokenMap: Record<CustomColorSlot['target'], ColorTokenKey> = {
+      background: 'background',
+      text: 'text',
+      border: 'border',
+      button: 'primary',
+      accent: 'accent',
+    };
+    const key = tokenMap[slot.target];
+    setTokenColor(key, slot.hex);
+    setSelectedKey(key);
+  };
 
   const setTokenColor = (key: ColorTokenKey, hexVal: string, trackHistory = true) => {
     const clean = normalizeHex(hexVal, colorLab.tokens[key]);
@@ -407,24 +452,41 @@ export const ColorLabPanel: React.FC<ColorLabPanelProps> = ({
               className="h-12 w-16 rounded-lg border border-[var(--cmd-border)] cursor-pointer bg-transparent shrink-0"
             />
             <label className="flex-1 space-y-1">
-              <span className="font-semibold text-[11px]">HEX</span>
+              <div className="flex items-center justify-between">
+                <span className="font-semibold text-[11px]">HEX</span>
+                {hexError && (
+                  <span className="text-[10px] font-medium text-red-500">{hexError}</span>
+                )}
+              </div>
               <input
                 dir="ltr"
                 type="text"
-                value={activeHex}
+                value={hexDraft}
                 maxLength={7}
                 onChange={(e) => {
                   const val = e.target.value;
-                  if (/^#?[0-9a-fA-F]{6}$/.test(val)) {
-                    setTokenColor(selectedKey, val);
+                  setHexDraft(val);
+                  if (/^#?[0-9a-fA-F]{6}$/.test(val.trim())) {
+                    setHexError(null);
+                    setTokenColor(selectedKey, val.trim());
+                  } else if (/^#?[0-9a-fA-F]{3}$/.test(val.trim())) {
+                    setHexError(null);
                   } else {
-                    onUpdateColorLab({
-                      ...colorLab,
-                      tokens: { ...colorLab.tokens, [selectedKey]: val },
-                    });
+                    setHexError(isAr ? 'أدخل رمز HEX صالح (#RRGGBB)' : 'Enter valid #RRGGBB');
                   }
                 }}
-                className="w-full min-h-[38px] rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-bg)] px-2.5 font-mono uppercase"
+                onBlur={() => {
+                  if (/^#?[0-9a-fA-F]{3,6}$/.test(hexDraft.trim())) {
+                    setTokenColor(selectedKey, hexDraft.trim());
+                    setHexError(null);
+                  } else {
+                    setHexDraft(activeHex);
+                    setHexError(null);
+                  }
+                }}
+                className={`w-full min-h-[38px] rounded-lg border bg-[var(--cmd-bg)] px-2.5 font-mono uppercase ${
+                  hexError ? 'border-red-500' : 'border-[var(--cmd-border)]'
+                }`}
               />
             </label>
           </div>
@@ -777,6 +839,134 @@ export const ColorLabPanel: React.FC<ColorLabPanelProps> = ({
             ))}
           </div>
         </div>
+      </div>
+
+      {/* User-Defined Custom Named Colors CRUD */}
+      <div className="rounded-[var(--cmd-radius)] border border-[var(--cmd-border)] bg-[var(--cmd-surface)] p-5 space-y-4 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--cmd-border)] pb-3">
+          <div>
+            <h3 className="font-semibold text-sm">
+              {isAr ? 'الألوان المخصصة المسماة (إضافة / تطبيق / حذف)' : 'Custom Named Colors'}
+            </h3>
+            <p className="text-[11px] text-[var(--cmd-muted)]">
+              {isAr
+                ? 'أضف ألوانك الخاصة وطبّقها مباشرة على الخلفيات أو النصوص أو الحدود أو الأزرار.'
+                : 'Define reusable custom colors and apply them directly to backgrounds, text, borders, buttons, or accents.'}
+            </p>
+          </div>
+          <span className="tabular-nums text-[11px] text-[var(--cmd-muted)]">
+            {customColors.length}/24
+          </span>
+        </div>
+
+        <form onSubmit={handleAddCustomColor} className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+          <label className="sm:col-span-4 space-y-1">
+            <span className="font-semibold">{isAr ? 'اسم اللون' : 'Color Name'}</span>
+            <input
+              type="text"
+              value={newCustomName}
+              maxLength={36}
+              onChange={(e) => setNewCustomName(e.target.value)}
+              placeholder={isAr ? 'مثال: ذهبي البطاقات' : 'e.g. Card Gold'}
+              className="w-full min-h-[36px] rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-bg)] px-2.5"
+            />
+          </label>
+          <label className="sm:col-span-3 space-y-1">
+            <span className="font-semibold">{isAr ? 'القيمة (HEX)' : 'Color Value'}</span>
+            <div className="flex items-center gap-2">
+              <input
+                type="color"
+                value={normalizeHex(newCustomHex, '#144D36')}
+                onChange={(e) => setNewCustomHex(e.target.value)}
+                className="h-9 w-11 rounded border border-[var(--cmd-border)] bg-transparent cursor-pointer shrink-0"
+              />
+              <input
+                dir="ltr"
+                type="text"
+                value={newCustomHex}
+                maxLength={7}
+                onChange={(e) => setNewCustomHex(e.target.value)}
+                className="w-full min-h-[36px] rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-bg)] px-2.5 font-mono uppercase"
+              />
+            </div>
+          </label>
+          <label className="sm:col-span-3 space-y-1">
+            <span className="font-semibold">{isAr ? 'العنصر المستهدف' : 'Target Element'}</span>
+            <select
+              value={newCustomTarget}
+              onChange={(e) => setNewCustomTarget(e.target.value as CustomColorSlot['target'])}
+              className="w-full min-h-[36px] rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-bg)] px-2.5"
+            >
+              <option value="background">{isAr ? 'الخلفية' : 'Background'}</option>
+              <option value="text">{isAr ? 'النص' : 'Text'}</option>
+              <option value="border">{isAr ? 'الحدود' : 'Border'}</option>
+              <option value="button">{isAr ? 'الأزرار / الأساسي' : 'Buttons / Primary'}</option>
+              <option value="accent">{isAr ? 'لون التمييز' : 'Accent'}</option>
+            </select>
+          </label>
+          <div className="sm:col-span-2">
+            <button
+              type="submit"
+              disabled={!newCustomName.trim()}
+              className="w-full inline-flex min-h-[36px] items-center justify-center gap-1 rounded-lg bg-[var(--cmd-primary)] px-3 font-semibold text-[var(--cmd-on-primary)] disabled:opacity-45 cursor-pointer"
+            >
+              <Plus size={13} />
+              <span>{isAr ? 'إضافة' : 'Add'}</span>
+            </button>
+          </div>
+        </form>
+
+        {customColors.length === 0 ? (
+          <p className="text-[11px] text-[var(--cmd-muted)]">
+            {isAr
+              ? 'لا توجد ألوان مخصصة مضافة بعد.'
+              : 'No custom colors added yet.'}
+          </p>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+            {customColors.map((slot) => (
+              <div
+                key={slot.id}
+                className="flex items-center justify-between gap-2 rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-bg)]/60 p-2.5"
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span
+                    className="h-7 w-7 rounded-md border border-black/15 shrink-0"
+                    style={{ backgroundColor: normalizeHex(slot.hex) }}
+                  />
+                  <div className="min-w-0">
+                    <strong className="block truncate">{slot.name}</strong>
+                    <span dir="ltr" className="block font-mono text-[10px] text-[var(--cmd-muted)]">
+                      {normalizeHex(slot.hex)} · {slot.target}
+                    </span>
+                  </div>
+                </div>
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => handleApplyCustomColor(slot)}
+                    className="rounded border border-[var(--cmd-border)] bg-[var(--cmd-surface)] px-2 py-1 text-[11px] font-semibold hover:border-[var(--cmd-primary)] cursor-pointer"
+                  >
+                    {isAr ? 'تطبيق' : 'Apply'}
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={isAr ? `حذف ${slot.name}` : `Delete ${slot.name}`}
+                    onClick={() =>
+                      onUpdateColorLab({
+                        ...colorLab,
+                        customColors: customColors.filter((c) => c.id !== slot.id),
+                      })
+                    }
+                    className="inline-flex h-7 w-7 items-center justify-center rounded border border-[var(--cmd-border)] text-red-500 cursor-pointer"
+                  >
+                    <Trash2 size={12} />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

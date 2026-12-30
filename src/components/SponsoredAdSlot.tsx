@@ -1,222 +1,165 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useState } from 'react';
+import {
+  BookOpen,
+  ExternalLink,
+  ShieldCheck,
+  ShoppingBag,
+  Smartphone,
+  Watch,
+  X,
+} from 'lucide-react';
 import type { Language } from '../types/ecosystem';
+import {
+  BLOCKED_AD_DOMAINS,
+  getCardsForSlot,
+  type AdPlacementSlot,
+  type FamilySafeAdCategory,
+} from '../data/familySafeAds';
 
-const PRIMARY_AD_SCRIPT_SRC = 'https://abscloud.org/1/e882e068dfd696bbd9fc563914537167';
-
-interface BannerUnitConfig {
-  id: string;
-  key: string;
-  width: number;
-  height: number;
-  src: string;
-  labelEn: string;
-  labelAr: string;
-}
-
-const BANNER_UNITS: readonly BannerUnitConfig[] = [
-  {
-    id: 'banner-468x60',
-    key: '45446cd8a6590f380dc8da17184d3568',
-    width: 468,
-    height: 60,
-    src: 'https://bauval.org/22/45446cd8a6590f380dc8da17184d3568',
-    labelEn: '468x60 Partner Banner',
-    labelAr: 'مساحة إعلان بانر 468x60',
-  },
-  {
-    id: 'banner-320x50',
-    key: '4fa6f876af8ea832fd32fbbb937fd4ec',
-    width: 320,
-    height: 50,
-    src: 'https://bauval.org/22/4fa6f876af8ea832fd32fbbb937fd4ec',
-    labelEn: '320x50 Partner Banner',
-    labelAr: 'مساحة إعلان بانر 320x50',
-  },
-  {
-    id: 'banner-160x300',
-    key: 'dd90e3396b378a51ab8df7bfe120eab0',
-    width: 160,
-    height: 300,
-    src: 'https://bauval.org/22/dd90e3396b378a51ab8df7bfe120eab0',
-    labelEn: '160x300 Partner Skyscraper',
-    labelAr: 'مساحة إعلان عمودي 160x300',
-  },
-];
-
-function buildBannerSrcDoc(unit: BannerUnitConfig): string {
-  return `<!doctype html>
-<html>
-  <head>
-    <meta charset="utf-8" />
-    <style>
-      html, body {
-        margin: 0;
-        padding: 0;
-        width: 100%;
-        height: 100%;
-        overflow: hidden;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        background: transparent;
-      }
-    </style>
-  </head>
-  <body>
-    <script>
-      atOptions = {
-        'key' : '${unit.key}',
-        'format' : 'iframe',
-        'height' : ${unit.height},
-        'width' : ${unit.width},
-        'params' : {}
-      };
-    </script>
-    <script data-cfasync="false" src="${unit.src}"></script>
-  </body>
-</html>`;
-}
-
-interface BannerFrameProps {
-  unit: BannerUnitConfig;
-  lang: Language;
-}
-
-const BannerFrame: React.FC<BannerFrameProps> = ({ unit, lang }) => {
-  const isAr = lang === 'ar';
-  return (
-    <div className="flex max-w-full justify-center overflow-x-auto">
-      <iframe
-        title={isAr ? unit.labelAr : unit.labelEn}
-        srcDoc={buildBannerSrcDoc(unit)}
-        width={unit.width}
-        height={unit.height}
-        scrolling="no"
-        sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation"
-        style={{ width: unit.width, height: unit.height }}
-        className="block shrink-0 border-0 bg-transparent"
-      />
-    </div>
-  );
-};
+import type { ConsentStatus } from '../utils/legalConsent';
 
 interface SponsoredAdSlotProps {
   lang: Language;
-  consentStatus?: 'unset' | 'accepted' | 'declined';
+  slot?: AdPlacementSlot;
+  consentStatus?: ConsentStatus;
   onOpenConsent?: () => void;
 }
 
+const CATEGORY_ICON: Record<
+  FamilySafeAdCategory,
+  React.ComponentType<{ size?: number; className?: string; 'aria-hidden'?: boolean }>
+> = {
+  shopping: ShoppingBag,
+  watches: Watch,
+  books: BookOpen,
+  electronics: Smartphone,
+};
+
+/**
+ * Clean, single-unit, family-safe partner & storefront card.
+ * - Zero popunder / onclick / redirect scripts (abscloud.org, bauval.org permanently removed)
+ * - Zero gambling, betting, +18, or dating ads
+ * - Zero sandbox-escaping iframes or tracking cookies
+ * - Strictly user-initiated explicit outbound link button only
+ */
 export const SponsoredAdSlot: React.FC<SponsoredAdSlotProps> = ({
   lang,
-  consentStatus = 'unset',
+  slot = 'mid',
   onOpenConsent,
 }) => {
   const isAr = lang === 'ar';
-  const primaryMountRef = useRef<HTMLDivElement | null>(null);
-  const adsAllowed = consentStatus === 'accepted';
+  const [dismissed, setDismissed] = useState(false);
 
+  const cards = getCardsForSlot(slot);
+  const [cardIdx, setCardIdx] = useState(0);
+
+  // Actively purge any stale unregulated ad script tags that could remain in a cached DOM
   useEffect(() => {
     if (typeof document === 'undefined') return;
-    if (!adsAllowed) {
-      // Remove any previously mounted ad script tag if user withdrew consent
-      const existing = document.querySelector(`script[src="${PRIMARY_AD_SCRIPT_SRC}"]`);
-      if (existing && existing.parentNode) {
-        existing.parentNode.removeChild(existing);
+    const scripts = Array.from(document.querySelectorAll('script[src]'));
+    for (const s of scripts) {
+      const src = (s.getAttribute('src') || '').toLowerCase();
+      if (BLOCKED_AD_DOMAINS.some((domain) => src.includes(domain))) {
+        s.parentNode?.removeChild(s);
       }
-      return;
     }
-
-    const primaryContainer = primaryMountRef.current;
-
-    if (
-      primaryContainer &&
-      !document.querySelector(`script[src="${PRIMARY_AD_SCRIPT_SRC}"]`)
-    ) {
-      const primaryScript = document.createElement('script');
-      primaryScript.src = PRIMARY_AD_SCRIPT_SRC;
-      primaryScript.async = true;
-      primaryScript.setAttribute('data-cfasync', 'false');
-      primaryScript.onerror = () => {
-        // Fail silently if blocked by client network or privacy extensions
-      };
-      primaryContainer.appendChild(primaryScript);
+    const legacyMount = document.getElementById('fa-partner-ad-slot');
+    if (legacyMount) {
+      legacyMount.innerHTML = '';
     }
-  }, [adsAllowed]);
+  }, []);
 
-  const [banner468x60, banner320x50, banner160x300] = BANNER_UNITS;
+  if (dismissed || cards.length === 0) {
+    return null;
+  }
+
+  const card = cards[cardIdx % cards.length];
+  const IconComp = CATEGORY_ICON[card.category] ?? ShoppingBag;
+
+  const iconToneClass =
+    card.accentTone === 'gold'
+      ? 'bg-[#C6A96A]/15 text-[#9A7228] dark:text-[#E4C989] border-[#C6A96A]/35'
+      : card.accentTone === 'slate'
+      ? 'bg-[var(--fa-bg-alt)] text-[var(--fa-text)] border-[var(--fa-border-strong)]'
+      : 'bg-[var(--fa-primary)]/10 text-[var(--fa-primary)] dark:text-[#7FD1AD] border-[var(--fa-primary)]/25';
 
   return (
     <section
-      aria-label={isAr ? 'مساحة إعلانية مخصصة' : 'Sponsored advertisement slot'}
-      className="mx-auto w-full max-w-7xl px-5 py-8 sm:px-8"
+      aria-label={isAr ? 'مساحة شريك موثوق وآمن للعائلة' : 'Family-safe trusted partner slot'}
+      data-testid={`family-safe-ad-${slot}`}
+      className="mx-auto w-full max-w-[1200px] px-4 py-4 sm:px-6 lg:px-8"
     >
-      <div
-        style={{ borderRadius: 'var(--fa-radius)' }}
-        className="overflow-hidden border border-[var(--fa-border)] bg-[var(--fa-surface)]/80 px-4 py-4 sm:px-6 sm:py-5"
-      >
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--fa-border)]/70 pb-2">
-          <span className="text-[11px] font-semibold tracking-wide text-[var(--fa-muted)] uppercase">
-            {isAr ? 'إعلانات برعاية' : 'Sponsored Advertisements'}
-          </span>
-          <div className="flex flex-wrap items-center gap-3 text-[11px] text-[var(--fa-muted)]">
-            <span>
-              {isAr ? 'دعم استمرارية المنظومة المجانية' : 'Supports free ecosystem access'}
+      <div className="relative rounded-2xl border border-[var(--fa-border)] bg-[var(--fa-surface)]/85 px-4 py-3.5 sm:px-5 sm:py-4 transition-colors hover:border-[var(--fa-border-strong)]">
+        {/* Top micro label row */}
+        <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--fa-muted)]">
+          <div className="flex items-center gap-1.5">
+            <ShieldCheck size={13} className="text-[var(--fa-primary)] shrink-0" aria-hidden={true} />
+            <span className="font-medium text-[var(--fa-text)]/80">
+              {isAr ? 'إعلان موثوق · آمن للعائلة' : 'Trusted Family-Safe Spot'}
             </span>
+            <span aria-hidden="true">·</span>
+            <span>{isAr ? card.storeNameAr : card.storeNameEn}</span>
+          </div>
+
+          <div className="flex items-center gap-3">
+            {cards.length > 1 && (
+              <button
+                type="button"
+                onClick={() => setCardIdx((prev) => (prev + 1) % cards.length)}
+                className="text-[11px] font-medium text-[var(--fa-muted)] hover:text-[var(--fa-primary)] transition-colors cursor-pointer"
+              >
+                {isAr ? 'عرض آخر' : 'Next'}
+              </button>
+            )}
             {onOpenConsent && (
               <button
                 type="button"
                 onClick={onOpenConsent}
-                className="font-semibold text-[var(--fa-primary)] hover:underline cursor-pointer"
+                className="text-[11px] font-medium text-[var(--fa-muted)] hover:text-[var(--fa-primary)] transition-colors cursor-pointer"
               >
-                {isAr ? 'إعدادات الموافقة' : 'Consent settings'}
+                {isAr ? 'سياسة الإعلانات' : 'Ad policy'}
               </button>
             )}
+            <button
+              type="button"
+              onClick={() => setDismissed(true)}
+              aria-label={isAr ? 'إخفاء هذه البطاقة' : 'Hide this card'}
+              className="inline-flex h-6 w-6 items-center justify-center rounded-md text-[var(--fa-muted)] hover:bg-[var(--fa-bg-alt)] hover:text-[var(--fa-text)] transition-colors cursor-pointer"
+            >
+              <X size={13} aria-hidden={true} />
+            </button>
           </div>
         </div>
 
-        {adsAllowed ? (
-          <>
-            {/* All three iframe banners isolated in their own srcDoc windows so atOptions never collide */}
-            <div className="flex flex-col items-center justify-center gap-5 md:flex-row md:items-center md:justify-center md:gap-8">
-              <div className="flex w-full max-w-[520px] flex-col items-center gap-4">
-                <BannerFrame unit={banner468x60} lang={lang} />
-                <BannerFrame unit={banner320x50} lang={lang} />
-              </div>
+        {/* Clean single horizontal card body — never wraps page buttons */}
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start sm:items-center gap-3 min-w-0">
+            <span
+              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${iconToneClass}`}
+            >
+              <IconComp size={18} aria-hidden={true} />
+            </span>
 
-              <div className="flex shrink-0 items-center justify-center">
-                <BannerFrame unit={banner160x300} lang={lang} />
-              </div>
+            <div className="min-w-0 space-y-0.5">
+              <p className="text-sm font-semibold text-[var(--fa-text)] leading-snug truncate">
+                {isAr ? card.titleAr : card.titleEn}
+              </p>
+              <p className="text-xs leading-relaxed text-[var(--fa-muted)] line-clamp-2 sm:line-clamp-1">
+                {isAr ? card.descriptionAr : card.descriptionEn}
+              </p>
             </div>
-
-            {/* Primary ad network zone script mount */}
-            <div
-              ref={primaryMountRef}
-              id="fa-partner-ad-slot"
-              className="mt-3 flex min-h-[12px] w-full items-center justify-center overflow-x-auto text-center text-xs text-[var(--fa-muted)]"
-            />
-          </>
-        ) : (
-          <div className="flex flex-col items-center justify-between gap-3 py-4 text-center sm:flex-row sm:text-start">
-            <p className="text-xs leading-relaxed text-[var(--fa-muted)] max-w-2xl">
-              {consentStatus === 'declined'
-                ? isAr
-                  ? 'تم تعطيل وحدات الإعلانات الخارجية بناءً على اختيارك في إعدادات الخصوصية (التشغيل مقتصر على التخزين الأساسي فقط).'
-                  : 'Optional third-party advertising units are disabled per your privacy choice (essential browser storage only).'
-                : isAr
-                ? 'لا تُحمَّل وحدات الإعلانات الخارجية إلا بعد موافقتك الصريحة عبر شريط الموافقة على الشروط والخصوصية.'
-                : 'Optional third-party advertising units remain paused until you grant explicit consent in the notice bar.'}
-            </p>
-            {onOpenConsent && (
-              <button
-                type="button"
-                onClick={onOpenConsent}
-                className="inline-flex min-h-[38px] shrink-0 items-center justify-center rounded-xl border border-[var(--fa-border-strong)] bg-[var(--fa-bg)] px-4 text-xs font-semibold text-[var(--fa-primary)] hover:bg-[var(--fa-bg-alt)] transition-colors cursor-pointer"
-              >
-                {isAr ? 'مراجعة الاختيار' : 'Manage choice'}
-              </button>
-            )}
           </div>
-        )}
+
+          <a
+            href={card.url}
+            target="_blank"
+            rel="noopener noreferrer sponsored"
+            className="inline-flex min-h-[38px] shrink-0 items-center justify-center gap-1.5 rounded-lg border border-[var(--fa-border-strong)] bg-[var(--fa-bg)] px-4 text-xs font-semibold text-[var(--fa-primary)] hover:border-[var(--fa-primary)] hover:bg-[var(--fa-primary)] hover:text-[var(--fa-on-primary)] transition-colors whitespace-nowrap"
+          >
+            <span>{isAr ? card.ctaLabelAr : card.ctaLabelEn}</span>
+            <ExternalLink size={12} aria-hidden={true} />
+          </a>
+        </div>
       </div>
     </section>
   );

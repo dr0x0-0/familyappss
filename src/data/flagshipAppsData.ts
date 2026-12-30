@@ -228,7 +228,7 @@ export const FLAGSHIP_APPS_DATA: Record<FlagshipAppSlug, FlagshipAppProfile> = {
         captionEn:
           'FLASH home hub showcasing the circular storage gauge, total vs. used vs. free GB metrics, and instant AR/EN switch.',
         recommendedSize: '720 × 1560 px',
-        imageUrl: '/assets/aistudio/Screenshot_________-_______FLASH_3bd5c682.jpg',
+        imageUrl: null,
       },
       {
         id: 'flash-shot-2',
@@ -242,7 +242,7 @@ export const FLAGSHIP_APPS_DATA: Record<FlagshipAppSlug, FlagshipAppProfile> = {
         captionEn:
           'Segmented memory distribution bar alongside the Live RAM/Battery/Thermal radar card and 6 Home Screen widgets gallery.',
         recommendedSize: '720 × 1560 px',
-        imageUrl: '/assets/aistudio/Screenshot_________-_______FLASH_695f4238.jpg',
+        imageUrl: null,
       },
       {
         id: 'flash-shot-3',
@@ -256,7 +256,7 @@ export const FLAGSHIP_APPS_DATA: Record<FlagshipAppSlug, FlagshipAppProfile> = {
         captionEn:
           'Summary counters for scanned apps, exclusions, and free storage with size-ranked consumer cards and instant Inspect buttons.',
         recommendedSize: '720 × 1560 px',
-        imageUrl: '/assets/aistudio/Screenshot_________-_______FLASH_b9a36a0e.jpg',
+        imageUrl: null,
       },
       {
         id: 'flash-shot-4',
@@ -270,7 +270,7 @@ export const FLAGSHIP_APPS_DATA: Record<FlagshipAppSlug, FlagshipAppProfile> = {
         captionEn:
           'Filterable apps directory with search, User/System segregation, Select Top 5 preset, Deep Scan, and Android storage settings deep links.',
         recommendedSize: '720 × 1560 px',
-        imageUrl: '/assets/aistudio/Screenshot_________-_______FLASH_29dc8857.jpg',
+        imageUrl: null,
       },
       {
         id: 'flash-shot-5',
@@ -284,7 +284,7 @@ export const FLAGSHIP_APPS_DATA: Record<FlagshipAppSlug, FlagshipAppProfile> = {
         captionEn:
           'Minimalist geometric hexagonal splash screen reading “Clean. Renew. Launch.” for the Family Apps release.',
         recommendedSize: '720 × 1560 px',
-        imageUrl: '/assets/aistudio/Screenshot_________-_______FLASH_37af1b2f.jpg',
+        imageUrl: null,
       },
       {
         id: 'flash-shot-6',
@@ -298,7 +298,7 @@ export const FLAGSHIP_APPS_DATA: Record<FlagshipAppSlug, FlagshipAppProfile> = {
         captionEn:
           'Switch System/Light/Dark themes, toggle Electric Blue vs. Vibrant Emerald color accents, and control particle animations.',
         recommendedSize: '720 × 1560 px',
-        imageUrl: '/assets/aistudio/Screenshot_________-_______FLASH_59de72a3.jpg',
+        imageUrl: null,
       },
       {
         id: 'flash-shot-7',
@@ -312,7 +312,7 @@ export const FLAGSHIP_APPS_DATA: Record<FlagshipAppSlug, FlagshipAppProfile> = {
         captionEn:
           'Bilingual locale switching paired with granular switches for startup auto-scan, guided cleanup route, and 0-byte package skipping.',
         recommendedSize: '720 × 1560 px',
-        imageUrl: '/assets/aistudio/Screenshot_________-_______FLASH_6efc7722.jpg',
+        imageUrl: null,
       },
       {
         id: 'flash-shot-8',
@@ -326,7 +326,7 @@ export const FLAGSHIP_APPS_DATA: Record<FlagshipAppSlug, FlagshipAppProfile> = {
         captionEn:
           'Verified package build panel (Version 1.0, Build 1, Target Android API 36) detailing the Guided Auto-Clean Engine.',
         recommendedSize: '720 × 1560 px',
-        imageUrl: '/assets/aistudio/Screenshot_________-_______FLASH_241b5089.jpg',
+        imageUrl: null,
       },
       {
         id: 'flash-shot-9',
@@ -340,7 +340,7 @@ export const FLAGSHIP_APPS_DATA: Record<FlagshipAppSlug, FlagshipAppProfile> = {
         captionEn:
           'Intellectual property notice for Mohammed Elsir and Family Apps commitment to clean, permission-respecting Android tools.',
         recommendedSize: '720 × 1560 px',
-        imageUrl: '/assets/aistudio/Screenshot_________-_______FLASH_00479276.jpg',
+        imageUrl: null,
       },
     ],
     release: {

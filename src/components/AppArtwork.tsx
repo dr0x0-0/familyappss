@@ -65,6 +65,7 @@ export const AppArtwork: React.FC<AppArtworkProps> = ({
   const t = getCopy(lang);
   const customImageUrl = resolveCustomExternalImageUrl(app.imageUrl);
   const [imgError, setImgError] = useState(false);
+  const [framedImgError, setFramedImgError] = useState(false);
 
   if (customImageUrl && !imgError) {
     return (
@@ -132,22 +133,13 @@ const FRAMED_APP_SHOWCASES: Record<string, FramedScreenshotShowcaseMeta> = {
     altAr: 'لقطة رسمية من الواجهة الرئيسية لتطبيق جرعة تحفيز — Jar’ah',
     altEn: 'Official home mood screen of Motivation Dose (Jar’ah)',
   },
-  flash: {
-    imageUrl: '/assets/aistudio/Screenshot_________-_______FLASH_3bd5c682.jpg',
-    background:
-      'radial-gradient(80% 80% at 50% 35%, #123e73 0%, #091d36 65%, #050f1d 100%)',
-    frameBorder: 'border-[#38bdf8]/40',
-    frameBg: 'bg-[#071526]',
-    altAr: 'لقطة رسمية من شاشة نظرة عامة على التخزين في تطبيق فلاش (FLASH)',
-    altEn: 'Official home storage overview screenshot of FLASH',
-  },
 };
 
   // Authentic official mobile app screenshots rendered in crisp phone bezels
   const framedShowcase =
     FRAMED_APP_SHOWCASES[app.slug] ?? FRAMED_APP_SHOWCASES[app.id];
 
-  if (framedShowcase) {
+  if (framedShowcase && !framedImgError) {
     return (
       <div
         className={`relative flex items-center justify-center overflow-hidden p-5 sm:p-8 ${className}`}
@@ -169,6 +161,7 @@ const FRAMED_APP_SHOWCASES: Record<string, FramedScreenshotShowcaseMeta> = {
             alt={lang === 'ar' ? framedShowcase.altAr : framedShowcase.altEn}
             loading="lazy"
             referrerPolicy="no-referrer"
+            onError={() => setFramedImgError(true)}
             className="h-full w-full object-contain"
           />
         </div>

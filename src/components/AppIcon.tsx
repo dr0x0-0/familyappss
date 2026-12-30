@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import type { ApplicationItem } from '../types/ecosystem';
 import { WIRD_VERIFIED_ASSETS } from '../data/wirdHqData';
 
@@ -13,7 +13,6 @@ const REAL_APP_ICON_ASSETS: Record<string, string> = {
   'my-stories': '/assets/icons/my-stories-icon.png',
   'motivation-dose': '/assets/icons/motivation-dose-icon.png',
   'modern-calculator': '/assets/icons/modern-calculator-icon.png',
-  flash: '/assets/icons/flash-icon.png',
 };
 
 export const AppIcon: React.FC<AppIconProps> = ({
@@ -23,8 +22,9 @@ export const AppIcon: React.FC<AppIconProps> = ({
 }) => {
   const slug = app.slug;
   const realIconSrc = REAL_APP_ICON_ASSETS[slug];
+  const [imgFailed, setImgFailed] = useState(false);
 
-  if (realIconSrc) {
+  if (realIconSrc && !imgFailed) {
     const isWird = slug === 'wird';
     return (
       <img
@@ -33,6 +33,7 @@ export const AppIcon: React.FC<AppIconProps> = ({
         width={size}
         height={size}
         referrerPolicy="no-referrer"
+        onError={() => setImgFailed(true)}
         style={{ width: size, height: size }}
         className={`shrink-0 object-cover shadow-sm ${
           isWird

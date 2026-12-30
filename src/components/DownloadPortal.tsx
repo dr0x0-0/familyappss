@@ -20,6 +20,11 @@ import { AppArtwork } from './AppArtwork';
 import { GeometricLogo } from './GeometricLogo';
 import { StyledDownloadButton } from './StyledDownloadButton';
 import { isSafeExternalUrl } from '../utils/validation';
+import { trackDownloadEvent } from '../services/analyticsService';
+import {
+  getOrCreateConsentedVisitorId,
+  readStoredLegalConsent,
+} from '../utils/legalConsent';
 
 interface DownloadPortalProps {
   app: ApplicationItem | null;
@@ -86,7 +91,13 @@ export const DownloadPortal: React.FC<DownloadPortalProps> = ({
   const handleTriggerDownload = useCallback(() => {
     if (!targetApp || secondsRemaining > 0) return;
 
+    const consent = readStoredLegalConsent();
+    const visitorId = getOrCreateConsentedVisitorId(consent?.categories);
+    const appKey = targetApp.slug || targetApp.id;
+    void trackDownloadEvent(appKey, 'download_click', visitorId);
+
     if (isSafeExternalUrl(targetApp.downloadUrl)) {
+      void trackDownloadEvent(appKey, 'download_request', visitorId);
       setDownloadStarted(true);
       setUnlinkedPackageWarning(false);
       showVisualToast(isAr ? 'تم بدء التنزيل بنجاح' : 'Download initiated successfully');

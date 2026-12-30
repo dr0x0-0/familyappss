@@ -118,6 +118,29 @@ export interface SiteOverridesLegal {
   termsBodyAr: string;
 }
 
+export interface SiteRevisionEntry {
+  id: string;
+  summary: string;
+  timestampMs: number;
+  status: 'draft' | 'published';
+}
+
+export interface SiteHeroMediaStyle {
+  imageUrl?: string;
+  objectFit?: 'cover' | 'contain' | 'fill';
+  objectPosition?: 'center' | 'top' | 'bottom' | 'left' | 'right';
+  heightPx?: number;
+}
+
+export interface SiteSectionStyleOverride {
+  backgroundColor?: string;
+  textColor?: string;
+  borderColor?: string;
+  textAlign?: 'start' | 'center' | 'end';
+  paddingY?: 'compact' | 'normal' | 'spacious';
+  fontScale?: number; // 85 - 125
+}
+
 export interface SiteOverridesDoc {
   id: string;
   brand: SiteOverridesBrand;
@@ -127,6 +150,9 @@ export interface SiteOverridesDoc {
   hiddenSections: HomepageSectionId[];
   customBlocks: CustomLiveBlock[];
   legal: SiteOverridesLegal;
+  heroMediaStyle?: SiteHeroMediaStyle;
+  sectionStyles?: Partial<Record<HomepageSectionId, SiteSectionStyleOverride>>;
+  revisionHistory?: SiteRevisionEntry[];
   updatedBy: string;
   updatedAtMs?: number;
 }

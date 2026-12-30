@@ -22,10 +22,7 @@ import {
   COMMAND_TAB_METADATA,
   SESSION_FOCUS_LABELS,
 } from '../../data/commandCenterData';
-import {
-  INTERFACE_TRANSITIONS_16,
-  WELCOME_STYLE_PRESETS,
-} from '../../data/creativeStudioData';
+import { WELCOME_STYLE_PRESETS } from '../../data/creativeStudioData';
 import type { ExtendedPersonalizationState } from '../../types/creativeStudio';
 
 interface DeveloperWelcomeOverlayProps {
@@ -68,9 +65,6 @@ export const DeveloperWelcomeOverlay: React.FC<DeveloperWelcomeOverlayProps> = (
   }).format(new Date());
 
   const resumeTabMeta = COMMAND_TAB_METADATA[lastActiveTab] ?? COMMAND_TAB_METADATA.home;
-  const entranceClass =
-    INTERFACE_TRANSITIONS_16.find((t) => t.id === personalization?.welcomeEntrance)?.cssClass ??
-    'cmd-trans-cinematic-fade';
   const stylePreset = personalization?.welcomeStyle
     ? WELCOME_STYLE_PRESETS[personalization.welcomeStyle]
     : WELCOME_STYLE_PRESETS.elegant;
@@ -96,9 +90,7 @@ export const DeveloperWelcomeOverlay: React.FC<DeveloperWelcomeOverlayProps> = (
       data-testid="developer-welcome-overlay"
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55 backdrop-blur-sm"
     >
-      <div
-        className={`${entranceClass} relative w-full max-w-2xl overflow-hidden rounded-[var(--cmd-radius)] border border-[var(--cmd-accent)]/50 bg-[var(--cmd-surface)] text-[var(--cmd-text)] shadow-2xl`}
-      >
+      <div className="relative w-full max-w-2xl overflow-hidden rounded-[var(--cmd-radius)] border border-[var(--cmd-accent)]/50 bg-[var(--cmd-surface)] text-[var(--cmd-text)] shadow-2xl">
         {/* Top Atmospheric Strip */}
         <div className="h-1.5 w-full bg-gradient-to-r from-[var(--cmd-primary)] via-[var(--cmd-accent)] to-[var(--cmd-primary)]" />
 

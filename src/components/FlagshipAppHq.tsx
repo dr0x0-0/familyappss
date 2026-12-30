@@ -480,6 +480,11 @@ export const FlagshipAppHq: React.FC<FlagshipAppHqProps> = ({
   const [openFaqId, setOpenFaqId] = useState<string | null>(profile.faqs[0]?.id ?? null);
   const [selectedShotIdx, setSelectedShotIdx] = useState(0);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const [failedShotUrls, setFailedShotUrls] = useState<Record<string, boolean>>({});
+  const markShotFailed = (url: string | null) => {
+    if (!url) return;
+    setFailedShotUrls((prev) => (prev[url] ? prev : { ...prev, [url]: true }));
+  };
 
   // Interactive rating & inquiry state (identical to WirdRatingPage)
   const [stars, setStars] = useState(0);
@@ -530,7 +535,9 @@ export const FlagshipAppHq: React.FC<FlagshipAppHqProps> = ({
   }, [app.mediaImages, app.name.ar, app.name.en, profile.screenshotSlots, slug]);
 
   const activeShot = gallerySlots[selectedShotIdx] ?? gallerySlots[0];
-  const hasRealScreenshots = gallerySlots.some((s) => Boolean(s.imageUrl));
+  const hasRealScreenshots = gallerySlots.some(
+    (s) => Boolean(s.imageUrl) && !failedShotUrls[s.imageUrl!]
+  );
 
   useEffect(() => {
     setSelectedShotIdx(0);
@@ -1028,7 +1035,7 @@ export const FlagshipAppHq: React.FC<FlagshipAppHqProps> = ({
                 <div className="flex justify-center lg:col-span-5">
                   <div className="w-full max-w-[230px] rounded-[22px] border border-[var(--fa-border-strong)] bg-[var(--fa-bg)] p-2 shadow-sm">
                     <div className="aspect-[720/1560] w-full overflow-hidden rounded-[16px] border border-[var(--fa-border)] bg-[var(--fa-bg-alt)] flex flex-col justify-between p-4">
-                      {activeShot.imageUrl ? (
+                      {activeShot.imageUrl && !failedShotUrls[activeShot.imageUrl] ? (
                         <button
                           type="button"
                           onClick={() => setLightboxIndex(selectedShotIdx)}
@@ -1039,6 +1046,7 @@ export const FlagshipAppHq: React.FC<FlagshipAppHqProps> = ({
                             src={activeShot.imageUrl}
                             alt={isAr ? activeShot.titleAr : activeShot.titleEn}
                             referrerPolicy="no-referrer"
+                            onError={() => markShotFailed(activeShot.imageUrl)}
                             className="h-full w-full object-contain"
                           />
                           <span className="absolute bottom-2 end-2 flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--fa-border)] bg-[var(--fa-surface)] text-[var(--fa-text)]">
@@ -1100,13 +1108,14 @@ export const FlagshipAppHq: React.FC<FlagshipAppHqProps> = ({
                               : 'border-[var(--fa-border)] bg-[var(--fa-bg-alt)]/40 hover:border-[var(--fa-accent)]'
                           }`}
                         >
-                          {slot.imageUrl && (
+                          {slot.imageUrl && !failedShotUrls[slot.imageUrl] && (
                             <span className="h-12 w-7 shrink-0 overflow-hidden rounded border border-[var(--fa-border)] bg-[var(--fa-surface)]">
                               <img
                                 src={slot.imageUrl}
                                 alt=""
                                 loading="lazy"
                                 referrerPolicy="no-referrer"
+                                onError={() => markShotFailed(slot.imageUrl)}
                                 className="h-full w-full object-cover object-top"
                               />
                             </span>
@@ -1535,16 +1544,27 @@ export const FlagshipAppHq: React.FC<FlagshipAppHqProps> = ({
                 </button>
               </div>
               <div className="aspect-[720/1560] max-h-[60vh] mx-auto overflow-hidden rounded-xl border border-[var(--fa-border)] bg-[var(--fa-bg)]">
-                <img
-                  src={gallerySlots[lightboxIndex].imageUrl ?? ''}
-                  alt={
-                    isAr
-                      ? gallerySlots[lightboxIndex].titleAr
-                      : gallerySlots[lightboxIndex].titleEn
-                  }
-                  referrerPolicy="no-referrer"
-                  className="h-full w-full object-contain"
-                />
+                {gallerySlots[lightboxIndex].imageUrl &&
+                !failedShotUrls[gallerySlots[lightboxIndex].imageUrl!] ? (
+                  <img
+                    src={gallerySlots[lightboxIndex].imageUrl ?? ''}
+                    alt={
+                      isAr
+                        ? gallerySlots[lightboxIndex].titleAr
+                        : gallerySlots[lightboxIndex].titleEn
+                    }
+                    referrerPolicy="no-referrer"
+                    onError={() => markShotFailed(gallerySlots[lightboxIndex].imageUrl)}
+                    className="h-full w-full object-contain"
+                  />
+                ) : (
+                  <div className="flex h-full w-full flex-col items-center justify-center gap-3 p-4 text-center">
+                    <AppIcon app={app} size={48} />
+                    <p className="text-xs text-[var(--fa-muted)]">
+                      {isAr ? 'الصورة غير متوفرة حالياً' : 'Image currently unavailable'}
+                    </p>
+                  </div>
+                )}
               </div>
               <p className="text-xs leading-relaxed text-[var(--fa-muted)]">
                 {isAr

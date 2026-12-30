@@ -636,10 +636,10 @@ export const CommandHome: React.FC<CommandHomeProps> = ({
               </div>
               <div className="rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-bg)]/50 px-3 py-2.5">
                 <span className="block text-[11px] text-[var(--cmd-muted)]">
-                  {isAr ? 'وضع الأداء / الحركة' : 'Performance / Motion'}
+                  {isAr ? 'المظهر والكثافة' : 'Theme & Density'}
                 </span>
                 <strong className="truncate block">
-                  {prefs.appearance.performanceMode} · {prefs.motionStudio.presetId}
+                  {prefs.appearance.themeMode} · {prefs.appearance.density}
                 </strong>
               </div>
               <div className="rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-bg)]/50 px-3 py-2.5">

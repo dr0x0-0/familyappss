@@ -50,12 +50,20 @@ export interface SavedColorPalette {
   createdAtMs: number;
 }
 
+export interface CustomColorSlot {
+  id: string;
+  name: string;
+  hex: string;
+  target: 'background' | 'text' | 'border' | 'button' | 'accent';
+}
+
 export interface ColorLabState {
   tokens: FullColorTokens;
   recentColors: string[];
   favoriteColors: string[];
   customSwatches: string[];
   savedPalettes: SavedColorPalette[];
+  customColors?: CustomColorSlot[];
 }
 
 // ---------------------------------------------------------------------------

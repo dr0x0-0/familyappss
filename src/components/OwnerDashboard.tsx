@@ -16,10 +16,10 @@ import {
   Globe,
   HardDrive,
   Home,
-  Inbox,
   Layers,
   LayoutGrid,
   LayoutTemplate,
+  LifeBuoy,
   LogOut,
   Mail,
   Megaphone,
@@ -39,7 +39,7 @@ import {
   Terminal,
   Trash2,
   Undo2,
-  Wind,
+  Users,
   Wrench,
   X,
 } from 'lucide-react';
@@ -65,7 +65,6 @@ import type {
   CommandAppearanceSettings,
   CommandIdentityProfile,
   CommandLayoutSettings,
-  CommandMotionConfig,
   CommandTabId,
   DeveloperActivityItem,
   DeveloperNoteItem,
@@ -114,7 +113,6 @@ import { COPY } from '../data/translations';
 import {
   COMMAND_TAB_METADATA,
   createDefaultPreferences,
-  DASHBOARD_MOTION_PRESETS,
   DEFAULT_APPEARANCE_SETTINGS,
   generateDynamicGreeting,
   shouldDisplayWelcomeOnEntry,
@@ -137,13 +135,23 @@ import {
   type BlobUnconfiguredReason,
   type BlobWarehouseItem,
 } from '../services/blobService';
-import { CommandMotionCanvas } from './command-center/CommandMotionCanvas';
+import {
+  fetchOwnerDownloadEvents,
+  fetchOwnerVisitors,
+  type DownloadEventDoc,
+  type VisitorProfileDoc,
+} from '../services/analyticsService';
+import {
+  fetchOwnerSubscribers,
+  fetchOwnerSupportTickets,
+  type EmailSubscriberDoc,
+  type SupportTicketDoc,
+} from '../services/subscribersService';
 import {
   DeveloperWelcomeOverlay,
   SessionExitReflectionModal,
 } from './command-center/DeveloperWelcomeOverlay';
 import { CommandHome } from './command-center/CommandHome';
-import { MotionStudioPanel } from './command-center/MotionStudioPanel';
 import { AppearanceLayoutLab } from './command-center/AppearanceLayoutLab';
 import { DeveloperNotesWorkspace } from './command-center/DeveloperNotesWorkspace';
 import { DeveloperActivityTimeline } from './command-center/DeveloperActivityTimeline';
@@ -156,6 +164,9 @@ import { DownloadStudioPanel } from './command-center/DownloadStudioPanel';
 import { WirdUpdateSettingsPanel } from './command-center/WirdUpdateSettingsPanel';
 import { PromotionsManagerPanel } from './command-center/PromotionsManagerPanel';
 import { LiveSiteEditorPanel } from './command-center/LiveSiteEditorPanel';
+import { VisitorsManagementPanel } from './command-center/VisitorsManagementPanel';
+import { SubscribersManagementPanel } from './command-center/SubscribersManagementPanel';
+import { SupportTicketsPanel } from './command-center/SupportTicketsPanel';
 import type { SiteOverridesDoc } from '../types/siteOverrides';
 import type {
   CreativeStudioDocument,
@@ -164,10 +175,7 @@ import type {
   FavoriteKind,
   FullColorTokens,
 } from '../types/creativeStudio';
-import {
-  createDefaultCreativeStudio,
-  INTERFACE_TRANSITIONS_16,
-} from '../data/creativeStudioData';
+import { createDefaultCreativeStudio } from '../data/creativeStudioData';
 import {
   clearUnsavedCreativeStudioDraft,
   fetchCreativeStudio,
@@ -296,11 +304,6 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
       ? window.matchMedia('(prefers-color-scheme: dark)').matches
       : false
   );
-  const [osReducedMotion, setOsReducedMotion] = useState<boolean>(() =>
-    typeof window !== 'undefined'
-      ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
-      : false
-  );
   const [greetingSeedOffset, setGreetingSeedOffset] = useState(0);
   const [welcomeModalOpen, setWelcomeModalOpen] = useState(false);
   const welcomeDismissedRef = useRef(false);
@@ -322,6 +325,15 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
   const [loadingNotes, setLoadingNotes] = useState(true);
   const [activities, setActivities] = useState<DeveloperActivityItem[]>([]);
   const [loadingActivities, setLoadingActivities] = useState(true);
+  const [visitors, setVisitors] = useState<VisitorProfileDoc[]>([]);
+  const [loadingVisitors, setLoadingVisitors] = useState(true);
+  const [downloadEvents, setDownloadEvents] = useState<DownloadEventDoc[]>([]);
+  const [subscribers, setSubscribers] = useState<EmailSubscriberDoc[]>([]);
+  const [loadingSubscribers, setLoadingSubscribers] = useState(true);
+  const [supportTickets, setSupportTickets] = useState<SupportTicketDoc[]>([]);
+  const [loadingTickets, setLoadingTickets] = useState(true);
+  const [blobTotalBytes, setBlobTotalBytes] = useState<number | null>(null);
+  const [blobObjectCount, setBlobObjectCount] = useState<number | null>(null);
 
   const [inquiryFilter, setInquiryFilter] = useState<'all' | InquiryStatus>('all');
   const [inquirySearch, setInquirySearch] = useState('');
@@ -434,14 +446,10 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
   // OS Media Listeners
   useEffect(() => {
     const darkMq = window.matchMedia('(prefers-color-scheme: dark)');
-    const motionMq = window.matchMedia('(prefers-reduced-motion: reduce)');
     const onDark = (e: MediaQueryListEvent) => setSystemPrefersDark(e.matches);
-    const onMotion = (e: MediaQueryListEvent) => setOsReducedMotion(e.matches);
     darkMq.addEventListener('change', onDark);
-    motionMq.addEventListener('change', onMotion);
     return () => {
       darkMq.removeEventListener('change', onDark);
-      motionMq.removeEventListener('change', onMotion);
     };
   }, []);
 
@@ -665,6 +673,9 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
     setLoadingInquiries(true);
     setLoadingNotes(true);
     setLoadingActivities(true);
+    setLoadingVisitors(true);
+    setLoadingSubscribers(true);
+    setLoadingTickets(true);
     setLoadErrors([]);
 
     try {
@@ -679,6 +690,11 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
         fetchDeveloperNotes(user.uid),
         fetchDeveloperActivity(user.uid),
         fetchPromotionsBoard(),
+        fetchOwnerVisitors(120),
+        fetchOwnerDownloadEvents(200),
+        fetchOwnerSubscribers(150),
+        fetchOwnerSupportTickets(150),
+        listBlobWarehouse({ limit: 200 }),
       ]);
 
       const nextErrors: string[] = [];
@@ -693,6 +709,11 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
         notesRes,
         activityRes,
         promosRes,
+        visitorsRes,
+        dlEventsRes,
+        subsRes,
+        ticketsRes,
+        blobRes,
       ] = results;
 
       if (rowsRes.status === 'fulfilled') setAnalyticsRows(rowsRes.value);
@@ -735,6 +756,19 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
       if (promosRes.status === 'fulfilled') setPromotionsList(promosRes.value);
       else nextErrors.push(`${isAr ? 'الإعلانات' : 'Promotions'}: ${formatCloudError(promosRes.reason, isAr)}`);
 
+      if (visitorsRes.status === 'fulfilled') setVisitors(visitorsRes.value);
+      if (dlEventsRes.status === 'fulfilled') setDownloadEvents(dlEventsRes.value);
+      if (subsRes.status === 'fulfilled') setSubscribers(subsRes.value);
+      if (ticketsRes.status === 'fulfilled') setSupportTickets(ticketsRes.value);
+      if (blobRes.status === 'fulfilled' && blobRes.value.configured) {
+        const bytes = blobRes.value.blobs.reduce((acc, item) => acc + (Number(item.size) || 0), 0);
+        setBlobTotalBytes(bytes);
+        setBlobObjectCount(blobRes.value.blobs.length);
+      } else {
+        setBlobTotalBytes(null);
+        setBlobObjectCount(null);
+      }
+
       if (nextErrors.length > 0) {
         setLoadErrors(nextErrors);
       }
@@ -771,6 +805,9 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
       setLoadingInquiries(false);
       setLoadingNotes(false);
       setLoadingActivities(false);
+      setLoadingVisitors(false);
+      setLoadingSubscribers(false);
+      setLoadingTickets(false);
     }
   }, [isAr, user.displayName, user.uid]);
 
@@ -1364,46 +1401,54 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
     onViewPublicSite();
   };
 
-  // Navigation Definition (15 unified destinations)
+  // Simplified 10-Section Owner Dashboard Navigation
+  const openTicketsCount = useMemo(
+    () => supportTickets.filter((t) => t.status !== 'resolved').length,
+    [supportTickets]
+  );
+
   const navItems: Array<{
     id: CommandTabId;
     label: string;
     Icon: React.ComponentType<{ size?: number; className?: string }>;
     badge?: number;
   }> = [
-    { id: 'home', label: isAr ? 'مركز القيادة' : 'Home', Icon: Home },
-    { id: 'site_editor', label: isAr ? 'تحرير الموقع بعد النشر' : 'Live Site Editor', Icon: Globe },
-    { id: 'visual_studio', label: isAr ? 'الاستوديو البصري' : 'Visual Studio', Icon: LayoutTemplate },
-    { id: 'color_lab', label: isAr ? 'مختبر الألوان' : 'Color Lab', Icon: Palette },
-    { id: 'motion', label: isAr ? 'مختبر الحركة' : 'Motion Lab', Icon: Wind },
-    { id: 'appearance', label: isAr ? 'المظهر والتخطيط' : 'Appearance', Icon: LayoutGrid },
-    { id: 'profiles_hub', label: isAr ? 'الملفات والتجارب' : 'Profiles & Lab', Icon: Layers },
-    { id: 'catalog', label: isAr ? 'التطبيقات' : 'Apps', Icon: AppWindow, badge: cloudApplications.length },
-    { id: 'blob', label: isAr ? 'المستودع (Blob)' : 'Blob', Icon: HardDrive },
-    { id: 'cms', label: isAr ? 'المحتوى (CMS)' : 'CMS', Icon: BookOpen },
+    { id: 'home', label: isAr ? 'نظرة عامة' : 'Overview', Icon: Home },
+    { id: 'site_editor', label: isAr ? 'محرر الموقع' : 'Website Editor', Icon: Globe },
+    { id: 'color_lab', label: isAr ? 'إدارة الألوان' : 'Colors', Icon: Palette },
+    { id: 'blob', label: isAr ? 'مستودع التطبيقات' : 'Repository', Icon: HardDrive },
     {
-      id: 'promotions',
-      label: isAr ? 'الإعلانات والأخبار' : 'Ads & Updates',
-      Icon: Megaphone,
-      badge: promotionsList.length || undefined,
+      id: 'catalog',
+      label: isAr ? 'إدارة التطبيقات' : 'Applications',
+      Icon: AppWindow,
+      badge: cloudApplications.length,
     },
-    { id: 'inquiries', label: isAr ? 'الرسائل' : 'Inbox', Icon: Inbox, badge: newInquiriesCount || undefined },
-    { id: 'analytics', label: isAr ? 'الإحصائيات' : 'Analytics', Icon: BarChart3 },
-    { id: 'notes', label: isAr ? 'الملاحظات' : 'Notes', Icon: StickyNote, badge: notes.length || undefined },
-    { id: 'activity', label: isAr ? 'سجل النشاط' : 'Activity', Icon: Activity },
-    { id: 'toolbox', label: isAr ? 'صندوق الأدوات' : 'Toolbox', Icon: Wrench },
-    { id: 'settings', label: isAr ? 'الإعدادات' : 'Settings', Icon: Settings2 },
+    { id: 'analytics', label: isAr ? 'التحليلات' : 'Analytics', Icon: BarChart3 },
+    {
+      id: 'visitors',
+      label: isAr ? 'الزوار' : 'Visitors',
+      Icon: Users,
+      badge: visitors.length || undefined,
+    },
+    {
+      id: 'subscribers',
+      label: isAr ? 'المشتركون' : 'Subscribers',
+      Icon: Mail,
+      badge: subscribers.length || undefined,
+    },
+    {
+      id: 'support',
+      label: isAr ? 'الدعم الفني' : 'Support',
+      Icon: LifeBuoy,
+      badge: openTicketsCount + newInquiriesCount || undefined,
+    },
+    { id: 'settings', label: isAr ? 'إعدادات النظام' : 'Settings', Icon: Settings2 },
   ];
 
   const isCompact = effectiveAppearance.density === 'compact';
   const showSidebarDesktop = !focusModeActive && effectiveAppearance.navLayout === 'sidebar';
   const showTopDockDesktop = !focusModeActive && effectiveAppearance.navLayout === 'top';
-  const activeTabMeta = COMMAND_TAB_METADATA[activeTab];
-  const activeTransitionClass =
-    INTERFACE_TRANSITIONS_16.find((t) => t.id === resolvedActivePage.transitionId)?.cssClass ??
-    'cmd-trans-cinematic-fade';
-  const activeEffects = effectiveStudio.motionExtreme.interactiveEffects;
-  const zenActive = effectiveStudio.personalization.zenModeEnabled;
+  const activeTabMeta = COMMAND_TAB_METADATA[activeTab] ?? COMMAND_TAB_METADATA.home;
 
   const formatTimer = (sec: number) => {
     const m = Math.floor(sec / 60).toString().padStart(2, '0');
@@ -1428,32 +1473,11 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
     <div
       data-testid="owner-dashboard"
       data-command-theme={resolvedDark ? 'dark' : 'light'}
-      data-zen={zenActive ? 'true' : 'false'}
-      data-fx-lift={activeEffects.includes('hover_lift') ? 'true' : 'false'}
-      data-fx-glow={activeEffects.includes('interactive_glow') ? 'true' : 'false'}
-      data-fx-tilt={activeEffects.includes('card_tilt') ? 'true' : 'false'}
-      data-fx-reflection={activeEffects.includes('soft_reflection') ? 'true' : 'false'}
       style={cmdCssVars}
       className={`fa-command-center relative min-h-screen flex flex-col bg-[var(--cmd-bg)] text-[var(--cmd-text)] ${
         resolvedDark ? 'dark' : ''
       }`}
     >
-      {/* Adaptive 20-Engine Motion Canvas */}
-      <CommandMotionCanvas
-        motion={{ ...prefs.motionStudio, presetId: resolvedActivePage.atmosphereId }}
-        isDark={resolvedDark}
-        primaryHex={resolvedActivePage.colors.primary}
-        accentHex={resolvedActivePage.colors.accent}
-        secondaryHex={resolvedActivePage.colors.secondary}
-        backgroundIntensity={effectiveAppearance.backgroundIntensity}
-        performanceMode={effectiveAppearance.performanceMode}
-        osReducedMotion={osReducedMotion}
-        focusModeActive={focusModeActive}
-        zenModeActive={zenActive}
-        interactiveEffects={activeEffects}
-        disableCursorInteractions={effectiveStudio.personalization.disableCursorInteractions}
-        pauseWhenTabInactive={effectiveStudio.personalization.pauseWhenTabInactive}
-      />
 
       {/* Entry Welcome Overlay */}
       {welcomeModalOpen && (
@@ -1617,29 +1641,6 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
               className="hidden sm:inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-bg)] disabled:opacity-35 cursor-pointer"
             >
               <Redo2 size={13} />
-            </button>
-
-            {/* Zen Mode Button */}
-            <button
-              type="button"
-              onClick={() =>
-                commitStudio({
-                  ...studio,
-                  personalization: {
-                    ...studio.personalization,
-                    zenModeEnabled: !studio.personalization.zenModeEnabled,
-                  },
-                })
-              }
-              title={isAr ? 'وضع الصفاء (Zen)' : 'Minimal Zen Mode'}
-              className={`hidden sm:inline-flex min-h-[36px] items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold cursor-pointer whitespace-nowrap shrink-0 ${
-                zenActive
-                  ? 'border-[var(--cmd-primary)] bg-[var(--cmd-primary)] text-[var(--cmd-on-primary)]'
-                  : 'border-[var(--cmd-border)] bg-[var(--cmd-bg)] hover:border-[var(--cmd-accent)]'
-              }`}
-            >
-              <Wind size={13} />
-              <span>{isAr ? 'صفاء' : 'Zen'}</span>
             </button>
 
             {/* Focus Mode Button / Active Timer */}
@@ -1907,8 +1908,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
         {/* Active Workspace Viewport */}
         <main
           key={activeTab}
-          style={{ backgroundImage: resolvedActivePage.gradientCss || undefined }}
-          className={`${activeTransitionClass} min-w-0 space-y-6`}
+          className="min-w-0 space-y-6 transition-opacity duration-150"
         >
           {loadErrors.length > 0 && (
             <div
@@ -2111,6 +2111,36 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
           {/* ============================================================== */}
           {activeTab === 'catalog' && (
             <div className="space-y-6">
+              <div className="flex flex-wrap items-center gap-2 border-b border-[var(--cmd-border)] pb-3 text-xs">
+                <button
+                  type="button"
+                  onClick={() => handleSelectTab('catalog')}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--cmd-primary)] px-3.5 py-2 font-semibold text-[var(--cmd-on-primary)] cursor-pointer"
+                >
+                  <AppWindow size={14} />
+                  <span>{isAr ? 'دليل التطبيقات' : 'Applications Directory'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleSelectTab('cms')}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-surface)] px-3.5 py-2 font-semibold hover:border-[var(--cmd-accent)] cursor-pointer"
+                >
+                  <BookOpen size={14} />
+                  <span>{isAr ? 'المقالات والتقييمات (CMS)' : 'Articles & Reviews (CMS)'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleSelectTab('promotions')}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-surface)] px-3.5 py-2 font-semibold hover:border-[var(--cmd-accent)] cursor-pointer"
+                >
+                  <Megaphone size={14} />
+                  <span>
+                    {isAr
+                      ? `الإعلانات والتحديثات (${promotionsList.length})`
+                      : `Ads & Updates (${promotionsList.length})`}
+                  </span>
+                </button>
+              </div>
               <div className="flex flex-wrap items-end justify-between gap-4 rounded-[var(--cmd-radius)] border border-[var(--cmd-border)] bg-[var(--cmd-surface)] p-5">
                 <div className="space-y-1">
                   <h1 className="font-display text-xl sm:text-2xl font-semibold">
@@ -2771,13 +2801,38 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
 
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                 {[
-                  { label: copy.analytics.kpis.visits, val: stats.totalPageViews },
-                  { label: copy.analytics.kpis.appViews, val: stats.totalAppViews },
                   {
-                    label: copy.analytics.kpis.gamePlays,
+                    label: copy.analytics.kpis.visits,
+                    val: analyticsRows.length > 0 ? stats.totalPageViews : isAr ? '—' : '—',
+                  },
+                  {
+                    label: copy.analytics.kpis.appViews,
+                    val: analyticsRows.length > 0 ? stats.totalAppViews : isAr ? '—' : '—',
+                  },
+                  {
+                    label: isAr ? 'نقرات التحميل' : 'Download Clicks',
+                    val: downloadEvents.filter((e) => e.eventType === 'download_click').length,
+                  },
+                  {
+                    label: isAr ? 'طلبات التحميل الفعلية' : 'Download Requests',
+                    val: downloadEvents.filter((e) => e.eventType === 'download_request').length,
+                  },
+                  {
+                    label: isAr ? 'التطبيقات المنشورة' : 'Published Apps',
                     val: cloudApplications.filter((a) => a.status === 'published').length,
                   },
-                  { label: copy.analytics.kpis.inquiries, val: inquiries.length },
+                  {
+                    label: isAr ? 'الزوار الموافقون' : 'Consented Visitors',
+                    val: visitors.length > 0 ? visitors.length : '—',
+                  },
+                  {
+                    label: isAr ? 'المشتركون المؤكدون' : 'Verified Subscribers',
+                    val: subscribers.filter((s) => s.status === 'verified').length,
+                  },
+                  {
+                    label: isAr ? 'تذاكر الدعم والرسائل' : 'Tickets & Inquiries',
+                    val: supportTickets.length + inquiries.length,
+                  },
                 ].map((kpi) => (
                   <div
                     key={kpi.label}
@@ -2789,6 +2844,31 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                     </strong>
                   </div>
                 ))}
+              </div>
+
+              {/* Honest Real Blob Storage Usage Summary */}
+              <div className="rounded-[var(--cmd-radius)] border border-[var(--cmd-border)] bg-[var(--cmd-surface)] p-5 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <div className="text-xs font-semibold text-[var(--cmd-muted)]">
+                    {isAr ? 'استخدام مستودع التخزين (Vercel Blob)' : 'Repository Storage Usage (Vercel Blob)'}
+                  </div>
+                  <div className="font-display text-2xl font-semibold mt-1 tabular-nums">
+                    {blobTotalBytes !== null
+                      ? `${(blobTotalBytes / (1024 * 1024)).toFixed(2)} MB`
+                      : isAr
+                      ? 'لا توجد بيانات متاحة'
+                      : 'No data available.'}
+                  </div>
+                </div>
+                <div className="text-xs text-[var(--cmd-muted)]">
+                  {blobObjectCount !== null
+                    ? isAr
+                      ? `عدد الملفات الفعلي: ${blobObjectCount}`
+                      : `Live objects counted: ${blobObjectCount}`
+                    : isAr
+                    ? 'اربط BLOB_READ_WRITE_TOKEN في الخادم لقراءة الحجم الفعلي.'
+                    : 'Configure BLOB_READ_WRITE_TOKEN on the server to display real usage.'}
+                </div>
               </div>
 
               {last14.length === 0 && !loadingAnalytics ? (
@@ -2935,73 +3015,146 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
           )}
 
           {/* ============================================================== */}
-          {/* TAB 9: DASHBOARD MOTION STUDIO EXTREME                         */}
+          {/* TAB: VISITORS MANAGEMENT                                       */}
           {/* ============================================================== */}
-          {activeTab === 'motion' && (
-            <MotionStudioPanel
+          {activeTab === 'visitors' && (
+            <VisitorsManagementPanel
               lang={lang}
-              activeMotion={prefs.motionStudio}
-              motionExtreme={effectiveStudio.motionExtreme}
-              customProfiles={prefs.customMotionProfiles}
-              isDark={resolvedDark}
-              primaryHex={resolvedActivePage.colors.primary}
-              accentHex={resolvedActivePage.colors.accent}
-              backgroundIntensity={effectiveAppearance.backgroundIntensity}
-              performanceMode={effectiveAppearance.performanceMode}
-              osReducedMotion={osReducedMotion}
-              disableCursorInteractions={effectiveStudio.personalization.disableCursorInteractions}
-              onApplyMotion={(nextMotion: CommandMotionConfig, note?: string) => {
-                commitPrefs({ ...prefs, motionStudio: nextMotion });
-                void recordRealAction(
-                  'design',
-                  note || (isAr ? 'تحديث محرك حركة لوحة القيادة' : 'Updated Command Center Motion'),
-                  nextMotion.presetId
-                );
-                showToast(isAr ? 'تم تطبيق إعدادات الحركة' : 'Motion engine updated');
-              }}
-              onUpdateMotionExtreme={(nextExtreme, note) => {
-                commitStudio({ ...studio, motionExtreme: nextExtreme }, note);
-              }}
-              onSaveCustomProfile={(name, config) => {
-                const entry = {
-                  id: `mprof-${Date.now().toString(36)}`,
-                  name,
-                  config: { ...config },
-                  updatedAtMs: Date.now(),
-                };
-                commitPrefs({
-                  ...prefs,
-                  customMotionProfiles: [entry, ...prefs.customMotionProfiles].slice(0, 12),
-                });
-                void recordRealAction('design', 'Saved custom motion profile', name, entry.id);
-                showToast(isAr ? 'تم حفظ ملف الحركة الخاص' : 'Custom motion profile saved');
-              }}
-              onRenameCustomProfile={(id, nextName) => {
-                commitPrefs({
-                  ...prefs,
-                  customMotionProfiles: prefs.customMotionProfiles.map((p) =>
-                    p.id === id ? { ...p, name: nextName } : p
-                  ),
-                });
-              }}
-              onDeleteCustomProfile={(id) => {
-                commitPrefs({
-                  ...prefs,
-                  customMotionProfiles: prefs.customMotionProfiles.filter((p) => p.id !== id),
-                });
-              }}
-              onRestoreDefaults={() => {
-                const resetStudio = createDefaultCreativeStudio(user.uid);
-                commitPrefs({
-                  ...prefs,
-                  motionStudio: { ...DASHBOARD_MOTION_PRESETS[0].defaults },
-                });
-                commitStudio(
-                  { ...studio, motionExtreme: resetStudio.motionExtreme },
-                  isAr ? 'استعادة الحركة الافتراضية' : 'Restored default motion'
-                );
-                showToast(isAr ? 'تمت استعادة الحركة الافتراضية' : 'Default motion restored');
-              }}
+              visitors={visitors}
+              loading={loadingVisitors}
+              onRefresh={() => void loadDashboardData()}
+            />
+          )}
+
+          {/* ============================================================== */}
+          {/* TAB: EMAIL SUBSCRIBERS                                         */}
+          {/* ============================================================== */}
+          {activeTab === 'subscribers' && (
+            <SubscribersManagementPanel
+              lang={lang}
+              subscribers={subscribers}
+              loading={loadingSubscribers}
+              getAuthToken={() => user.getIdToken()}
+              onRefresh={() => void loadDashboardData()}
+              onNotify={showToast}
+            />
+          )}
+
+          {/* ============================================================== */}
+          {/* TAB: TECHNICAL SUPPORT & LEGACY INBOX                          */}
+          {/* ============================================================== */}
+          {activeTab === 'support' && (
+            <SupportTicketsPanel
+              lang={lang}
+              tickets={supportTickets}
+              loading={loadingTickets}
+              legacyInquiriesCount={inquiries.length}
+              onRefresh={() => void loadDashboardData()}
+              onNotify={showToast}
+              renderLegacyInquiries={() => (
+                <div className="space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--cmd-radius)] border border-[var(--cmd-border)] bg-[var(--cmd-surface)] p-3.5 text-xs">
+                    <input
+                      type="search"
+                      value={inquirySearch}
+                      onChange={(e) => setInquirySearch(e.target.value)}
+                      placeholder={copy.inquiries.searchPlaceholder}
+                      className="min-h-[38px] flex-1 min-w-[200px] rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-bg)] px-3"
+                    />
+                    <div className="flex flex-wrap gap-1.5">
+                      {(['all', 'new', 'reviewed', 'archived'] as const).map((status) => (
+                        <button
+                          key={status}
+                          type="button"
+                          onClick={() => setInquiryFilter(status)}
+                          className={`min-h-[34px] rounded-lg px-3 font-semibold cursor-pointer ${
+                            inquiryFilter === status
+                              ? 'bg-[var(--cmd-primary)] text-[var(--cmd-on-primary)]'
+                              : 'bg-[var(--cmd-bg)] text-[var(--cmd-text)]'
+                          }`}
+                        >
+                          {copy.inquiries.filters[status]}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {loadingInquiries ? (
+                    <div className="rounded-[var(--cmd-radius)] border border-[var(--cmd-border)] bg-[var(--cmd-surface)] p-8 text-center text-xs text-[var(--cmd-muted)]">
+                      {copy.analytics.loading}
+                    </div>
+                  ) : filteredInquiries.length === 0 ? (
+                    <div className="rounded-[var(--cmd-radius)] border border-[var(--cmd-border)] bg-[var(--cmd-surface)] p-8 text-center text-sm text-[var(--cmd-muted)]">
+                      {copy.inquiries.empty}
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      {filteredInquiries.map((inq) => (
+                        <div
+                          key={inq.id}
+                          className="rounded-[var(--cmd-radius)] border border-[var(--cmd-border)] bg-[var(--cmd-surface)] p-5 space-y-3"
+                        >
+                          <div className="flex flex-wrap items-start justify-between gap-3">
+                            <div>
+                              <div className="flex flex-wrap items-center gap-2 text-sm">
+                                <strong>{inq.name}</strong>
+                                <span dir="ltr" className="font-mono text-xs text-[var(--cmd-muted)]">
+                                  {inq.email}
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-2 text-[11px] text-[var(--cmd-muted)] mt-0.5 tabular-nums">
+                                <span>{copy.inquiries.topics[inq.topic]}</span>
+                                <span>·</span>
+                                <span>{new Date(inq.createdAtMs).toLocaleString()}</span>
+                              </div>
+                            </div>
+                            <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--cmd-accent)]">
+                              {copy.inquiries.filters[inq.status]}
+                            </span>
+                          </div>
+                          <p className="text-xs sm:text-sm leading-relaxed">{inq.message}</p>
+                          <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
+                            <a
+                              href={`mailto:${inq.email}?subject=Family%20Apps`}
+                              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg bg-[var(--cmd-primary)] px-3 font-semibold text-[var(--cmd-on-primary)]"
+                            >
+                              <Mail size={13} />
+                              <span>{copy.inquiries.replyEmail}</span>
+                            </a>
+                            {inq.status !== 'reviewed' && (
+                              <button
+                                type="button"
+                                onClick={() => void handleInquiryStatus(inq.id, 'reviewed')}
+                                className="min-h-[34px] rounded-lg border border-[var(--cmd-border)] px-3 font-semibold cursor-pointer"
+                              >
+                                {copy.inquiries.markReviewed}
+                              </button>
+                            )}
+                            {inq.status !== 'archived' && (
+                              <button
+                                type="button"
+                                onClick={() => void handleInquiryStatus(inq.id, 'archived')}
+                                className="min-h-[34px] rounded-lg border border-[var(--cmd-border)] px-3 font-semibold cursor-pointer"
+                              >
+                                {copy.inquiries.markArchived}
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => void handleDeleteInquiry(inq.id)}
+                              aria-label={copy.inquiries.deleteBtn}
+                              className="min-h-[34px] inline-flex items-center gap-1 rounded-lg border border-[var(--cmd-border)] px-3 text-red-500 cursor-pointer ms-auto"
+                            >
+                              <Trash2 size={13} />
+                              <span>{copy.inquiries.deleteBtn}</span>
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
             />
           )}
 
@@ -3077,6 +3230,35 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                 <p className="text-xs sm:text-sm text-[var(--cmd-muted)]">
                   {copy.settings.subtitle}
                 </p>
+              </div>
+
+              {/* Quick Access to Preserved Workspace Modules */}
+              <div className="rounded-[var(--cmd-radius)] border border-[var(--cmd-border)] bg-[var(--cmd-surface)] p-5 space-y-3 text-xs">
+                <h2 className="font-display text-base font-semibold">
+                  {isAr ? 'أدوات مساحة العمل المحفوظة' : 'Additional Workspace Tools'}
+                </h2>
+                <div className="flex flex-wrap gap-2">
+                  {(
+                    [
+                      { id: 'appearance', ar: 'المظهر والتخطيط', en: 'Appearance & Layout', Icon: LayoutGrid },
+                      { id: 'visual_studio', ar: 'الاستوديو البصري', en: 'Visual Studio', Icon: LayoutTemplate },
+                      { id: 'profiles_hub', ar: 'الملفات المحفوظة', en: 'Profiles Hub', Icon: Layers },
+                      { id: 'notes', ar: 'الملاحظات الخاصة', en: 'Developer Notes', Icon: StickyNote },
+                      { id: 'activity', ar: 'سجل النشاط', en: 'Activity Log', Icon: Activity },
+                      { id: 'toolbox', ar: 'صندوق الأدوات', en: 'Toolbox', Icon: Wrench },
+                    ] as const
+                  ).map(({ id, ar, en, Icon }) => (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => handleSelectTab(id)}
+                      className="inline-flex min-h-[38px] items-center gap-2 rounded-lg border border-[var(--cmd-border)] bg-[var(--cmd-bg)] px-3.5 font-semibold hover:border-[var(--cmd-accent)] cursor-pointer"
+                    >
+                      <Icon size={14} className="text-[var(--cmd-primary)]" />
+                      <span>{isAr ? ar : en}</span>
+                    </button>
+                  ))}
+                </div>
               </div>
 
               {/* Welcome & Session Experience Settings */}
@@ -3455,8 +3637,8 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
             [
               { id: 'home' as CommandTabId, label: isAr ? 'الرئيسية' : 'Home', Icon: Home },
               { id: 'catalog' as CommandTabId, label: isAr ? 'التطبيقات' : 'Apps', Icon: AppWindow },
-              { id: 'notes' as CommandTabId, label: isAr ? 'الملاحظات' : 'Notes', Icon: StickyNote },
-              { id: 'motion' as CommandTabId, label: isAr ? 'الحركة' : 'Motion', Icon: Wind },
+              { id: 'analytics' as CommandTabId, label: isAr ? 'التحليلات' : 'Analytics', Icon: BarChart3 },
+              { id: 'support' as CommandTabId, label: isAr ? 'الدعم' : 'Support', Icon: LifeBuoy },
             ]
           ).map(({ id, label, Icon }) => (
             <button

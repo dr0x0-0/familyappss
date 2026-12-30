@@ -363,6 +363,9 @@
         "hiddenSections": { "type": "array" },
         "customBlocks": { "type": "array" },
         "legal": { "type": "object" },
+        "heroMediaStyle": { "type": "object" },
+        "sectionStyles": { "type": "object" },
+        "revisionHistory": { "type": "array" },
         "updatedBy": { "type": "string", "maxLength": 128 },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
@@ -409,6 +412,77 @@
         "updatedBy",
         "updatedAt"
       ]
+    },
+    "VisitorProfile": {
+      "title": "VisitorProfile",
+      "description": "Consent-gated pseudonymous visitor identifier and cookie consent decision. Never stores emails, names, or raw IPs.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 22, "maxLength": 50, "pattern": "^v_[a-f0-9-]+$" },
+        "visitorType": { "type": "string", "enum": ["new", "returning"] },
+        "visitCount": { "type": "integer", "minimum": 1 },
+        "consentDecision": { "type": "string", "enum": ["accepted_all", "rejected_optional", "custom"] },
+        "consentVersion": { "type": "string", "maxLength": 24 },
+        "analyticsAllowed": { "type": "boolean" },
+        "marketingAllowed": { "type": "boolean" },
+        "preferencesAllowed": { "type": "boolean" },
+        "lang": { "type": "string", "enum": ["ar", "en"] },
+        "prefersDark": { "type": "boolean" },
+        "firstSeenAt": { "type": "string", "format": "date-time" },
+        "lastSeenAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "visitorType", "visitCount", "consentDecision", "consentVersion", "analyticsAllowed", "marketingAllowed", "preferencesAllowed", "lang", "prefersDark", "firstSeenAt", "lastSeenAt"]
+    },
+    "DownloadEvent": {
+      "title": "DownloadEvent",
+      "description": "Session-deduplicated consent-gated download button click or initiated request event.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "appSlug": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-z0-9_-]+$" },
+        "eventType": { "type": "string", "enum": ["download_click", "download_request"] },
+        "dateKey": { "type": "string", "pattern": "^20[0-9]{2}-[0-9]{2}-[0-9]{2}$" },
+        "visitorId": { "type": "string", "maxLength": 50 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "appSlug", "eventType", "dateKey", "visitorId", "createdAt"]
+    },
+    "EmailSubscriber": {
+      "title": "EmailSubscriber",
+      "description": "Email newsletter subscriber record; PII readable only by the verified owner.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "email": { "type": "string", "minLength": 5, "maxLength": 160 },
+        "status": { "type": "string", "enum": ["pending", "verified", "unsubscribed"] },
+        "consentSource": { "type": "string", "maxLength": 64 },
+        "lang": { "type": "string", "enum": ["ar", "en"] },
+        "verifiedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "email", "status", "consentSource", "lang", "createdAt", "updatedAt"]
+    },
+    "SupportTicket": {
+      "title": "SupportTicket",
+      "description": "Verified technical support ticket with ticket code and owner replies; PII readable only by the owner.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 48, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "ticketCode": { "type": "string", "minLength": 4, "maxLength": 24 },
+        "name": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "email": { "type": "string", "minLength": 5, "maxLength": 160 },
+        "emailVerified": { "type": "boolean" },
+        "topic": { "type": "string", "enum": ["general", "support", "bug", "privacy", "partnership"] },
+        "subject": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "message": { "type": "string", "minLength": 10, "maxLength": 2000 },
+        "status": { "type": "string", "enum": ["new", "in_progress", "waiting_for_response", "resolved"] },
+        "replies": { "type": "array", "maxItems": 30 },
+        "lang": { "type": "string", "enum": ["ar", "en"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ticketCode", "name", "email", "emailVerified", "topic", "subject", "message", "status", "replies", "lang", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -467,6 +541,26 @@
     "/app_updates/{appId}": {
       "schema": { "$ref": "#/entities/AppUpdateManifest" },
       "description": "Publicly readable app update manifest JSON documents (such as /app_updates/wird) managed exclusively by the owner."
+    },
+    "/site_overrides_drafts/{draftId}": {
+      "schema": { "$ref": "#/entities/SiteOverrides" },
+      "description": "Owner-only unpublished Live Site Editor drafts with revision history."
+    },
+    "/visitors/{visitorId}": {
+      "schema": { "$ref": "#/entities/VisitorProfile" },
+      "description": "Consented pseudonymous visitor sessions; readable only by the verified owner."
+    },
+    "/download_events/{eventId}": {
+      "schema": { "$ref": "#/entities/DownloadEvent" },
+      "description": "Consent-gated download click and request telemetry; readable only by the verified owner."
+    },
+    "/email_subscribers/{subscriberId}": {
+      "schema": { "$ref": "#/entities/EmailSubscriber" },
+      "description": "Email subscribers directory; PII strictly readable and manageable only by the owner."
+    },
+    "/support_tickets/{ticketId}": {
+      "schema": { "$ref": "#/entities/SupportTicket" },
+      "description": "Technical support tickets with verified email ownership; PII strictly readable only by the owner."
     }
   }
 }

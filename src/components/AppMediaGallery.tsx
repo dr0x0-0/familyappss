@@ -22,8 +22,11 @@ export const AppMediaGallery: React.FC<AppMediaGalleryProps> = ({
 }) => {
   const isAr = lang === 'ar';
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
+  const [failedUrls, setFailedUrls] = useState<Record<string, boolean>>({});
 
-  const validImages = images.filter((img) => Boolean(img?.url?.trim()));
+  const validImages = images.filter(
+    (img) => Boolean(img?.url?.trim()) && !failedUrls[img.url]
+  );
   const validVideos = videos.filter((vid) => Boolean(vid?.url?.trim()));
 
   useEffect(() => {
@@ -152,6 +155,9 @@ export const AppMediaGallery: React.FC<AppMediaGalleryProps> = ({
                     alt={caption || `Screenshot ${idx + 1}`}
                     loading="lazy"
                     referrerPolicy="no-referrer"
+                    onError={() =>
+                      setFailedUrls((prev) => (prev[img.url] ? prev : { ...prev, [img.url]: true }))
+                    }
                     className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                   />
                   <span className="absolute end-2.5 bottom-2.5 inline-flex h-8 w-8 items-center justify-center rounded-lg bg-black/60 text-white opacity-0 group-hover:opacity-100 transition-opacity">
