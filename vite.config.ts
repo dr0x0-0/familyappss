@@ -57,6 +57,7 @@ export default defineConfig(() => {
             /^\/wird\/version\.json$/,
             /^\/wird\/media\//,
             /^\/google23c18f488f24f01d\.html$/,
+            /^\/ads\.txt$/,
             /^\/robots\.txt$/,
             /^\/sitemap\.xml$/,
             /^\/favicon/i,
